@@ -322,6 +322,15 @@ for layer, free in ((0, 0xfc), (1, 0xfd)):
         coal.append(grey | (grey << 5) | (min(31, grey + 1) << 10))
     patches += [(palette_at(free), colors_bytes(coal)), (hyperdrive + 6 + layer, bytes([free]))]
 
+# ho ho ho's colors: goner turns the screen red, then blue. its animation script (D0/0083) takes
+# from or gives back to the screen's colors with B6 xx (0x80 red, 0x40 green, 0x20 blue; 0x10 gives
+# back, else takes): green and blue go (red), blue comes back, red goes (blue), then red comes back
+# and blue goes. with green where blue was, it is red, then green
+GONER_SCRIPT = 0x100083
+for at, was, now in ((0x10, 0x31, 0x51), (0x21, 0x21, 0x41)):
+    assert rom[GONER_SCRIPT + at - 1] == 0xb6 and rom[GONER_SCRIPT + at] == was
+    patches.append((GONER_SCRIPT + at, bytes([now])))
+
 # the present, in the place of final kefka's laughing head before goner (battle animation 399): a
 # red box with a green ribbon and bow, seen from above its corner. 32x32 pixels in 7 colors
 S = 32

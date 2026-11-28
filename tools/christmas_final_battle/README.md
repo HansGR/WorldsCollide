@@ -34,7 +34,7 @@ why and writes nothing.
   his name.
 - **Santa's attacks** are themed in looks only; what they do is not changed. Goner is "Ho Ho Ho",
   with "...and to all a good night!" said before it and a wrapped present where Kefka's laughing
-  head was. Havoc Wing is "Havoc Whip", shown as a whip's blow (a red line, the flail's sound).
+  head was. The screen turns red and then green, where Goner's turns red and then blue. Havoc Wing is "Havoc Whip", shown as a whip's blow (a red line, the flail's sound).
   HyperDrive is "Coal", the same beam in black (for any enemy that uses it). Revenger is
   "Nice List".
 - **Which reindeer is which.** Tier 1: Short Arm is the one nearest the party, Long Arm the one
