@@ -282,7 +282,7 @@ data = {
 import data.text as text
 ABILITY_NAMES, FIRST_NAMED_ABILITY, NAME_SIZE = 0x26f7b9, 81, 10
 SPECIAL_NAMES, KEFKA = 0xfd0d0, 298
-GONER, HYPERDRIVE, REVENGER = 222, 209, 224
+GONER, HYPERDRIVE, REVENGER, TRAIN = 222, 209, 224, 210
 def name(string):
     letters = text.get_bytes(string, text.TEXT2)
     return bytes(letters + [0xff] * (NAME_SIZE - len(letters)))
@@ -293,6 +293,7 @@ patches = [        # (where, what is written): the tool checks nothing of what w
     (named(ABILITY_NAMES + (GONER - FIRST_NAMED_ABILITY) * NAME_SIZE, "Goner"), name("Ho Ho Ho")),
     (named(ABILITY_NAMES + (HYPERDRIVE - FIRST_NAMED_ABILITY) * NAME_SIZE, "HyperDrive"), name("Coal")),
     (named(ABILITY_NAMES + (REVENGER - FIRST_NAMED_ABILITY) * NAME_SIZE, "Revenger"), name("Nice List")),
+    (named(ABILITY_NAMES + (TRAIN - FIRST_NAMED_ABILITY) * NAME_SIZE, "Train"), name("Polar Xprs")),
     (named(SPECIAL_NAMES + KEFKA * NAME_SIZE, "Havoc Wing"), name("Havoc Whip")),
 ]
 # what is said before goner (ho ho ho): as long as the game's text, in whose place it is written

@@ -22,7 +22,7 @@ What it writes:
   - the positions of the enemies in the three tiers' formations, and Santa's
   - Santa's attacks, in looks only: Goner is Ho Ho Ho, with "...and to all a good night!" and a
     present where Kefka's laughing head was; Havoc Wing is Havoc Whip, shown as a whip's blow;
-    HyperDrive is Coal, in black; Revenger is Nice List
+    HyperDrive is Coal, in black; Revenger is Nice List; Train is Polar Xprs
 christmas_data.json has all of them, made from the picture by build_data.py.
 """
 import json, os, sys
