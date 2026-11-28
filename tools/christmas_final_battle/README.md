@@ -58,9 +58,16 @@ python3 tools/christmas_final_battle/build_data.py \
 
 Run it from the repository (it uses `utils/compression.py`); it needs PIL and numpy.
 
-- The tree is sharpened, cut into four slices at half its size, and each slice is brought within
-  the limits above. The sky is blurred first and its tiles are the first to be merged, so the
-  tree and the reindeer keep their detail and the sky takes the loss.
+- The tree is sharpened and cut into four slices that are one on top of the other in the picture,
+  with nothing between them and nothing twice: the game scrolls from one tier to the next with the
+  next one's picture right on top of the last one's, so the tree is whole as the screen climbs it.
+  A slice is 230 rows of the picture (the rows of reindeer are that far apart), shown at 0.66x.
+- All four slices have the same two palettes, so the tree has the same colors from tier to tier:
+  one for the tree and the reindeer (6 greens, 8 browns and golds, and the red of Rudolph's
+  nose), one for the sky and the snow.
+- The limit is not room in the ROM: it is the 256 tiles and 2 palettes a tier can have while it
+  scrolls. Within it the sky is blurred and its tiles are the first to be merged, so the tree and
+  the reindeer keep their detail and the sky takes the loss.
 - Santa's picture is pixel art shown large. Its own pixels are found and used as they are.
 - The compressed blocks never end with a flag byte that has nothing after it. The game's loader
   does not stop at such an end, and the battle would not start.

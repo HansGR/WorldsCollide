@@ -46,15 +46,20 @@ SHARPEN, SHARPEN_SMALL = (2, 110, 2), (1, 50, 2)        # unsharp masks: radius,
 source = np.asarray(Image.open(picture).convert("RGB").filter(ImageFilter.UnsharpMask(*SHARPEN))).astype(int)
 
 W, H, T = 256, 152, 8                       # a battle background on the screen, and a tile
-SCALE = 2                                   # picture pixels to one on the screen
-LEFT = 252                                  # the picture's column at the left of the screen
-TIER_TOPS = {0x33: 800, 0x34: 590, 0x35: 370}       # background : the picture's row at its top
+# the game scrolls from one tier to the next with the next one's picture right on top of the last
+# one's: for the tree to be whole as the screen climbs it, the four slices are one on top of the
+# other in the picture, with nothing between them and nothing twice. the rows of reindeer are 205 to
+# 250 of the picture's rows apart: at 230 rows to a slice each row is in a slice of its own
+SLICE = 230                                 # rows of the picture in a slice
+SCALE = SLICE / H                           # picture pixels to one on the screen (1.51)
+LEFT = 303                                  # the picture's column at the left of the screen: the tree left of the middle, clear of the party
+TIER_TOPS = {0x33: 840, 0x34: 610, 0x35: 380, 0x36: 150}    # background : the picture's row at its top
 # what a background can have: different tiles (sets of 128), and palettes of 15 colors. the tiers
 # scroll into one another (santa's as well), and the game shows the one that comes with its tiles
 # and its palettes in another place, which has room for 2 sets and 2 palettes only: a third set or
 # palette is drawn over the menus and as garbage while it scrolls
 LIMITS = {0x33: (256, 2), 0x34: (256, 2), 0x35: (256, 2), 0x36: (256, 2)}
-SKY_BLUR = 2.5                              # the sky is blurred first: its tiles are then more alike, and are the ones that are made one
+SKY_BLUR = 3.5                              # the sky is blurred first: its tiles are then more alike, and are the ones that are made one
 TREE_AXIS, TREE_TOP, TREE_TOP_HALF_WIDTH, TREE_SLOPE = 446, 80, 16, 0.18       # the tree in its picture: its column, its top row, and how it widens
 KEFKA_TILES = 149                           # tiles final kefka's sprite has room for
 
@@ -92,7 +97,7 @@ def small(pixels, left, top):
     # a slice at the size of the screen, its sky blurred. the sky is what is blue or a speck (the
     # snow in the wind: no more than 40 pixels), and not within the tree's outline, whose dark
     # green is as blue as the sky's
-    image = Image.fromarray(pixels.astype("uint8")).crop((left, top, left + W * SCALE, top + H * SCALE))
+    image = Image.fromarray(pixels.astype("uint8")).crop((left, top, round(left + W * SCALE), round(top + H * SCALE)))
     px = np.asarray(image.resize((W, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(*SHARPEN_SMALL)), dtype = float)
     blurred = np.asarray(Image.fromarray(px.astype("uint8")).filter(ImageFilter.GaussianBlur(SKY_BLUR)), dtype = float)
     things = ~((px[..., 2] - px[..., 0] > 14) & (px[..., 2] >= px[..., 1]))
@@ -103,27 +108,21 @@ def small(pixels, left, top):
     column, row = left + xs * SCALE, top + ys * SCALE
     things |= np.abs(column - TREE_AXIS) < TREE_TOP_HALF_WIDTH + (row - TREE_TOP) * TREE_SLOPE
     sky = np.asarray(Image.fromarray((~things * 255).astype("uint8")).filter(ImageFilter.MinFilter(3))) > 127     # not at the edges of what is not sky
-    return np.where(sky[..., None], blurred, px)
+    return np.where(sky[..., None], blurred, px), things
 
-def background(px, TILES, PALETTES):
-    # 32x19 tiles, each in one of PALETTES palettes of 15 colors, no more than TILES different (also used flipped)
-    rng = np.random.default_rng(1)
+def background(px, things, palettes, TILES):
+    # 32x19 tiles, no more than TILES different (also used flipped), each in one of the two palettes:
+    # the first is for the tree and the reindeer, the second for the sky and the snow. a tile is
+    # of the first if a fifth of it is not sky (by the tree's outline, not by its colors: the dark
+    # of the tree is as near the sky's blues as its own greens)
     tiles = px.reshape(H // T, T, W // T, T, 3).transpose(0, 2, 1, 3, 4).reshape(-1, T * T, 3)
     N = len(tiles)
-    mean = tiles.mean(axis = 1)
-    group = ((mean[:, None, :] - kmeans(mean, PALETTES)[None]) ** 2).sum(axis = 2).argmin(axis = 1)
-    for _ in range(6):
-        palettes = []
-        for g in range(PALETTES):
-            pixels = tiles[group == g].reshape(-1, 3)
-            if len(pixels) > 6000: pixels = pixels[rng.choice(len(pixels), 6000, replace = False)]
-            palettes.append(snes(kmeans(pixels, 15)) if len(pixels) else np.zeros((15, 3)))
-        errors = np.stack([((tiles[:, :, None, :] - p[None, None]) ** 2).sum(axis = 3).min(axis = 2).sum(axis = 1) for p in palettes], axis = 1)
-        group = errors.argmin(axis = 1)
+    part = things.reshape(H // T, T, W // T, T).transpose(0, 2, 1, 3).reshape(N, -1).mean(axis = 1)
+    group = np.where(part >= 0.2, 0, 1)
     index = np.stack([((tiles[i][:, None, :] - palettes[group[i]][None]) ** 2).sum(axis = 2).argmin(axis = 1) for i in range(N)])
     shown = np.stack([palettes[group[i]][index[i]] for i in range(N)])
-    # the sky's tiles are the first to be made one: what is not blue costs 4x as much
-    weight = np.where((mean[:, 2] - mean[:, 0] > 14) & (mean[:, 2] >= mean[:, 1]), 1.0, 4.0)
+    # the sky's tiles are the first to be made one: the others cost 6x as much
+    weight = np.where(group == 0, 6.0, 1.0)
 
     rep, flip, uniq = list(range(N)), [0] * N, {}
     def flips(t):
@@ -185,9 +184,9 @@ def vanilla_tail(bg):
     at = 0x270000 + (rom[pointer] | (rom[pointer + 1] << 8))
     return decompress(list(rom[at:at + (rom[at] | (rom[at + 1] << 8))]))[(W // T) * (H // T) * 2:]
 
-def background_data(bg, px):
+def background_data(bg, px, things, palettes):
     TILES, PALETTES = LIMITS[bg]
-    tiles, cells, palettes, result = background(px, TILES, PALETTES)
+    tiles, cells, palettes, result = background(px, things, palettes, TILES)
     tiles = tiles + [np.zeros(64, int)] * (TILES - len(tiles))
     sets = [compress(sum((tile_4bpp(t) for t in tiles[s * 128:(s + 1) * 128]), [])) for s in range(TILES // 128)]
     palettes = list(palettes) + [np.zeros((15, 3))] * (3 - PALETTES)
@@ -250,32 +249,54 @@ for row in range(16):
             graphics += tile_4bpp(t, first_color = 0); count += 1
 assert count <= KEFKA_TILES, f"santa has {count} tiles"
 # his place: the runners of his sleigh (the last rows of his sprite) on the tree, their middle on its
-# axis. a sprite is at 8 * its position + 1 on the screen, and tier 4's slice is cut to fit
+# axis. a sprite is at 8 * its position + 1 on the screen
 SLEIGH_BOTTOM = 295                         # in the tree's picture: the row his runners are on
 runners = np.nonzero(opaque[-12:].any(axis = 0))[0]
 sleigh_middle = (runners.min() + runners.max()) / 2
-POSITION = (round(((TREE_AXIS - LEFT) / SCALE - sleigh_middle - 1) / 8), 1)
-tier_4_left = round(TREE_AXIS - SCALE * (8 * POSITION[0] + 1 + sleigh_middle))
-tier_4_top = SLEIGH_BOTTOM - SCALE * (8 * POSITION[1] + 1 + sh)
-print("santa", sw, "x", sh, "tiles", count, "position", POSITION, "tier 4 from", tier_4_left, tier_4_top)
+POSITION = (round(((TREE_AXIS - LEFT) / SCALE - sleigh_middle - 1) / 8),
+            max(0, round(((SLEIGH_BOTTOM - TIER_TOPS[0x36]) / SCALE - sh - 1) / 8)))
+print("santa", sw, "x", sh, "tiles", count, "position", POSITION)
+
+# where the enemies of each tier are: the middle of a reindeer each, in the picture, in the order of
+# the formation's slots that are used. the hand points at about 16 pixels right of and 12 below an
+# enemy's sprite, which is at 8 * its position; a position is 15 at the most, so for one further
+# right the sprite's one tile (which is not seen) is that many more tiles into its mold
+REINDEER = {
+    # short arm (who hits hard) is the one nearest the party, long arm the one furthest, face the one behind them
+    0x1d7: (0x33, [(555, 1000), (345, 1000), (450, 930)]),
+    # of the three in a row, hit is the nearest, tools the middle one and magic the furthest; tiger is the one under hit
+    0x200: (0x34, [(555, 768), (560, 812), (440, 775), (335, 775)]),
+    # girl is the left one, sleep is rudolph
+    0x201: (0x35, [(405, 520), (510, 520)]),
+}
+def where(top, column, row):
+    x, y = (column - LEFT) / SCALE - 16, (row - top) / SCALE - 12
+    step = min(15, max(0, round(x / 8)))
+    return [step, min(15, max(0, round(y / 8))), min(7, max(0, round(x / 8) - step))]
+
+# the four slices, and the two palettes they all have (so that the tree has the same colors from
+# one tier to the next): 15 colors of what is not sky in any of them, and 15 of their skies
+slices = {bg: small(source, LEFT, top) for bg, top in TIER_TOPS.items()}
+rng = np.random.default_rng(1)
+def some(pixels, count): return pixels[rng.choice(len(pixels), min(count, len(pixels)), replace = False)]
+everything = np.concatenate([px[things] for px, things in slices.values()])
+skies = np.concatenate([px[~things] for px, things in slices.values()])
+# of the first palette's 15: 6 for the tree's greens (what is no more red than green), 8 for the
+# reindeer, the gold and the candles, and the red of rudolph's nose, which is too little of the
+# picture to get a color of its own otherwise
+greens = everything[everything[:, 1] >= everything[:, 0]]
+warm = everything[everything[:, 1] < everything[:, 0]]
+reds = warm[(warm[:, 0] > 170) & (warm[:, 1] < 90) & (warm[:, 2] < 90)]
+PALETTES = [np.concatenate([snes(kmeans(some(greens, 8000), 6)), snes(kmeans(some(warm, 8000), 8)), snes(reds.mean(axis = 0, keepdims = True))]),
+            snes(kmeans(some(skies, 12000), 15))]
 
 data = {
-    "backgrounds": {str(bg): background_data(bg, small(source, LEFT, top)) for bg, top in TIER_TOPS.items()},
+    "backgrounds": {str(bg): background_data(bg, *slices[bg], PALETTES) for bg in TIER_TOPS},
     "santa": {
         "graphics": bytes(graphics).hex(), "mold": bytes(mold).hex(), "position": POSITION,
         "palette": bytes([0, 0] + sum(([color(c) & 0xff, color(c) >> 8] for c in santa_palette), [])).hex(),
     },
-    # where the enemies of each tier are: a point on each reindeer, in the order of the formation's
-    # slots that are used. x and y in steps of 8 pixels (15 at most), and how many more steps of 8
-    # to the right (their sprite, one tile that is not seen, is that far into its mold): the hand
-    # points at about 16 pixels right of and 12 below that
-    "positions": {
-        # short arm (who hits hard) is the one nearest the party, long arm the one furthest, face the one behind them
-        str(0x1d7): [[15, 11, 3], [6, 11, 0], [12, 7, 0]],
-        # of the three in a row, hit is the nearest, tools the middle one and magic the furthest; tiger is the one under hit
-        str(0x200): [[15, 9, 2], [15, 12, 2], [11, 10, 0], [5, 10, 0]],
-        str(0x201): [[10, 8, 0], [14, 8, 0]],                              # girl, sleep: the two under santa
-    },
+    "positions": {str(formation): [where(TIER_TOPS[bg], *point) for point in points] for formation, (bg, points) in REINDEER.items()},
 }
 
 # santa's attacks: what they are named, said and shown as. nothing of what they do
@@ -412,7 +433,6 @@ if preview:
             if present[y][x]: image.putpixel((x, y), PRESENT_COLORS[present[y][x] - 1])
     image.resize((S * 8, S * 8), Image.NEAREST).save(f"{preview}/present.png")
 
-data["backgrounds"][str(0x36)] = background_data(0x36, small(source, tier_4_left, tier_4_top))
 json.dump(data, open(out, "w"))
 if preview:
     image = Image.new("RGB", (SIZE, SIZE), (255, 0, 255))
