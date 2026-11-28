@@ -356,14 +356,31 @@ for layer, free in ((0, 0xfc), (1, 0xfd)):
         coal.append(grey | (grey << 5) | (min(31, grey + 1) << 10))
     patches += [(palette_at(free), colors_bytes(coal)), (hyperdrive + 6 + layer, bytes([free]))]
 
-# ho ho ho's colors: goner turns the screen red, then blue. its animation script (D0/0083) takes
-# from or gives back to the screen's colors with B6 xx (0x80 red, 0x40 green, 0x20 blue; 0x10 gives
-# back, else takes): green and blue go (red), blue comes back, red goes (blue), then red comes back
-# and blue goes. with green where blue was, it is red, then green
+# ho ho ho's colors. goner turns the screen red, then blue, then red again as final kefka darkens,
+# and ends in red and white streaks. its animation script (D0/0083) takes from or gives back to
+# colors with a byte: 0x80 red, 0x40 green, 0x20 blue; 0x10 gives back, else takes (B6 the screen's;
+# B9, BC and 86 the monster's). here it is red, then green, then the blue of a winter storm with
+# santa dark in it, and blue and white streaks:
+#   - the first two steps: green comes back where blue did, and green goes where blue did
+#   - from then on red and blue change places: blue comes back for red, and so on
 GONER_SCRIPT = 0x100083
-for at, was, now in ((0x10, 0x31, 0x51), (0x21, 0x21, 0x41)):
-    assert rom[GONER_SCRIPT + at - 1] == 0xb6 and rom[GONER_SCRIPT + at] == was
-    patches.append((GONER_SCRIPT + at, bytes([now])))
+def other(byte, was):
+    assert rom[GONER_SCRIPT + byte] == was, hex(byte)
+    return (was & 0x5f) | (0x20 if was & 0x80 else 0) | (0x80 if was & 0x20 else 0)     # red for blue, blue for red
+patches += [(GONER_SCRIPT + 0x10, bytes([0x51])), (GONER_SCRIPT + 0x21, bytes([0x41]))]
+assert rom[GONER_SCRIPT + 0x10] == 0x31 and rom[GONER_SCRIPT + 0x21] == 0x21
+for byte, was in ((0x1f, 0x91), (0x27, 0x60), (0x2b, 0x61), (0x2d, 0x81), (0x30, 0x61), (0x33, 0x81), (0x36, 0x61), (0x39, 0x81), (0x3c, 0x61), (0x51, 0x8f), (0x53, 0x8f)):
+    patches.append((GONER_SCRIPT + byte, bytes([other(byte, was)])))
+# and the streaks' two palettes, red for blue, in palettes the game does not use
+goner = ANIMATIONS + GONER * ANIMATION_SIZE
+for layer, free in ((1, 0xfb), (2, 0xfa)):
+    assert rom[palette_at(free):palette_at(free) + 16] == bytes([0xff] * 16)
+    old = rom[goner + 6 + layer]
+    blue = []
+    for i in range(8):
+        c = rom[palette_at(old) + i * 2] | (rom[palette_at(old) + i * 2 + 1] << 8)
+        blue.append(((c >> 10) & 31) | (c & 0x03e0) | ((c & 31) << 10))
+    patches += [(palette_at(free), colors_bytes(blue)), (goner + 6 + layer, bytes([free]))]
 
 # the present, in the place of final kefka's laughing head before goner (battle animation 399): a
 # red box with a green ribbon and bow, seen from above its corner. 32x32 pixels in 7 colors
