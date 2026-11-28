@@ -20,6 +20,9 @@ What it writes:
     his name
   - the enemies of the tiers get a sprite that is not seen (they all have the same beast's)
   - the positions of the enemies in the three tiers' formations, and Santa's
+  - Santa's attacks, in looks only: Goner is Ho Ho Ho, with "...and to all a good night!" and a
+    present where Kefka's laughing head was; Havoc Wing is Havoc Whip, shown as a whip's blow;
+    HyperDrive is Coal, in black; Revenger is Nice List
 christmas_data.json has all of them, made from the picture by build_data.py.
 """
 import json, os, sys
@@ -40,6 +43,8 @@ SMALL_MOLDS, SMALL_MOLD_COUNT, ENEMIES = 0x12a824, 128, 384
 
 FORMATIONS, FORMATION_SIZE, SLOTS = 0xf6200, 15, 6
 ENEMY_NAMES, ENEMY_NAME_SIZE = 0xfc050, 10
+BATTLE_TEXT_POINTERS, BATTLE_TEXTS, GONER_TEXT = 0xfdfe0, 0xf0000, 140
+SPECIAL_GRAPHICS, SPECIAL_GRAPHICS_DATA = 0xf37c0, 0x2ce6e8
 LETTERS = {**{chr(ord('A') + n): 0x80 + n for n in range(26)}, **{chr(ord('a') + n): 0x9a + n for n in range(26)}}
 KEFKA_FORMATION = 0x202
 TIER_ENEMIES = {0x1d7: [343, 344, 345], 0x200: [349, 346, 347, 348], 0x201: [350, 351]}
@@ -153,6 +158,28 @@ def main():
     # his name, where the enemies are named
     name = ENEMY_NAMES + KEFKA * ENEMY_NAME_SIZE
     rom[name:name + ENEMY_NAME_SIZE] = bytes(LETTERS[letter] for letter in "Santa") + bytes([0xff] * (ENEMY_NAME_SIZE - 5))
+
+    # santa's attacks: their names, the present in the laughing head's place and coal's black
+    for address, new in data["patches"]:
+        new = bytes.fromhex(new)
+        rom[address:address + len(new)] = new
+
+    # what he says before ho ho ho: where the game's text is, if it is no longer
+    pointer = BATTLE_TEXT_POINTERS + GONER_TEXT * 2
+    said = BATTLE_TEXTS + (rom[pointer] | (rom[pointer + 1] << 8))
+    new = bytes.fromhex(data["goner_text"])
+    if len(new) <= rom.index(0, said) + 1 - said:
+        rom[said:said + len(new)] = new
+    else:
+        print("the text before goner is shorter than santa's: it is left as it is")
+
+    # havoc whip is shown as a whip's blow: one of the blows of specials that no monster has
+    graphic = data["whip"]["graphic"]
+    if graphic in rom[SPECIAL_GRAPHICS:SPECIAL_GRAPHICS + ENEMIES]:
+        print("the blow for santa's whip is in use: his special is shown as it was")
+    else:
+        rom[SPECIAL_GRAPHICS_DATA + graphic * 8:SPECIAL_GRAPHICS_DATA + graphic * 8 + 8] = bytes.fromhex(data["whip"]["data"])
+        rom[SPECIAL_GRAPHICS + KEFKA] = graphic
 
     # where the enemies are
     positions[KEFKA_FORMATION] = [santa["position"] + [0]]

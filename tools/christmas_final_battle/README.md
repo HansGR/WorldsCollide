@@ -32,6 +32,15 @@ why and writes nothing.
   most, so for a reindeer further right its one tile is some tiles into its mold.
 - **Santa** is final Kefka's sprite: his tiles, mold and palette are written over Kefka's own, and
   his name.
+- **Santa's attacks** are themed in looks only; what they do is not changed. Goner is "Ho Ho Ho",
+  with "...and to all a good night!" said before it and a wrapped present where Kefka's laughing
+  head was. Havoc Wing is "Havoc Whip", shown as a whip's blow (a red line, the flail's sound).
+  HyperDrive is "Coal", the same beam in black (for any enemy that uses it). Revenger is
+  "Nice List".
+- **Which reindeer is which.** Tier 1: Short Arm is the one nearest the party, Long Arm the one
+  furthest, Face the one behind them. Tier 2: of the three in a row, Hit is the nearest, Tools the
+  middle one and Magic the furthest; Tiger is the one under Hit. Tier 3: Girl is the left one,
+  Sleep is Rudolph.
 - The new tiles and tilemaps go to an empty bank of the ROM (F1 and F3 to FF are empty in a
   rolled ROM). The game takes tilemaps from bank E7 only, so its loader (C1/1C85) is sent to a
   small routine there that reads a pointer table of its own.

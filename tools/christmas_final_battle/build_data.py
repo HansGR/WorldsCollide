@@ -270,11 +270,138 @@ data = {
     # to the right (their sprite, one tile that is not seen, is that far into its mold): the hand
     # points at about 16 pixels right of and 12 below that
     "positions": {
-        str(0x1d7): [[6, 11, 0], [15, 11, 3], [12, 7, 0]],                 # short arm, long arm, face: the three reindeer
-        str(0x200): [[5, 10, 0], [15, 12, 2], [15, 9, 2], [11, 10, 0]],    # hit, tiger, tools, magic: the four of the middle
+        # short arm (who hits hard) is the one nearest the party, long arm the one furthest, face the one behind them
+        str(0x1d7): [[15, 11, 3], [6, 11, 0], [12, 7, 0]],
+        # of the three in a row, hit is the nearest, tools the middle one and magic the furthest; tiger is the one under hit
+        str(0x200): [[15, 9, 2], [15, 12, 2], [11, 10, 0], [5, 10, 0]],
         str(0x201): [[10, 8, 0], [14, 8, 0]],                              # girl, sleep: the two under santa
     },
 }
+
+# santa's attacks: what they are named, said and shown as. nothing of what they do
+import data.text as text
+ABILITY_NAMES, FIRST_NAMED_ABILITY, NAME_SIZE = 0x26f7b9, 81, 10
+SPECIAL_NAMES, KEFKA = 0xfd0d0, 298
+GONER, HYPERDRIVE, REVENGER = 222, 209, 224
+def name(string):
+    letters = text.get_bytes(string, text.TEXT2)
+    return bytes(letters + [0xff] * (NAME_SIZE - len(letters)))
+def named(address, was):
+    assert text.get_string(list(rom[address:address + NAME_SIZE]), text.TEXT2).strip(" \x00") == was
+    return address
+patches = [        # (where, what is written): the tool checks nothing of what was there (a rom may have other names)
+    (named(ABILITY_NAMES + (GONER - FIRST_NAMED_ABILITY) * NAME_SIZE, "Goner"), name("Ho Ho Ho")),
+    (named(ABILITY_NAMES + (HYPERDRIVE - FIRST_NAMED_ABILITY) * NAME_SIZE, "HyperDrive"), name("Coal")),
+    (named(ABILITY_NAMES + (REVENGER - FIRST_NAMED_ABILITY) * NAME_SIZE, "Revenger"), name("Nice List")),
+    (named(SPECIAL_NAMES + KEFKA * NAME_SIZE, "Havoc Wing"), name("Havoc Whip")),
+]
+# what is said before goner (ho ho ho): as long as the game's text, in whose place it is written
+GONER_TEXT = bytes(text.get_bytes("...and to all a good night!<wait 60 frames><end>", text.TEXT3))
+
+# havoc whip is shown as a whip's blow: the blows that specials are shown with are a table of 8
+# bytes each (byte 3 the picture of the hit, byte 4 its palette, byte 6 its sound). one that no
+# monster has (the tool checks) becomes a line across the target, in red, with the sound of the flail
+WHIP = {"graphic": 29, "data": bytes([0x41, 0x41, 0x00, 0x00, 0x35, 0x00, 0x5b, 0x00]).hex()}
+
+# battle animations: an attack's (D0/7FB2, 14 bytes: an animation for each of 3 layers, then their
+# palettes) and the palettes (D2/6000, 8 colors each). palettes 0xFC to 0xFE are not used by the game
+ANIMATIONS, ANIMATION_SIZE, ANIMATION_PALETTES = 0x107fb2, 14, 0x126000
+def palette_at(number): return ANIMATION_PALETTES + number * 16
+def colors_bytes(colors): return bytes(sum(([c & 0xff, c >> 8] for c in colors), []))
+for free in (0xfc, 0xfd, 0xfe):
+    assert rom[palette_at(free):palette_at(free) + 16] == bytes([0xff] * 16)
+
+# coal: hyperdrive as it is, in black. its two palettes, each color as dark a grey as it was bright
+hyperdrive = ANIMATIONS + HYPERDRIVE * ANIMATION_SIZE
+for layer, free in ((0, 0xfc), (1, 0xfd)):
+    old = rom[hyperdrive + 6 + layer]
+    coal = []
+    for i in range(8):
+        c = rom[palette_at(old) + i * 2] | (rom[palette_at(old) + i * 2 + 1] << 8)
+        grey = round((0.30 * (c & 31) + 0.59 * ((c >> 5) & 31) + 0.11 * ((c >> 10) & 31)) * 0.42)
+        coal.append(grey | (grey << 5) | (min(31, grey + 1) << 10))
+    patches += [(palette_at(free), colors_bytes(coal)), (hyperdrive + 6 + layer, bytes([free]))]
+
+# the present, in the place of final kefka's laughing head before goner (battle animation 399): a
+# red box with a green ribbon and bow, seen from above its corner. 32x32 pixels in 7 colors
+S = 32
+present = [[0] * S for _ in range(S)]
+TOP, RIGHT_CORNER, LEFT_CORNER, DEPTH = (16.0, 9.0), (29.0, 15.0), (3.0, 15.0), 10
+e1 = (RIGHT_CORNER[0] - TOP[0], RIGHT_CORNER[1] - TOP[1]); e2 = (LEFT_CORNER[0] - TOP[0], LEFT_CORNER[1] - TOP[1])
+RIBBON = 0.09
+for y in range(S):
+    for x in range(S):
+        px_, py_ = x + 0.5 - TOP[0], y + 0.5 - TOP[1]
+        a_ = (px_ * e2[1] - py_ * e2[0]) / (e1[0] * e2[1] - e1[1] * e2[0])     # along the top's right edge
+        b_ = (py_ * e1[0] - px_ * e1[1]) / (e1[0] * e2[1] - e1[1] * e2[0])     # along its left edge
+        if 0 <= a_ <= 1 and 0 <= b_ <= 1:                                      # the top: red, lit
+            present[y][x] = 5 if abs(a_ - 0.5) < RIBBON or abs(b_ - 0.5) < RIBBON else 2
+            continue
+        for face, red, green in (("left", 3, 5), ("right", 4, 6)):             # the sides, under the top's lower edges
+            if face == "left": along = (x + 0.5 - LEFT_CORNER[0]) / e1[0]; edge = LEFT_CORNER[1] + along * e1[1]
+            else: along = (x + 0.5 - TOP[0]) / e1[0]; edge = TOP[1] + 2 * e1[1] - along * e1[1]
+            if 0 <= along <= 1 and edge <= y + 0.5 <= edge + DEPTH:
+                present[y][x] = green if abs(along - 0.5) < RIBBON else red
+# the bow: two loops that rise from the middle of the top (each with the dark of its inside), and its knot
+MIDDLE = (TOP[0], TOP[1] + e1[1])
+for side in (-1, 1):
+    cx, cy = MIDDLE[0] + side * 4.5, MIDDLE[1] - 5.0
+    for y in range(S):
+        for x in range(S):
+            d = ((x + 0.5 - cx) / 3.6) ** 2 + ((y + 0.5 - cy) / 2.6) ** 2
+            if d <= 1: present[y][x] = 6 if d < 0.22 else 5
+    present[int(cy - 1.5)][int(cx - side * 1.5)] = 7                           # a light on each loop
+for y in range(int(MIDDLE[1]) - 4, int(MIDDLE[1]) - 1):
+    for x in range(15, 17): present[y][x] = 6
+outlined = [row[:] for row in present]
+for y in range(S):
+    for x in range(S):
+        if not present[y][x] and any(0 <= y + j < S and 0 <= x + i < S and present[y + j][x + i] for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            outlined[y][x] = 1
+present = outlined
+PRESENT_COLORS = [(16, 8, 8), (240, 64, 56), (192, 32, 40), (128, 16, 32), (72, 200, 88), (24, 120, 56), (248, 240, 216)]
+
+# the laughing head's 16 tiles of 8x8 (2 of them the empty one) are its own, and so is their part of
+# the tile layout: the present's tiles are written over them, with 4 more in the room after the last
+# of the graphics, and its palette is one the game does not use
+LAYER_ANIMATIONS, TILE_LAYOUTS, ANIMATION_GRAPHICS, EMPTY_TILE = 0x14d000, 0x120000, 0x130000, 0x0015
+FREE_GRAPHICS = range(0x14c998, 0x14ca00, 24)
+assert all(byte == 0xff for byte in rom[FREE_GRAPHICS.start:FREE_GRAPHICS.stop])
+def word(address): return rom[address] | (rom[address + 1] << 8)
+head = ANIMATIONS + 399 * ANIMATION_SIZE
+layer_animation = LAYER_ANIMATIONS + word(head + 2) * 6
+layout = TILE_LAYOUTS + ((rom[layer_animation] & 0x40) << 2 | rom[layer_animation + 1]) * 0x40
+rows_at = [layout + ((4 + row) * 16) * 2 for row in range(4)]
+own = [t for t in (word(at + column * 2) for at in rows_at for column in range(4)) if t != EMPTY_TILE]
+own += [(address - ANIMATION_GRAPHICS) // 24 for address in FREE_GRAPHICS]
+for row, at in enumerate(rows_at):
+    words = []
+    for column in range(4):
+        tile = [present[row * 8 + y][column * 8:column * 8 + 8] for y in range(8)]
+        if not any(map(any, tile)):
+            words.append(EMPTY_TILE); continue
+        number = own.pop(0); words.append(number)
+        planes = [0] * 24
+        for y in range(8):
+            for x in range(8):
+                for plane in range(3):
+                    if tile[y][x] & (1 << plane):
+                        planes[(y * 2 + plane) if plane < 2 else 16 + y] |= 0x80 >> x
+        patches.append((ANIMATION_GRAPHICS + number * 24, bytes(planes)))
+    patches.append((at, colors_bytes(words)))
+patches += [(palette_at(0xfe), colors_bytes([0] + [(r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10) for r, g, b in PRESENT_COLORS])),
+            (head + 6 + 1, bytes([0xfe]))]
+
+data["patches"] = [[address, new.hex()] for address, new in patches]
+data["goner_text"] = GONER_TEXT.hex()
+data["whip"] = WHIP
+if preview:
+    image = Image.new("RGB", (S, S), (255, 0, 255))
+    for y in range(S):
+        for x in range(S):
+            if present[y][x]: image.putpixel((x, y), PRESENT_COLORS[present[y][x] - 1])
+    image.resize((S * 8, S * 8), Image.NEAREST).save(f"{preview}/present.png")
+
 data["backgrounds"][str(0x36)] = background_data(0x36, small(source, tier_4_left, tier_4_top))
 json.dump(data, open(out, "w"))
 if preview:
