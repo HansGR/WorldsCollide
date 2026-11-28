@@ -36,7 +36,7 @@ why and writes nothing.
   with "...and to all a good night!" said before it and a wrapped present where Kefka's laughing
   head was. The screen turns red and then green, where Goner's turns red and then blue. Havoc Wing is "Havoc Whip", shown as a whip's blow (a red line, the flail's sound).
   HyperDrive is "Coal", the same beam in black (for any enemy that uses it). Revenger is
-  "Nice List", and Train is "Polar Xprs".
+  "Nice List", Train is "Polar Xprs" and Fallen One is "Angel Host".
 - **Which reindeer is which.** Tier 1: Short Arm is the one nearest the party, Long Arm the one
   furthest, Face the one behind them. Tier 2: of the three in a row, Hit is the nearest, Tools the
   middle one and Magic the furthest; Tiger is the one under Hit. Tier 3: Girl is the left one,
