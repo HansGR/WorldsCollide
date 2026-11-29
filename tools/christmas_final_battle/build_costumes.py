@@ -153,6 +153,7 @@ CHUPON_SIZE = (80, 80)
 CHUPON_RED, CHUPON_DARK_RED, CHUPON_BLUE = 15, 11, 13
 CHUPON_GREEN, CHUPON_DARK_GREEN, CHUPON_GREY = 9, 10, 12
 CHUPON_COLORS = {CHUPON_RED: (27, 4, 5), CHUPON_DARK_RED: (17, 1, 3), CHUPON_BLUE: (5, 11, 26), CHUPON_GREEN: (8, 21, 6), CHUPON_DARK_GREEN: (3, 12, 5)}
+ARM_ROWS, ARM_RIGHT, ARM_TOP_ROWS, ARM_RIGHT_AT_TOP = 20, 24, 8, 28      # the arm: left of a column in his first rows (its hand, in the first of them, is wider)
 COAT = [(16, 37), (24, 37), (31, 47), (33, 56), (46, 56), (48, 62), (46, 70), (42, 75), (25, 75), (12, 68), (3, 60), (3, 52), (9, 44)]   # its outline in the picture
 PRESENTS = [(54, 0, 78, 21), (51, 17, 74, 37), (52, 30, 79, 53), (48, 46, 71, 66)]     # left, top, right, bottom of each in the picture
 
@@ -194,6 +195,10 @@ def chupon(rom, picture):
         for x, pixel in enumerate(line):
             if pixel == 15:
                 new[y][x] = CHUPON_GREY if WHITE in line[max(0, x - 1):x + 2] else 8
+    # his raised arm beside his ear is not there: in the picture that arm is in the coat's sleeve
+    for y, line in enumerate(new[:ARM_ROWS]):
+        for x in range(ARM_RIGHT_AT_TOP if y < ARM_TOP_ROWS else ARM_RIGHT):
+            line[x] = 0
     width, height = CHUPON_SIZE
     out = canvas(width, height)
     paste(out, new, 0, 0)
