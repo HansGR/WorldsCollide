@@ -52,6 +52,11 @@ LETTERS = {**{chr(ord('A') + n): 0x80 + n for n in range(26)}, **{chr(ord('a') +
 KEFKA_FORMATION = 0x202
 LOAD_GRAPHICS, LOAD_GRAPHICS_CODE = 0x01210b, bytes.fromhex("a5641869008564a56569708565a56669e98566")   # C1/210B: a monster's graphics
 OWN_GRAPHICS = 0x7ff0                       # graphics pointers from here to 0x7fff are no monster's: the costumes'
+# a formation's mold: how its monsters share the 16x16 tiles of monster graphics
+MOLD_POINTERS, MOLD_COUNT, MOLD_DATA, MOLD_DATA_END = 0x2d01a, 13, 0x2d034, 0x2d0f4      # C2/D01A: a pointer for each, then 4 bytes for each of its monsters
+MOLD_POINTER_USERS, MOLD_BANK_USERS = [0x0120d1, 0x01254a], [0x0120c6, 0x012540]          # lda $c2d01a,x and lda #$c2
+MOLD_SPRITES, MOLD_SPRITES_SIZE, MOLD_SPRITES_USERS = 0x2c4a4, 12, [0x013e97, 0x013e9d]   # C2/C4A4: 6 pointers for each mold, lda $c2c4a4,x and lda $c2c4a5,x
+SPRITE_LISTS, SPRITE_LISTS_END, SPRITE_LISTS_BANK_USER = 0x2c540, 0x2c689, 0x013ea3       # C2/C540: what they point to, and lda #$c2
 TIER_ENEMIES = {0x1d7: [343, 344, 345], 0x200: [349, 346, 347, 348], 0x201: [350, 351]}
 
 def fail(why):
@@ -170,6 +175,40 @@ def main():
         costumes = []
     costumes = [costume for costume in costumes if all(rom[SPECS + enemy * 5:SPECS + enemy * 5 + 5] == bytes.fromhex(costume["spec"]) for enemy in costume["enemies"])
                 or print(f"{costume['name']}'s sprite is not the game's: no costume")]
+    layout = data.get("layout")
+    if costumes and layout:
+        shared = FORMATIONS + layout["formation"] * FORMATION_SIZE
+        as_expected = ([rom[user:user + 4] for user in MOLD_POINTER_USERS] == [bytes([0xbf]) + (MOLD_POINTERS + 0xc00000).to_bytes(3, "little")] * 2
+                       and [rom[user:user + 2] for user in MOLD_BANK_USERS + [SPRITE_LISTS_BANK_USER]] == [bytes([0xa9, 0xc2])] * 3
+                       and [rom[user:user + 4] for offset, user in enumerate(MOLD_SPRITES_USERS)] == [bytes([0xbf]) + (MOLD_SPRITES + offset + 0xc00000).to_bytes(3, "little") for offset in range(2)]
+                       and [rom[shared + 2 + slot] | (0x100 if rom[shared + 14] & (1 << slot) else 0) for slot in range(len(layout["enemies"]))] == layout["enemies"]
+                       and len(costumes) == len(data["costumes"]))
+        if not as_expected:
+            print("the formation of Ultros and Chupon, or the code that reads the molds, is not the game's: no costumes")
+            costumes = []
+    if costumes and layout:
+        # chupon with his presents is wider than his part of the monsters' graphics in the fight he
+        # shares with ultros. the formation gets a mold of its own, one more than the game's: the
+        # molds and their pointers go to the empty bank with it after them, and so do each mold's
+        # lists of sprites and the pointers to them
+        molds = write(rom[MOLD_DATA:MOLD_DATA_END] + bytes.fromhex(layout["mold"]))
+        pointers = [int.from_bytes(rom[MOLD_POINTERS + index * 2:MOLD_POINTERS + index * 2 + 2], "little") for index in range(MOLD_COUNT)]
+        pointers = [pointer - (MOLD_DATA & 0xffff) + (molds & 0xffff) for pointer in pointers] + [(molds & 0xffff) + MOLD_DATA_END - MOLD_DATA]
+        table = write(b"".join(pointer.to_bytes(2, "little") for pointer in pointers))
+        for user in MOLD_POINTER_USERS:
+            rom[user + 1:user + 4] = table.to_bytes(3, "little")
+        for user in MOLD_BANK_USERS:
+            rom[user + 1] = molds >> 16
+        # a mold's sprites: for each of its monsters a list (where its first is, then which of the
+        # 16 that cover the 16x16 tiles are its own, then 0xff), the six one after the other
+        lists = write(rom[SPRITE_LISTS:SPRITE_LISTS_END] + bytes.fromhex(layout["sprites"]))
+        rom[SPRITE_LISTS_BANK_USER + 1] = lists >> 16
+        pointers = [int.from_bytes(rom[MOLD_SPRITES + index * 2:MOLD_SPRITES + index * 2 + 2], "little") for index in range(MOLD_COUNT * MOLD_SPRITES_SIZE // 2)]
+        pointers = [pointer - (SPRITE_LISTS & 0xffff) + (lists & 0xffff) for pointer in pointers] + [(lists & 0xffff) + SPRITE_LISTS_END - SPRITE_LISTS] * (MOLD_SPRITES_SIZE // 2)
+        table = write(b"".join(pointer.to_bytes(2, "little") for pointer in pointers))
+        for offset, user in enumerate(MOLD_SPRITES_USERS):
+            rom[user + 1:user + 4] = (table + offset).to_bytes(3, "little")
+        rom[shared] = (MOLD_COUNT << 4) | (rom[shared] & 0x0f)
     if costumes:
         table = write(bytes(3 * len(costumes)))
         own = bytes.fromhex("290f00" "8564" "0a" "18" "6564" "da" "aa" "e220")    # x = (pointer - 0x7ff0) * 3, 8 bit a
@@ -205,6 +244,9 @@ def main():
                     if enemy in costume["enemies"] and costume["raise"] and not (rom[start + 2 + slot] == 0xff and not rom[start + 14] & (1 << slot)):
                         x, y = rom[start + 8 + slot] >> 4, rom[start + 8 + slot] & 0x0f
                         rom[start + 8 + slot] = (x << 4) | max(0, y - costume["raise"])
+    if costumes and layout:
+        for slot, x in enumerate(layout["columns"]):       # where each is, from the left (in steps of 8 pixels): they are side by side
+            rom[shared + 8 + slot] = (x << 4) | (rom[shared + 8 + slot] & 0x0f)
 
     # his name, where the enemies are named
     name = ENEMY_NAMES + KEFKA * ENEMY_NAME_SIZE
