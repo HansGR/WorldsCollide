@@ -24,7 +24,9 @@ What it writes:
     present where Kefka's laughing head was; Havoc Wing is Havoc Whip, shown as a whip's blow;
     HyperDrive is Coal, in black; Revenger is Nice List; Train is Polar Xprs; Fallen One is
     Angel Host
-christmas_data.json has all of them, made from the picture by build_data.py.
+  - Ultros (2 to 4) in a santa hat with bells and Chupon in a coat with presents: their sprites go
+    to the empty bank, with a table of their own for the code that loads a monster's graphics
+christmas_data.json has all of them, made from the pictures by build_data.py and build_costumes.py.
 """
 import json, os, sys
 
@@ -42,12 +44,14 @@ KEFKA_SPEC = bytes.fromhex("3650820c20")
 KEFKA_TILES = 149
 SMALL_MOLDS, SMALL_MOLD_COUNT, ENEMIES = 0x12a824, 128, 384
 
-FORMATIONS, FORMATION_SIZE, SLOTS = 0xf6200, 15, 6
+FORMATIONS, FORMATION_SIZE, SLOTS, FORMATION_COUNT = 0xf6200, 15, 6, 576
 ENEMY_NAMES, ENEMY_NAME_SIZE = 0xfc050, 10
 BATTLE_TEXT_POINTERS, BATTLE_TEXTS, GONER_TEXT = 0xfdfe0, 0xf0000, 140
 SPECIAL_GRAPHICS, SPECIAL_GRAPHICS_DATA = 0xf37c0, 0x2ce6e8
 LETTERS = {**{chr(ord('A') + n): 0x80 + n for n in range(26)}, **{chr(ord('a') + n): 0x9a + n for n in range(26)}}
 KEFKA_FORMATION = 0x202
+LOAD_GRAPHICS, LOAD_GRAPHICS_CODE = 0x01210b, bytes.fromhex("a5641869008564a56569708565a56669e98566")   # C1/210B: a monster's graphics
+OWN_GRAPHICS = 0x7ff0                       # graphics pointers from here to 0x7fff are no monster's: the costumes'
 TIER_ENEMIES = {0x1d7: [343, 344, 345], 0x200: [349, 346, 347, 348], 0x201: [350, 351]}
 
 def fail(why):
@@ -155,6 +159,52 @@ def main():
         for enemy, (x, y, shift) in zip(enemies, positions[formation]):
             tier_spec = SPECS + enemy * 5
             rom[tier_spec:tier_spec + 5] = bytes([pointer & 0xff, pointer >> 8, rom[tier_spec + 2] & 0x03, rom[tier_spec + 3], molds[shift]])
+
+    # ultros and chupon in costume: their sprites have more tiles than fit where the game's are
+    # (and a monster's graphics pointer does not reach the empty bank). they get pointers that no
+    # monster has, which the code that loads a monster's graphics takes from a table of its own.
+    # each keeps its mold's and its palette's place: no other monster has them
+    costumes = data.get("costumes", [])
+    if costumes and rom[LOAD_GRAPHICS:LOAD_GRAPHICS + len(LOAD_GRAPHICS_CODE)] != LOAD_GRAPHICS_CODE:
+        print("the code that loads a monster's graphics is not the game's: no costumes")
+        costumes = []
+    costumes = [costume for costume in costumes if all(rom[SPECS + enemy * 5:SPECS + enemy * 5 + 5] == bytes.fromhex(costume["spec"]) for enemy in costume["enemies"])
+                or print(f"{costume['name']}'s sprite is not the game's: no costume")]
+    if costumes:
+        table = write(bytes(3 * len(costumes)))
+        own = bytes.fromhex("290f00" "8564" "0a" "18" "6564" "da" "aa" "e220")    # x = (pointer - 0x7ff0) * 3, 8 bit a
+        for byte, to in enumerate((0x64, 0x65, 0x66)):
+            address = table + byte
+            own += bytes([0xbf, address & 0xff, (address >> 8) & 0xff, address >> 16, 0x85, to])     # lda table + byte,x / sta
+        own += bytes.fromhex("fa" "6b")     # plx / rtl
+        code = (bytes.fromhex("c220" "ada881")                          # rep #$20 / lda $81a8: the monster's graphics pointer
+                + bytes.fromhex("c9f07f") + bytes([0x90, len(own) + 5]) # cmp #$7ff0 / bcc the game's
+                + bytes.fromhex("c90080") + bytes([0xb0, len(own)])     # cmp #$8000 / bcs the game's (3bpp graphics)
+                + own
+                + bytes.fromhex("e220") + LOAD_GRAPHICS_CODE + bytes([0x6b]))
+        routine = write(code)
+        rom[LOAD_GRAPHICS:LOAD_GRAPHICS + len(LOAD_GRAPHICS_CODE)] = bytes([0x22, routine & 0xff, (routine >> 8) & 0xff, routine >> 16]) + bytes([0xea] * (len(LOAD_GRAPHICS_CODE) - 4))
+        for index, costume in enumerate(costumes):
+            address = write(bytes.fromhex(costume["graphics"]))
+            entry = (table - 0xc00000) + index * 3
+            rom[entry:entry + 3] = bytes([address & 0xff, (address >> 8) & 0xff, address >> 16])
+            first = SPECS + costume["enemies"][0] * 5
+            mold, palette = bytes.fromhex(costume["mold"]), bytes.fromhex(costume["palette"])
+            at_mold = LARGE_MOLDS + rom[first + 4] * 32 if costume["large"] else SMALL_MOLDS + rom[first + 4] * 8
+            rom[at_mold:at_mold + len(mold)] = mold
+            at_palette = MONSTER_PALETTES + (((rom[first + 2] & 0x03) << 8) | rom[first + 3]) * 16
+            rom[at_palette:at_palette + len(palette)] = palette
+            for enemy in costume["enemies"]:
+                rom[SPECS + enemy * 5] = (OWN_GRAPHICS + index) & 0xff
+                rom[SPECS + enemy * 5 + 1] = (OWN_GRAPHICS + index) >> 8
+            # a sprite with rows added above it is that much higher (in steps of 8 pixels), wherever it is
+            for formation in range(FORMATION_COUNT):
+                start = FORMATIONS + formation * FORMATION_SIZE
+                for slot in range(SLOTS):
+                    enemy = rom[start + 2 + slot] | (0x100 if rom[start + 14] & (1 << slot) else 0)
+                    if enemy in costume["enemies"] and costume["raise"] and not (rom[start + 2 + slot] == 0xff and not rom[start + 14] & (1 << slot)):
+                        x, y = rom[start + 8 + slot] >> 4, rom[start + 8 + slot] & 0x0f
+                        rom[start + 8 + slot] = (x << 4) | max(0, y - costume["raise"])
 
     # his name, where the enemies are named
     name = ENEMY_NAMES + KEFKA * ENEMY_NAME_SIZE

@@ -9,6 +9,11 @@ his sleigh on top of it.
 Only looks change. Every enemy keeps its stats and its script; the enemies of the tiers are moved
 onto the reindeer, and final Kefka is named Santa.
 
+Ultros (his second to fourth fights) wears a santa hat and bells, and Chupon a coat, with
+presents under his claw.
+
+![Ultros and Chupon](costumes.png)
+
 ## Use
 
 ```sh
@@ -41,6 +46,17 @@ why and writes nothing.
   furthest, Face the one behind them. Tier 2: of the three in a row, Hit is the nearest, Tools the
   middle one and Magic the furthest; Tiger is the one under Hit. Tier 3: Girl is the left one,
   Sleep is Rudolph.
+- **Ultros and Chupon** are the game's sprites with the costumes drawn on them. Ultros 2 to 4
+  have one sprite between them, and so do the two Chupons (the airship's and the Colosseum's).
+  Each stays inside the part of the monsters' graphics its fights give it now, 64x64 for Ultros
+  and 64 wide for Chupon, so no fight is laid out anew: the hat is in the room above Ultros (he
+  is 8 pixels higher in his fights, which keeps his body where it was), and the presents are
+  under Chupon, not beside him. The sprites have more tiles than fit where the game's were and a
+  monster's graphics pointer does not reach the empty bank: they get pointers no monster has
+  (0x7FF0, 0x7FF1), which the graphics loader (C1/210B) takes from a table of its own. Three
+  colors of each palette are the costume's, in the place of ones that were near another.
+  If the sprites or the loader are not the game's, the costumes are left out and the rest is
+  written.
 - The new tiles and tilemaps go to an empty bank of the ROM (F1 and F3 to FF are empty in a
   rolled ROM). The game takes tilemaps from bank E7 only, so its loader (C1/1C85) is sent to a
   small routine there that reads a pointer table of its own.
@@ -57,6 +73,14 @@ python3 tools/christmas_final_battle/build_data.py \
 ```
 
 Run it from the repository (it uses `utils/compression.py`); it needs PIL and numpy.
+
+It writes the whole file, so the costumes are added after it. They are drawn in
+`build_costumes.py` (the hat, bells, coat and presents are shapes and colors at its top):
+
+```sh
+python3 tools/christmas_final_battle/build_costumes.py VANILLA.smc \
+    tools/christmas_final_battle/christmas_data.json [PREVIEW.png]
+```
 
 - The game scrolls from one tier to the next with the next one's picture right on top of the last
   one's. So the four tiers are one picture, 4 screens high, cut into 4: the tree is whole as the
