@@ -331,6 +331,8 @@ patches = [        # (where, what is written): the tool checks nothing of what w
 ]
 # what is said before goner (ho ho ho): as long as the game's text, in whose place it is written
 GONER_TEXT = bytes(text.get_bytes("...and to all a good night!<wait 60 frames><end>", text.TEXT3))
+# what he says before the ultima he counters with when he is nearly dead
+JINGLE_TEXT = bytes(text.get_bytes("Jingle this!<wait 60 frames><end>", text.TEXT3))
 
 # havoc whip is shown as a whip's blow: the blows that specials are shown with are a table of 8
 # bytes each (byte 3 the picture of the hit, byte 4 its palette, byte 6 its sound). one that no
@@ -454,6 +456,7 @@ patches += [(palette_at(0xfe), colors_bytes([0] + [(r >> 3) | ((g >> 3) << 5) | 
 
 data["patches"] = [[address, new.hex()] for address, new in patches]
 data["goner_text"] = GONER_TEXT.hex()
+data["jingle"] = {"text": JINGLE_TEXT.hex(), "text_id": 142}     # a text no script has: the game's last is 141
 data["whip"] = WHIP
 if preview:
     image = Image.new("RGB", (S, S), (255, 0, 255))

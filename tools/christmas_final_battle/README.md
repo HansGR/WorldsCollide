@@ -6,7 +6,7 @@ his sleigh on top of it.
 
 ![the four tiers](preview.png)
 
-Only looks change. Every enemy keeps its stats and its script; the enemies of the tiers are moved
+Only looks change. Every enemy keeps its stats and its script (Santa's has one text more); the enemies of the tiers are moved
 onto the reindeer, and final Kefka is named Santa.
 
 Ultros (his second to fourth fights) wears a santa hat and bells, and Chupon a coat, with a
@@ -42,6 +42,14 @@ why and writes nothing.
   head was. The screen turns red, then green, then the blue of a winter storm, and it ends in blue and white streaks (Goner's is red, blue, red, and red and white streaks). Havoc Wing is "Havoc Whip", shown as a whip's blow (a red line, the flail's sound).
   HyperDrive is "Coal", the same beam in black (for any enemy that uses it). Revenger is
   "Nice List", Train is "Polar Xprs" and Fallen One is "Angel Host".
+- **"Jingle this!"** is said before the Ultima that Santa counters with when he is nearly dead.
+  That counter is one of nothing / Battle / Ultima at random, and a script cannot say something
+  before only one of the three. It becomes three counters under the same conditions: 1 time in
+  3 the text and Ultima, else 1 time in 2 Battle, else nothing, which are the same odds. "1
+  time in 3" is a script condition the game does not have (0x0A: true n times in 256), 12 bytes
+  of code in bank C2. The longer script and the text go to room the game does not use that the
+  script pointers reach (CF/CF50). If his script or that room is not as expected, the text is
+  left out and the rest is written.
 - **Which reindeer is which.** Tier 1: Short Arm is the one nearest the party, Long Arm the one
   furthest, Face the one behind them. Tier 2: of the three in a row, Hit is the nearest, Tools the
   middle one and Magic the furthest; Tiger is the one under Hit. Tier 3: Girl is the left one,

@@ -23,7 +23,7 @@ What it writes:
   - Santa's attacks, in looks only: Goner is Ho Ho Ho, with "...and to all a good night!" and a
     present where Kefka's laughing head was; Havoc Wing is Havoc Whip, shown as a whip's blow;
     HyperDrive is Coal, in black; Revenger is Nice List; Train is Polar Xprs; Fallen One is
-    Angel Host
+    Angel Host. Before the Ultima he counters with when he is nearly dead, he says "Jingle this!"
   - Ultros (2 to 4) in a santa hat with bells and Chupon in a coat with presents: their sprites go
     to the empty bank, with a table of their own for the code that loads a monster's graphics
 christmas_data.json has all of them, made from the pictures by build_data.py and build_costumes.py.
@@ -57,6 +57,11 @@ MOLD_POINTERS, MOLD_COUNT, MOLD_DATA, MOLD_DATA_END = 0x2d01a, 13, 0x2d034, 0x2d
 MOLD_POINTER_USERS, MOLD_BANK_USERS = [0x0120d1, 0x01254a], [0x0120c6, 0x012540]          # lda $c2d01a,x and lda #$c2
 MOLD_SPRITES, MOLD_SPRITES_SIZE, MOLD_SPRITES_USERS = 0x2c4a4, 12, [0x013e97, 0x013e9d]   # C2/C4A4: 6 pointers for each mold, lda $c2c4a4,x and lda $c2c4a5,x
 SPRITE_LISTS, SPRITE_LISTS_END, SPRITE_LISTS_BANK_USER = 0x2c540, 0x2c689, 0x013ea3       # C2/C540: what they point to, and lda #$c2
+# monster scripts: pointers (CF/8400) into CF/8700, and room that is free in the game within their reach
+SCRIPT_POINTERS, SCRIPTS, FREE_BY_SCRIPTS, FREE_BY_SCRIPTS_END = 0xf8400, 0xf8700, 0xfcf50, 0xfd0d0
+CONDITIONS, UNUSED_CONDITION, CHANCE = 0x021d55, 0x1d2c, 0x0a      # C2/1D55: a pointer for each script condition; 0x0a is none of the game's
+C2_FREE, C2_FREE_END = 0x026469, 0x026800                           # free in the game
+ULTIMA_COUNTER = bytes.fromhex("fc050000" "f147" "f0feee14" "fe")   # if attacked: target everyone, nothing / battle / ultima (after two conditions more)
 TIER_ENEMIES = {0x1d7: [343, 344, 345], 0x200: [349, 346, 347, 348], 0x201: [350, 351]}
 
 def fail(why):
@@ -265,6 +270,44 @@ def main():
         rom[said:said + len(new)] = new
     else:
         print("the text before goner is shorter than santa's: it is left as it is")
+
+    # "Jingle this!" before the ultima he counters with when he is nearly dead. the counter is one
+    # of nothing / battle / ultima at random, and a script has no way to say something before one
+    # of the three: it becomes three counters with the same conditions, in turn. the first, 1 time
+    # in 3, says it and casts ultima; the second, 1 time in 2 of the rest, is battle; the third is
+    # nothing. "1 time in 3" is a script condition the game does not have (0x0a: true n times in
+    # 256), 12 bytes of code in bank C2. the script is longer, and goes to room the game does not
+    # use that the script pointers reach, with the text (one of the texts no script has) after it
+    jingle = data.get("jingle")
+    if jingle:
+        pointer = SCRIPT_POINTERS + KEFKA * 2
+        start = SCRIPTS + (rom[pointer] | (rom[pointer + 1] << 8))
+        others = [rom[SCRIPT_POINTERS + enemy * 2] | (rom[SCRIPT_POINTERS + enemy * 2 + 1] << 8) for enemy in range(ENEMIES)]
+        end = min([SCRIPTS + other for other in others if SCRIPTS + other > start], default = start)     # the scripts are one after the other
+        script = bytes(rom[start:end])
+        at_counter = script.find(ULTIMA_COUNTER) - 8
+        conditions = script[at_counter:at_counter + 12]
+        text, text_id = bytes.fromhex(jingle["text"]), jingle["text_id"]
+        text_pointer = BATTLE_TEXT_POINTERS + text_id * 2
+        free = [address for address in range(C2_FREE, C2_FREE_END - 12) if all(byte == 0xff for byte in rom[address - 1:address + 13])]
+        if (script.count(ULTIMA_COUNTER) != 1 or at_counter < 0 or conditions[0::4] != b"\xfc\xfc\xfc"
+                or rom[CONDITIONS + CHANCE * 2:CONDITIONS + CHANCE * 2 + 2] != UNUSED_CONDITION.to_bytes(2, "little")
+                or any(byte != 0xff for byte in rom[FREE_BY_SCRIPTS:FREE_BY_SCRIPTS_END]) or not free
+                or rom[text_pointer:text_pointer + 2] != rom[text_pointer + 2:text_pointer + 4]):
+            print("santa's script, or the room for a longer one, is not as expected: he does not say \"Jingle this!\"")
+        else:
+            code = free[-1]                 # the end of the room: jsr random (0 to 255) / cmp the condition's value / bcc true / clc / rts / true: sec / rts
+            rom[code:code + 12] = bytes.fromhex("205a4b" "cd2e3a" "9002" "1860" "3860")
+            rom[CONDITIONS + CHANCE * 2:CONDITIONS + CHANCE * 2 + 2] = (code & 0xffff).to_bytes(2, "little")
+            counters = (conditions + bytes([0xfc, CHANCE, 256 // 3, 0]) + bytes([0xf3, text_id & 0xff, text_id >> 8]) + bytes.fromhex("f147" "14" "fe")
+                        + conditions + bytes([0xfc, CHANCE, 256 // 2, 0]) + bytes.fromhex("f147" "ee" "fe")
+                        + conditions + bytes.fromhex("fe"))
+            script = script[:at_counter] + counters + script[at_counter + 8 + len(ULTIMA_COUNTER):]
+            rom[FREE_BY_SCRIPTS:FREE_BY_SCRIPTS + len(script)] = script
+            rom[pointer:pointer + 2] = (FREE_BY_SCRIPTS - SCRIPTS).to_bytes(2, "little")
+            said = FREE_BY_SCRIPTS + len(script)
+            rom[said:said + len(text)] = text
+            rom[text_pointer:text_pointer + 2] = (said - BATTLE_TEXTS).to_bytes(2, "little")
 
     # havoc whip is shown as a whip's blow: one of the blows of specials that no monster has
     graphic = data["whip"]["graphic"]
