@@ -38,6 +38,8 @@ class Negarapa(FinalBoss):
     ATTACKER = 0x47                         # target: who hit her last
     NOT_CHARGING, HIT = 0x15, 0x05          # script conditions
     COUNTERS = ["Shimsham", "Battle", "Nothing"]
+    HP_BELOW, SELF = 0x06, 0x36             # script condition, and its target
+    KEFKA_LAST_PHASE, LAST_PHASE = 13, 25   # percent of the most hp
 
     # demon whip: the blow a monster's special attack is shown with is one of a table (8 bytes
     # each: byte 3 the picture of the hit, byte 4 its palette, byte 6 its sound). one that no
@@ -110,6 +112,14 @@ class Negarapa(FinalBoss):
 
         # below 13% hp: merton (fire and wind on both sides: she absorbs it) where kefka has meteor
         script.replace(ai_instr.Spell(name_id["Meteor"]), ai_instr.Spell(merton))
+
+        # her last stage is from 25% hp, where final kefka's is from 13%: more turns of merton
+        # (the first test of her hp in the script: a percentage of her most, here)
+        instructions = script.instructions
+        last_phase = next(index for index, instruction in enumerate(instructions)
+                          if isinstance(instruction, ai_instr.If) and instruction()[1:3] == [self.HP_BELOW, self.SELF])
+        assert instructions[last_phase]()[3] == self.KEFKA_LAST_PHASE, instructions[last_phase]
+        instructions[last_phase] = ai_instr.If(self.HP_BELOW, self.SELF, self.LAST_PHASE)
 
         # the second half of what she says before last rites, after the first (both times it is said)
         instructions = script.instructions
