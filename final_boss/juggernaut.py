@@ -138,8 +138,8 @@ class Juggernaut(FinalBoss):
         first_turn = instructions.index(ai_instr.EndIf())
         script.insert(first_turn, [ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(launcher)])
 
-        # hit below 17% hp: launcher where kefka has ultima
-        script.replace(ai_instr.RandomAttack(nothing, battle, ultima), ai_instr.RandomAttack(nothing, battle, launcher))
+        # hit below 17% hp: blaster (io's) where kefka has ultima
+        script.replace(ai_instr.RandomAttack(nothing, battle, ultima), ai_instr.RandomAttack(nothing, battle, name_id["Blaster"]))
 
         # drill for his special, wherever he has it
         for instruction in script.instructions:
