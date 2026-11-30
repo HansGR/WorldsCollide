@@ -106,14 +106,14 @@ class Negarapa(FinalBoss):
         script.replace(ai_instr.RandomAttack(special, nothing, nothing),
                        ai_instr.RandomAttack(special, doom, nothing))
         script.replace(ai_instr.RandomAttack(train, special, revenger),
-                       ai_instr.RandomAttack(name_id["Flare Star"], quartr, battle))
+                       ai_instr.RandomAttack(merton, quartr, battle))
         script.replace(ai_instr.RandomAttack(special, special, nothing),
                        ai_instr.RandomAttack(flare, nothing, nothing))
 
-        # below 13% hp: merton (fire and wind on both sides: she absorbs it) where kefka has meteor
-        script.replace(ai_instr.Spell(name_id["Meteor"]), ai_instr.Spell(merton))
+        # her last stage: flare star (fire on the whole party, by level) where kefka has meteor
+        script.replace(ai_instr.Spell(name_id["Meteor"]), ai_instr.Spell(name_id["Flare Star"]))
 
-        # her last stage is from 25% hp, where final kefka's is from 13%: more turns of merton
+        # her last stage is from 25% hp, where final kefka's is from 13%: more turns of flare star
         # (the first test of her hp in the script: a percentage of her most, here)
         instructions = script.instructions
         last_phase = next(index for index, instruction in enumerate(instructions)
