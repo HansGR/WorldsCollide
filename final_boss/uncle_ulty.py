@@ -58,7 +58,7 @@ class UncleUlty(FinalBoss):
     SLOW_STATUS = 18                        # a status's number: 16 to 23 are the third byte's
     CHARACTERS, DEFAULT = [0x48, 0x49, 0x4a, 0x4b], 0x47    # targets: each of the party, the attack's own
     RESET_TIMER = (0x00, 0x00)              # a script's misc command
-    DRAIN_POWER = 32                        # of the drain of the one he holds: twice the game's 16
+    DRAIN_POWER = 96                        # of the drain of the one he holds: 6 times the game's 16
     SEIZED_AT = (112, 38)                   # where the one he holds is on the screen: on the tentacle he holds up
 
     def enemies_mod(self, enemies):
