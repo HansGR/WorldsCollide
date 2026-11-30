@@ -41,7 +41,7 @@ class Grampaluma(FinalBoss):
     SWEEP = "Confusion"                     # an attack no script, sketch, control or rage uses: his sweep
     TIME_WARP_HIT_RATE = 150                # slow 2's
 
-    POWER_BYTE, SWEEP_POWER = 6, 0.44       # in an attack's data; sweep has this much of tentacle's power
+    POWER_BYTE, SWEEP_POWER = 6, 1.34       # in an attack's data; sweep has this much of tentacle's power (as magic: what 0.44 was as a blow)
     THROAT_JAB = "Clear"                    # another attack nothing uses: his throat jab
     JAB_POWER = 0.33                        # of tentacle's power: eye gouge and throat jab
     EFFECT_BYTE, SWEEP_EFFECT = 9, 0x46     # a special effect that does nothing in the game (time warp has 0x45)
@@ -51,6 +51,9 @@ class Grampaluma(FinalBoss):
     POISON = 0x08                           # element
     SEIZURE_BYTE, SEIZURE = 11, 0x40        # in an attack's data: the second status byte (sap)
     HASTE_BYTE, HASTE = 2, 0x08             # the third status byte
+    FLAGS1_BYTE, PHYSICAL = 2, 0x01         # in an attack's data: a blow (missed by the vanished) or magic
+    FLAGS3_BYTE, SURE_HIT = 4, 0x20         # can not be dodged (and so is not rolled against an image)
+    HIT_RATE_BYTE, BLOW_HIT_RATE = 8, 100   # the hit rate of the enemies' own blows
 
     # dadaluma is 88x56 pixels, and he 107x68: 1.21 times that (the most that fit the 128 pixels
     # of a formation's graphics is 1.43 times). the monsters of the formation share 16x16 tiles of
@@ -254,7 +257,9 @@ class Grampaluma(FinalBoss):
         self.party_status_attack_mod(data, "Slow 2", self.TIME_WARP_HIT_RATE)
         self.party_statuses_mod(data, name_id["Revenger"], self.HASTE_BYTE, self.HASTE)
 
-        # sweep, dadaluma's special: a blow which saps (tentacle is the enemies' one attack that is a blow)
+        # sweep, dadaluma's special: tentacle's data (the enemies' one attack that is a blow), which
+        # saps, as magic: no element, not reflected and never dodged, so it goes through an image
+        # and hits one who is vanished (which ends that, as any magic does)
         sweep = self.new_attack_mod(data, name_id[self.SWEEP], name_id["Tentacle"], "Sweep")
         status = sweep + self.SEIZURE_BYTE
         data.rom.set_bytes(status, [data.rom.get_bytes(status, 1)[0] | self.SEIZURE])
@@ -263,6 +268,8 @@ class Grampaluma(FinalBoss):
         tentacle_power = data.rom.get_bytes(power, 1)[0]
         data.rom.set_bytes(power, [round(tentacle_power * self.SWEEP_POWER)])
         data.rom.set_bytes(sweep + self.EFFECT_BYTE, [self.SWEEP_EFFECT])       # (sweep_wait_mod)
+        flags = sweep + self.FLAGS1_BYTE
+        data.rom.set_bytes(flags, [data.rom.get_bytes(flags, 1)[0] & ~self.PHYSICAL & 0xff])
 
         # eye gouge and throat jab: weaker blows on one character, which blind and mute. eye gouge
         # is in hyperdrive's place (only the final boss has it, and he does not), throat jab in
@@ -277,6 +284,11 @@ class Grampaluma(FinalBoss):
             data.rom.set_bytes(blow, [self.ONE_TARGET])
             data.rom.set_bytes(blow + self.POWER_BYTE, [round(tentacle_power * self.JAB_POWER)])
             data.rom.set_bytes(blow + status_byte, [data.rom.get_bytes(blow + status_byte, 1)[0] | status])
+            # blows as a monster's own are: dodged, taken by an image, and missing the vanished
+            # (tentacle can not be dodged, and has no hit rate of its own)
+            flags = blow + self.FLAGS3_BYTE
+            data.rom.set_bytes(flags, [data.rom.get_bytes(flags, 1)[0] & ~self.SURE_HIT & 0xff])
+            data.rom.set_bytes(blow + self.HIT_RATE_BYTE, [self.BLOW_HIT_RATE])
 
     def sweep_wait_mod(self):
         # sweep's special effect, for each character it hits: what they were about to do is
