@@ -63,11 +63,11 @@ Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 
 ### Attacks
 
-- **Ice Age** is where final Kefka has Fallen One: ice damage on the whole party with the power of Ice 3 (122) and the animation of Absolute 0, and each one it hits may be frozen. The chance is N. Cross's: N. Cross leaves out each target 1/2 of the time and freezes the others with a hit rate of 90, and Ice Age freezes with a hit rate of 45. It is a new attack (in the place of Confusion, which nothing uses), so it is not scaled.
+- **Ice Age** is where final Kefka has Fallen One: ice damage on the whole party with the power of Ice 3 (122) and the animation of Absolute 0, and each one it hits is frozen 1/2 of the time, whatever their magic block (none for one protected from it). That is a little more than N. Cross, which leaves out each target 1/2 of the time and freezes the others with a hit rate of 90. It is a new attack (in the place of Confusion, which nothing uses), so it is not scaled.
 - **N. Cross** is the game's: no damage, and it freezes.
 - **Yeti Punch** is Havoc Wing (his special: a blow at 4x damage), with the animation of Umaro's Tackle.
-- **Yeti Blast** is HyperDrive 
-- **U'ghaaaa** is Goner, renamed.
+- **Yeti Blast** is HyperDrive, renamed, in white.
+- **U'ghaaaa** is Goner, renamed, in blue: the background turns a red violet, then purple, then blue and stays blue, he turns blue, and the streaks are blue and white. (The animation's color commands only take colors away from the background: the final battle's is gold, which without its green is a red violet, not purple.)
 - **Enrager** overwrites Revenger: casts the Bserk spell on the whole party at 0.5x its hit rate (75), not blocked by Reflect or Runic.
 - **Jump**: as Umaro jumps. Ultimaro lands 2 to 4 times (as with a Dragon Horn).
 - A green cherry replaces Kefka's laughing severed head. Its art is `graphics/green_cherry.py`.

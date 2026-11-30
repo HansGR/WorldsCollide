@@ -31,11 +31,12 @@ class Ultimaro(FinalBoss):
     ENRAGER_HIT_RATE = 75       # half of bserk's
 
     # ice age, where final kefka has fallen one: the power of ice 3 on the whole party with the
-    # looks of absolute 0, and each one hit may be frozen. n. cross leaves out each target 1 time
-    # in 2 and freezes the others with a hit rate of 90: the same chance is a hit rate of 45
+    # looks of absolute 0, and each one hit is frozen 1 time in 2, whatever their magic block
+    # (n. cross leaves out each target 1 time in 2 and freezes the others with a hit rate of 90:
+    # a little less)
     ICE_AGE = "Confusion"       # an attack no script, sketch, control or rage uses
     ICE_AGE_NAME = "Ice Age"
-    ICE_AGE_FREEZE_HIT_RATE = 45
+    ICE_AGE_FREEZE_CHANCE = 50   # in 100
     FROZEN_BYTE, FROZEN = 3, 0x02
     POWER_BYTE = 6              # in an attack's data
 
@@ -98,7 +99,7 @@ class Ultimaro(FinalBoss):
         ice_age = self.new_attack_mod(data, name_id[self.ICE_AGE], absolute_0, self.ICE_AGE_NAME)
         power = data.rom.get_bytes(ABILITY_DATA_START + ice_3 * AbilityData.DATA_SIZE + self.POWER_BYTE, 1)
         data.rom.set_bytes(ice_age + self.POWER_BYTE, power)
-        self.status_chance_mod(data, name_id[self.ICE_AGE], self.FROZEN_BYTE, self.FROZEN, self.ICE_AGE_FREEZE_HIT_RATE)
+        self.status_chance_mod(data, name_id[self.ICE_AGE], self.FROZEN_BYTE, self.FROZEN, self.ICE_AGE_FREEZE_CHANCE, magic_block = False)
 
     def battle_mod(self):
         from data.bosses import name_enemy
@@ -109,6 +110,28 @@ class Ultimaro(FinalBoss):
         self.jump_mod()
         self.jump_animation_mod()
         self.goner_sprite_mod(green_cherry.pixels(), green_cherry.palette())     # he eats a green cherry
+
+        # yeti blast (hyperdrive) is white: each color of its palettes as bright a white as it was bright
+        from data.spell_names import name_id
+        def white(color):
+            red, green, blue = color & 0x1f, (color >> 5) & 0x1f, (color >> 10) & 0x1f
+            bright = max(red, green, blue)
+            return min(bright + 2, 31) | (min(bright + 2, 31) << 5) | (min(bright + 4, 31) << 10) if bright else 0
+        self.attack_colors_mod(name_id["HyperDrive"], white)
+
+        # u'ghaaaa (goner) is purple, then blue for red: blue streaks (red and blue change places),
+        # the background turns violet and purple, then blue and stays blue, and he turns blue
+        def blue(color):
+            return (color >> 10) & 0x1f | (color & 0x03e0) | ((color & 0x1f) << 10)
+        self.goner_colors_mod(name_id["Goner"], blue, (
+            ("b6 61", "b6 41"),             # the background turns red: less green only. the commands take colors away (or give them back),
+                                            # and the final battle's background is gold: without its green it is a red violet
+            ("b6 31", "b6 81"),             # then to purple: less red, through purple to blue
+            ("b6 91 b6 21", "b6 81 b6 81"), # and back to red: stays blue (after the game's own "then to blue", less red, which is as it was)
+            ("b9 60", "b9 c0"),             # the monster turns red: blue
+            ("bc 61", "bc c1"),
+            ("b6 8f bc 8f", "b6 2f bc 2f"), # both go dark: from blue
+        ))
 
     def special_attack_mod(self, umaro):
         # ultimaro's special attack (yeti punch: final kefka's havoc wing, and still that

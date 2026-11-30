@@ -1145,11 +1145,12 @@ class FinalBoss:
         Reserve(pointer, pointer + 1, "final boss: random status pointer").write(
             list((space.start_address & 0xffff).to_bytes(2, "little")))
 
-    def status_chance_mod(self, data, attack, status_byte, status, hit_rate):
+    def status_chance_mod(self, data, attack, status_byte, status, hit_rate, magic_block = True):
         # an attack with no special effect also sets this status (0x20 of byte 1 (0 to 3) is muddle)
         # on each target it hits, with a hit rate of its own: the chance is hit rate * (256 - 2 *
         # magic block) / 256, as it is for a spell, and none for a target protected from the status.
         # the attack's own status bytes always take with an attack that can not be dodged
+        # (magic_block = False: the chance is the hit rate, in 100, whatever the target's magic block)
         # called once for each target hit: y = the target. 8 bit a, x and y
         from data.ability_data import AbilityData
         EFFECT = 9                              # in the attack's data
@@ -1159,7 +1160,7 @@ class FinalBoss:
         NOTHING = 0x388c
         MULTIPLY, RANDOM = 0x4781, 0x4b65       # a * b, 0 to a - 1
 
-        magic_block = 0x3b55                    # 255 - magic block * 2 + 1
+        target_magic_block = 0x3b55             # 255 - magic block * 2 + 1
         vulnerable = 0x331c + status_byte       # statuses the target is not protected from
         status_to_set = (0x3dd4, 0x3dd5, 0x3de8, 0x3de9)[status_byte]
         chance = 0xee
@@ -1171,11 +1172,15 @@ class FinalBoss:
         data.rom.set_bytes(effect, [FREE_EFFECT])
 
         src = [
-            asm.LDA(magic_block, asm.ABS_Y),
+            asm.LDA(target_magic_block, asm.ABS_Y),
             asm.XBA(),
             asm.LDA(hit_rate, asm.IMM8),
             asm.JSR(MULTIPLY, asm.ABS),
             asm.XBA(),
+        ] if magic_block else [
+            asm.LDA(hit_rate, asm.IMM8),
+        ]
+        src += [
             asm.STA(chance, asm.DIR),
             asm.LDA(100, asm.IMM8),
             asm.JSR(RANDOM, asm.ABS),
@@ -1191,6 +1196,24 @@ class FinalBoss:
         space = Write(Bank.C2, src, "final boss: status chance")
         Reserve(pointer, pointer + 1, "final boss: status chance pointer").write(
             list((space.start_address & 0xffff).to_bytes(2, "little")))
+
+    def attack_colors_mod(self, attack, color):
+        # an attack's animation in other colors: the palettes of its layers (up to three)
+        # are copies with each of their 8 colors (15 bit) changed by color(). the attack's alone:
+        # others with the same palettes keep them
+        ATTACK_ANIMATIONS, ATTACK_ANIMATION_SIZE, LAYERS, LAYER_PALETTES = 0x107fb2, 14, 3, 6
+        PALETTE_COLORS = PALETTE_SIZE // 2
+
+        animation = ATTACK_ANIMATIONS + attack * ATTACK_ANIMATION_SIZE
+        for layer in range(LAYERS):
+            if Read(animation + layer * 2, animation + layer * 2 + 1) == [0xff, 0xff]:
+                continue                    # the layer has no animation
+            palette = Read(animation + LAYER_PALETTES + layer, animation + LAYER_PALETTES + layer)[0]
+            address = PALETTES + palette * PALETTE_SIZE
+            data = Read(address, address + PALETTE_SIZE - 1)
+            colors = [data[index * 2] | (data[index * 2 + 1] << 8) for index in range(PALETTE_COLORS)]
+            space = Reserve(animation + LAYER_PALETTES + layer, animation + LAYER_PALETTES + layer, "attack animation palette")
+            space.write(self.add_palette([color(old) for old in colors]))
 
     def attack_special_animation_mod(self, attack, enemy):
         # the other way around: an attack of his looks and sounds like the special attack of this
