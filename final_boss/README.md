@@ -310,16 +310,16 @@ TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a 
 **At 53% HP and below:**
 1. "MagiTek engine going critical!", and he charges up
 2. Soul Flare
-3. Drill / Flare Star / MirrorCast, then Drill / nothing / nothing
-4. Shrapnel / Drill / MirrorCast, then Drill / Launcher / nothing
+3. Drill / Flare Star / MirrorCast, then Drill / WaveCannon / Giga Volt
+4. Shrapnel / Drill / MirrorCast, then Drill / Launcher / Grav Bomb
 
 **Above 53% HP:**
-1. Battle / nothing / Drill
+1. Battle / Schiller / Drill
 2. Atomic Ray / Missile / Drill
-3. Battle / nothing / Drill
+3. Battle / Grav Bomb / Drill
 4. Shrapnel / Missile / Drill
-5. Battle / nothing / Drill
-6. Diffuser / nothing / Drill
+5. Battle / Giga Volt / Drill
+6. Diffuser / WaveCannon / Drill
 7. Launcher
 
 **When he is hit:**
@@ -337,6 +337,7 @@ TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a 
 - **Launcher**, where final Kefka has Fallen One and Ultima: several strikes on the party that each take half of what HP the one hit has left (one hit twice has 1/4 left, three times 1/8). It does not kill, and it misses one protected from instant death.
 - **Missile** takes 1/4 of the HP its target has left, and saps: in the turns above 53% HP where final Kefka has Train, and when he is hit by magic.
 - **Atomic Ray** (fire, the whole party), **Shrapnel** (no element) and **Diffuser** (bolt, the whole party) are the armors' attacks, where final Kefka has Fire 3, Ice 3 and Bolt 3. At 53% HP and below, **Flare Star** (Io's: fire, the whole party, 80 x the target's level shared among those it hits) and Shrapnel are where he has Train.
+- **Where final Kefka does nothing** he has more of the armors' attacks: Schiller (blinds the whole party), Grav Bomb (half of the HP one character has; it misses one protected from instant death), Giga Volt and WaveCannon (bolt, the whole party: Giga Volt can be for one or for all, and as he casts it it is for all). No turn of his lists is nothing.
 - **Crush** is HyperDrive, renamed, with the looks of Io's Crush (`attack_special_animation_mod`). Below 13% HP he does it twice in a turn, where final Kefka has Meteor.
 
 

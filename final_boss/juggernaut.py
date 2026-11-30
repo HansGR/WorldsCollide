@@ -91,13 +91,22 @@ class Juggernaut(FinalBoss):
             "Special", "Train", "Nothing", "Battle", "Meteor", "Ultima", "Fallen One"])
         drill, crush, launcher, missile, flare_star, shrapnel = (name_id[name] for name in [
             self.DRILL, "HyperDrive", self.LAUNCHER, "Missile", "Flare Star", "Shrapnel"])
+        schiller, grav_bomb, giga_volt, wave_cannon = (name_id[name] for name in ["Schiller", "Grav Bomb", "Giga Volt", "WaveCannon"])
         script = scripts.get_script(self.ENEMY)
+
+        # above 53% hp: more of the armors' attacks where kefka does nothing. schiller, grav bomb
+        # and giga volt in the three turns of battle, nothing or his special, in that order
+        blow = ai_instr.RandomAttack(battle, nothing, special)
+        blows = [index for index, instruction in enumerate(script.instructions) if instruction == blow]
+        assert len(blows) == 3
+        for index, attack in zip(blows, (schiller, grav_bomb, giga_volt)):
+            script.instructions[index] = ai_instr.RandomAttack(battle, attack, special)
 
         # above 53% hp, every other turn: the armors' attacks, and missile where kefka has train
         fire, ice, bolt = (name_id[name] for name in self.LASERS)
         script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special), ai_instr.RandomAttack(fire, missile, special))
         script.replace(ai_instr.RandomAttack(name_id["Ice 3"], train, special), ai_instr.RandomAttack(ice, missile, special))
-        script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special), ai_instr.RandomAttack(bolt, nothing, special))
+        script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special), ai_instr.RandomAttack(bolt, wave_cannon, special))
 
         # at 53% hp and below, the turns after goner (soul flare): mirrorcast for revenger, flare
         # star (io's) and shrapnel for the trains, and the launcher in one roll of the last
@@ -107,7 +116,8 @@ class Juggernaut(FinalBoss):
         revenger = name_id["Revenger"]
         script.replace(ai_instr.RandomAttack(special, train, revenger), ai_instr.RandomAttack(special, flare_star, MIRROR_CAST))
         script.replace(ai_instr.RandomAttack(train, special, revenger), ai_instr.RandomAttack(shrapnel, special, MIRROR_CAST))
-        script.replace(ai_instr.RandomAttack(special, special, nothing), ai_instr.RandomAttack(special, launcher, nothing))
+        script.replace(ai_instr.RandomAttack(special, special, nothing), ai_instr.RandomAttack(special, launcher, grav_bomb))
+        script.replace(ai_instr.RandomAttack(special, nothing, nothing), ai_instr.RandomAttack(special, wave_cannon, giga_volt))
 
         # below 13% hp: crush twice where kefka has meteor
         instructions = script.instructions
