@@ -200,9 +200,8 @@ He walks up to the party as the Pugs do. Every turn of the lists below ends with
 
 - **Cleaver**, and he is back where he started with no steps taken, when he has taken **6 steps**, or **4** at 53% HP and below, or **3** below 13% HP. The Cleaver is the whole turn. He cleaves as soon as he has that many steps *or more*: if his HP falls to 53% when he has taken 5, his next turn is the Cleaver.
 
-**First** (once, before anything else):
-1. "......", and he charges up as his lantern lights up and shines
-2. Grudge Ray
+**His first turn** (as he appears, before the party has a turn):
+- "......", his lantern lights up and shines, and Grudge Ray at once
 
 **Below 13% HP** (3 steps):
 1. Meteor / Stab / Life Mine
@@ -227,9 +226,9 @@ After a Cleaver the list of his HP starts again at its first turn. When his HP c
 
 **When he is hit:**
 - When an attack with an element (a spell, or a weapon with one) damages him: WallChange. Nothing else below is done for that hit. An attack with no element, or one that does him no damage (he takes none from 7 of the 8 elements after a WallChange, and absorbs one), does not.
-- Below 17% HP, when damaged (not while he charges up): nothing / Battle / Ultima
-- Below 49% HP, when damaged (the same): nothing / Battle / Life Mine
-- At 49% HP and above, when damaged (the same): nothing / Battle / Battle. Final Kefka does nothing when hit there.
+- Below 17% HP, when damaged: nothing / Battle / Ultima
+- Below 49% HP, when damaged: nothing / Battle / Life Mine
+- At 49% HP and above, when damaged: nothing / Battle / Battle. Final Kefka does nothing when hit there.
 
 **When he dies:** the final death, and every enemy goes with him.
 

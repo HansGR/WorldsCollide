@@ -125,20 +125,9 @@ class KingPug(FinalBoss):
         assert len(phases) == 2
         last_phase, second_phase = phases
         message = next(instruction for instruction in instructions[first_turn:end] if isinstance(instruction, ai_instr.Message))
-        charging, opened = (0x00, 0x00), (0x00, 0x02)   # bits of a variable: kefka's own for charging up, and one more
 
         instructions[first_turn + 1:end] = (
-            # once, before anything else: "......" as his lantern lights up, then grudge ray
-            [ai_instr.If(self.BIT_CLEAR, *opened),
-             message,
-             ai_instr.Bits(self.SET_BIT, *charging),
-             ai_instr.Animate(self.LAUGHING_HEAD, self.HIM, 0x00),
-             ai_instr.EndTurn(),
-             ai_instr.SetTarget(self.DEFAULT),
-             ai_instr.Spell(grudge_ray),
-             ai_instr.Bits(self.CLEAR_BIT, *charging),
-             ai_instr.Bits(self.SET_BIT, *opened),
-             ai_instr.EndIf()]
+            []
             # the cleaver, when he has the steps of his hp
             + [last_phase] + cleaver_after(self.STEPS_LAST_PHASE)
             + [second_phase] + cleaver_after(self.STEPS_SECOND_PHASE)
@@ -164,6 +153,15 @@ class KingPug(FinalBoss):
                    (battle, slow, special),
                    (stop, lullaby, special), target = False)   # (as kefka's own turns there: no room for more)
         )
+
+        # his first turn (where the battle's first turn is known, once, as he appears: before
+        # the party has a turn): "......" as his lantern lights up, and grudge ray at once
+        script.insert(first_turn, [
+            message,
+            ai_instr.Animate(self.LAUGHING_HEAD, self.HIM, 0x00),
+            ai_instr.SetTarget(self.DEFAULT),
+            ai_instr.Spell(grudge_ray),
+        ])
 
         # hit below 49% hp: life mine for hyperdrive (master pug answers with step mine)
         script.replace(ai_instr.RandomAttack(nothing, battle, name_id["HyperDrive"]),
