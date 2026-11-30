@@ -254,6 +254,9 @@ CzarDragon, a boss the game has an enemy for and never uses. His sprite is the o
 
 ### Battle program
 
+**His first turn** (as he appears, before the party has a turn):
+- Fallen One. His wait to act then starts over as after any turn: each of the party has a turn before his next.
+
 **Below 13% HP** (if he is charging up from the list below when his HP gets here, he does that one first):
 1. "Mwa ha ha... Prepare yourselves!", and he charges up as his eye flashes and fire comes out of his nostrils
 2. Megiddo
@@ -266,13 +269,13 @@ CzarDragon, a boss the game has an enemy for and never uses. His sprite is the o
 4. Aero / Quake / Terror, then Pearl / El Nino / Royal Claw
 
 **Above 53% HP:**
-1. Fallen One
-2. Fire 3 / Ice 3 / Bolt 3
-3. Battle / Flare / Royal Claw
-4. Bio / Aero / Quake
-5. Battle / Train / Flare Star
-6. Pearl / El Nino / Train
-7. Battle / Aqua Rake / Royal Claw
+1. Fire 3 / Ice 3 / Bolt 3
+2. Battle / Flare / Royal Claw
+3. Bio / Aero / Quake
+4. Battle / Train / Flare Star
+5. Pearl / El Nino / Train
+6. Battle / Aqua Rake / Royal Claw
+7. Fallen One
 
 **When he is hit** (as final Kefka):
 - Below 17% HP, when damaged (not while he charges up or in the turns after Megiddo): nothing / Battle / Ultima
