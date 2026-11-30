@@ -2,7 +2,7 @@ from memory.space import Bank, Reserve, Write, Read
 import instruction.asm as asm
 import graphics.shrimp as shrimp
 
-from final_boss.final_boss import FinalBoss, ABILITY_DATA_START, PALETTES, PALETTE_SIZE, CHANCE
+from final_boss.final_boss import FinalBoss, ABILITY_DATA_START, PALETTES, PALETTE_SIZE, CHANCE, VULNERABLE
 
 ATTACK_ANIMATIONS, ATTACK_ANIMATION_SIZE = 0x107fb2, 14     # layers' animations (3 words), their palettes (3 bytes), ...
 PALETTE_COLORS = PALETTE_SIZE // 2
@@ -38,14 +38,15 @@ class UncleUlty(FinalBoss):
     MUDDLE_BYTE, MUDDLE = 1, 0x20           # status (second byte)
     GUMBO_MUDDLE_HIT_RATE = 65
 
-    # tsunami, where final kefka has fallen one: water on the whole party, and each one it hits
-    # is an imp or slow, one of the two
+    # tsunami, where final kefka has fallen one: water on the whole party with the looks of
+    # cleansweep, and each one it hits is an imp or slow, one of the two: the other if they are
+    # protected from the one chosen (runningshoes protect from slow, a ribbon from both)
     TSUNAMI = "Confusion"                   # an attack no script, sketch, control or rage uses
     TSUNAMI_NAME = "Tsunami"
     TSUNAMI_POWER = 100                     # cleansweep has 50, el nino 61
     TSUNAMI_EFFECT = 0x46                   # a special effect that does nothing in the game (gumbo's muddle has 0x45)
     IMP_BYTE, IMP, SLOW_BYTE, SLOW = 0, 0x20, 2, 0x04      # statuses (byte, bit)
-    ELEMENTS_BYTE, POWER_BYTE = 1, 6        # in an attack's data
+    POWER_BYTE, EFFECT_BYTE = 6, 9          # in an attack's data
 
     # he grabs one of the party as the tentacles do. when his own timer is past GRAB_TIME and he
     # holds no one: seize, on one who is slow, or entwine (slow on all) if no one is. the one he
@@ -130,10 +131,9 @@ class UncleUlty(FinalBoss):
         self.status_chance_mod(data, name_id["Goner"], self.MUDDLE_BYTE, self.MUDDLE, self.GUMBO_MUDDLE_HIT_RATE)
 
         # tsunami: cleansweep's data (water, the whole party) with more power
-        tsunami = self.new_attack_mod(data, name_id[self.TSUNAMI], name_id["CleanSweep"], self.TSUNAMI_NAME, animation = False)    # (tsunami_animation_mod)
+        tsunami = self.new_attack_mod(data, name_id[self.TSUNAMI], name_id["CleanSweep"], self.TSUNAMI_NAME)
         data.rom.set_bytes(tsunami + self.POWER_BYTE, [self.TSUNAMI_POWER])
-        self.random_status_mod(data, name_id[self.TSUNAMI], [(self.IMP_BYTE, self.IMP), (self.SLOW_BYTE, self.SLOW)] * 4,
-                               free_effect = self.TSUNAMI_EFFECT)
+        data.rom.set_bytes(tsunami + self.EFFECT_BYTE, [self.TSUNAMI_EFFECT])       # (tsunami_statuses_mod)
 
         self.goner_text_mod(data, self.GONER_TEXT, room = True)
         data.dialogs.set_single_line_battle_text(self.SECOND_TEXT, self.GONER_TEXT_2)
@@ -146,69 +146,58 @@ class UncleUlty(FinalBoss):
         self.chance_condition_mod()             # (a script condition that is never true, for seize, entwine and discard)
         self.special_attack_animation_mod(name_id["Tentacle"])
         self.goner_sprite_mod(shrimp.pixels(), shrimp.palette())
-        self.tsunami_animation_mod(name_id[self.TSUNAMI])
+        self.tsunami_statuses_mod()
         self.seized_position_mod()
         self.ink_blast_mod(name_id["HyperDrive"])
         self.gumbo_mod(name_id["Goner"])
 
-    def tsunami_animation_mod(self, tsunami):
-        # tsunami looks like the second half of alexandr's summon, the flames over the whole
-        # screen, in blue, with cleansweep's sound
-        #
-        # an attack's animation is up to three layers, each a layer animation (its graphics, 6
-        # bytes, and a script). alexandr's flames are his third layer (0x105), whose script first
-        # waits while the castle of the other two rises. tsunami has that layer alone, as a layer
-        # animation of its own with the wait cut from the script: in the place of 0x173, which
-        # only the animation of clear has (an attack nothing uses)
-        ALEXANDR, CLEAN_SWEEP = 68, 141
-        FLAMES_LAYER, OWN_LAYER, CLEAR = 0x105, 0x173, 164
-        LAYER_ANIMATIONS, LAYER_ANIMATION_SIZE = 0x14d000, 6
-        SCRIPT_POINTERS, SCRIPTS = 0x11ead8, 0x100000
-        ANIMATIONS = 406
-        BG3, LAYER_PALETTES, SOUND = 2, 6, 9            # in an attack animation
-        NO_LAYER = [0xff, 0xff]
+    def tsunami_statuses_mod(self):
+        # tsunami's special effect, for each target it hits: imp or slow, 1 time in 2 each, and
+        # the other one if the target is protected from the one chosen
+        # y = the target. 8 bit a, x and y
+        TARGET_EFFECTS, STRIKE_EFFECTS = 0x23dcd, 0x242e1
+        NOTHING, NOTHING_FOR_STRIKE = 0x388c, 0x3e8a
+        RANDOM = 0x4b5a                     # a = 0 to 255
+        can_be_imp, can_be_slow = VULNERABLE[self.IMP_BYTE], VULNERABLE[self.SLOW_BYTE]
+        set_imp, set_slow = 0x3dd4, 0x3de8  # statuses to set, first and third bytes
 
-        def word(address):
-            data = Read(address, address + 1)
-            return data[0] | (data[1] << 8)
+        pointer = TARGET_EFFECTS + self.TSUNAMI_EFFECT * 2
+        assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
+        pointer_for_strike = STRIKE_EFFECTS + self.TSUNAMI_EFFECT * 2
+        assert Read(pointer_for_strike, pointer_for_strike + 1) == list(NOTHING_FOR_STRIKE.to_bytes(2, "little"))
 
-        alexandr = Read(ATTACK_ANIMATIONS + ALEXANDR * ATTACK_ANIMATION_SIZE, ATTACK_ANIMATIONS + (ALEXANDR + 1) * ATTACK_ANIMATION_SIZE - 1)
-        assert alexandr[BG3 * 2] | (alexandr[BG3 * 2 + 1] << 8) == FLAMES_LAYER
-        for animation in range(ANIMATIONS):
-            entry = ATTACK_ANIMATIONS + animation * ATTACK_ANIMATION_SIZE
-            assert animation == CLEAR or OWN_LAYER not in [word(entry + layer * 2) & 0x7fff for layer in range(3)]
-
-        # the script: its start (how it is drawn, and where: 64 pixels down), then from where the
-        # flames begin. before that it moves up and down again and waits 17 steps
-        script_address = SCRIPTS + word(SCRIPT_POINTERS + FLAMES_LAYER * 2)
-        START = [0x30, 0xa0, 0xc4, 0x40, 0x83, 0x3f, 0x83, 0x3f]
-        WAIT = [0x89, 0x0f, 0x83, 0xc1, 0x00, 0x8a, 0x89, 0x0f, 0x83, 0x21, 0x00, 0x8a, 0x89, 0x10, 0x09, 0x8a]
-        LOAD_PALETTE, FLAMES_PALETTE = [0x80, 0x2c], 0x76      # the flames' colors are a palette the script loads
-        FLAMES = [0xf7, 0xa0, 0xd4, 0x02, 0x04, 0x13, 0x80, 0x38, 0xc4, 0x40]
-        ITS_SOUND, THE_ATTACKS_SOUND = [0xc9, 0x12], [0xc9, 0x00]
-        script = Read(script_address, script_address + 0x60)
-        before = START + WAIT + LOAD_PALETTE + [FLAMES_PALETTE] + FLAMES + ITS_SOUND
-        assert script[:len(before)] == before and script[-1] == 0xff
-        rest = script[len(before):]
-
-        # the flames' palette with red and blue changed places
-        def blue(color):
-            return (color >> 10) & 0x1f | (color & 0x03e0) | ((color & 0x1f) << 10)
-        palette = self.add_palette([blue(color) for color in self._palette(FLAMES_PALETTE)])
-
-        space = Write(Bank.D0, START + LOAD_PALETTE + [palette] + FLAMES + THE_ATTACKS_SOUND + rest, "uncle ulty: tsunami animation script")
-
-        pointer = SCRIPT_POINTERS + OWN_LAYER * 2
-        Reserve(pointer, pointer + 1, "tsunami animation script pointer").write(list((space.start_address & 0xffff).to_bytes(2, "little")))
-        graphics = LAYER_ANIMATIONS + OWN_LAYER * LAYER_ANIMATION_SIZE
-        flames = LAYER_ANIMATIONS + FLAMES_LAYER * LAYER_ANIMATION_SIZE
-        Reserve(graphics, graphics + LAYER_ANIMATION_SIZE - 1, "tsunami layer animation").write(Read(flames, flames + LAYER_ANIMATION_SIZE - 1))
-
-        clean_sweep_sound = Read(ATTACK_ANIMATIONS + CLEAN_SWEEP * ATTACK_ANIMATION_SIZE + SOUND, ATTACK_ANIMATIONS + CLEAN_SWEEP * ATTACK_ANIMATION_SIZE + SOUND)
-        entry = (NO_LAYER + NO_LAYER + list(OWN_LAYER.to_bytes(2, "little"))
-                 + alexandr[LAYER_PALETTES:SOUND] + clean_sweep_sound + alexandr[SOUND + 1:])
-        address = ATTACK_ANIMATIONS + tsunami * ATTACK_ANIMATION_SIZE
-        Reserve(address, address + ATTACK_ANIMATION_SIZE - 1, "tsunami animation").write(entry)
+        # (bank c2 has little room: the choice is made there, and the rest is in f0)
+        src = [
+            asm.CMP(0x80, asm.IMM8),
+            asm.BGE("SLOW_FIRST"),
+            asm.LDA(can_be_imp, asm.ABS_Y),
+            asm.AND(self.IMP, asm.IMM8),
+            asm.BNE("IMP"),
+            "SLOW",
+            asm.LDA(can_be_slow, asm.ABS_Y),
+            asm.AND(self.SLOW, asm.IMM8),
+            asm.ORA(set_slow, asm.ABS_Y),
+            asm.STA(set_slow, asm.ABS_Y),
+            asm.RTL(),
+            "SLOW_FIRST",
+            asm.LDA(can_be_slow, asm.ABS_Y),
+            asm.AND(self.SLOW, asm.IMM8),
+            asm.BNE("SLOW"),
+            "IMP",
+            asm.LDA(can_be_imp, asm.ABS_Y),
+            asm.AND(self.IMP, asm.IMM8),
+            asm.ORA(set_imp, asm.ABS_Y),
+            asm.STA(set_imp, asm.ABS_Y),
+            asm.RTL(),
+        ]
+        statuses = Write(Bank.F0, src, "uncle ulty: tsunami's imp or slow")
+        space = Write(Bank.C2, [
+            asm.JSR(RANDOM, asm.ABS),
+            asm.JSL(statuses.start_address_snes),
+            asm.RTS(),
+        ], "uncle ulty: tsunami's imp or slow choice")
+        Reserve(pointer, pointer + 1, "tsunami's imp or slow pointer").write(
+            list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     def seized_position_mod(self):
         # where the one he holds is. seize's animation puts its target at the middle of the
