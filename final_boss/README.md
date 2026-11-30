@@ -12,6 +12,7 @@
 | `czardragon` | CzarDragon: the game's unused boss, omnimage with all eight elements |
 | `juggernaut` | Juggernaut: a giant TunnelArmr, high defense, counters magic, and zaps your MP |
 | `negarapa` | Negarapa: a giant Nerapa, specializing in condemn, death, and fractional HP reduction |
+| `atmorpheus` | Atmorpheus: big brother of AtmaWeapon and Atma, high defenses, heals himself, many weaknesses |
 | `random` | One of the above, chosen randomly. Choice is named in the spoiler log |
 
 ## Battle programs
@@ -404,3 +405,48 @@ Rules to keep:
 - `party_statuses_mod(data, attack, statuses_byte, statuses)` makes an attack also set statuses on every enemy in the battle. `new_attack_mod(data, attack, source, name, animation_source)` makes an attack nothing uses into a new one. `jump_mod()` and `jump_animation_mod()` are the Dragon Horn jump and its landings. In a script, `JUMP` and `THROW` (`data/enemy_script_custom_commands.py`, `command_attacks_mod`) can be chosen as attacks are.
 - The final boss's death (he crumbles from his feet up as he sinks) is made for final Kefka: it crumbles the formation's 16x16 tiles of graphics from the last row up, and puts the falling sand on a layer at (16, 16), where Kefka is. With the helpers' mold `_helpers_death_mod` puts the sand's layer where the boss is and starts the crumbling at his last row (the rows under his are the helpers', which crumble at once). A boss alone in the formation at Kefka's place, as Ultimaro and Uncle Ulty are, needs neither.
 - `damaged_condition_mod()` adds another script condition in that same place (a final boss has one or the other): `If(DAMAGED, 0, 0)` is true when the monster has lost more HP than at its last test, for a block of the answers to being hit ("this hit damaged him": put it first in the block). The game's own "if damaged" (0x05) is true for every hit once anyone has ever damaged the monster.
+
+
+## Atmorpheus
+
+AtmaWeapon's sprite as it is (128x128 pixels) in colors of his own (`graphics/atmorpheus.py`): midnight blue where AtmaWeapon is stone, silver where it is gold, amber where it is blue. High defenses and healing of his own, with many weaknesses.
+
+**Stats:** final Kefka's, with +0 levels, 1.5x defense and 1.5x magic defense. Absorbs bolt and fire; nullifies pearl and ice; weak to earth, water, wind and poison. He has Reflect from the start, and it does not wear off.
+
+### Battle program
+
+**His first turn:** Meteo, then Blow Fish on each of the party.
+
+**Below 13% HP:**
+1. Empower
+2. Breach / Quasar / Flare
+3. Meteo / Raid / Quasar
+
+**At 53% HP and below:**
+1. Empower
+2. Meteo / Quake / Breach
+3. Merton / Quake / Quartr
+4. Empower / Pearl Wind / Quake
+
+**Above 53% HP:**
+1. Bolt 3 / Revenger / Pierce
+2. Pierce / Breach / Merton
+3. Pierce / Revenger / Water Edge
+4. Breach / W Wind / Flare
+5. Pearl Wind / Revenger / Pierce
+
+**When he is hit**, on who hit him:
+- Below 13% HP: Breach / GrandTrain / Blow Fish
+- At 53% HP and below: Blow Fish / Pierce / Raid
+- Above 53% HP: Blow Fish / Bolt Edge / nothing
+
+**When he dies:** the final death, and every enemy goes with him.
+
+### Attacks
+
+- **Pierce** is 2000 damage to one of the party, whatever the defenses. It is a new attack (in the place of Confusion, which nothing uses) that looks and sounds like final Kefka's Havoc Wing.
+- **Breach** is HyperDrive, renamed, with 3000 damage whatever the defenses. It still sets Seizure, as HyperDrive does.
+- **Empower** is Goner, renamed, with no text and no turn to charge up. Each of the party takes 1/2 of their full HP (not of the HP they have, as Demi takes) and is poisoned, and he gains 6666 HP, shown as healing is, and Regen.
+- **Pearl Wind** heals him by the HP he has, up to 9999.
+- **Blow Fish** is the game's: 1000 damage.
+- Empower is 6666 of his 62000 HP (about 11%), so one below 13% HP takes him back above it, into the list for 53% and below, which starts with another.

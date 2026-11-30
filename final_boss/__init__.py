@@ -42,6 +42,10 @@ def _negarapa():
     from final_boss.negarapa import Negarapa
     return Negarapa
 
+def _atmorpheus():
+    from final_boss.atmorpheus import Atmorpheus
+    return Atmorpheus
+
 # name (the -fb value) : its class, imported when it is chosen
 _FINAL_BOSSES = {
     KEFKA       : _kefka,
@@ -52,6 +56,7 @@ _FINAL_BOSSES = {
     "czardragon": _czar_dragon,
     "juggernaut": _juggernaut,
     "negarapa"  : _negarapa,
+    "atmorpheus": _atmorpheus,
 }
 NAMES = list(_FINAL_BOSSES)
 
