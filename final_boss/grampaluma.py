@@ -41,7 +41,7 @@ class Grampaluma(FinalBoss):
     SWEEP = "Confusion"                     # an attack no script, sketch, control or rage uses: his sweep
     TIME_WARP_HIT_RATE = 150                # slow 2's
 
-    POWER_BYTE, SWEEP_POWER = 6, 1.34       # in an attack's data; sweep has this much of tentacle's power (as magic: what 0.44 was as a blow)
+    POWER_BYTE, SWEEP_POWER = 6, 0.67       # in an attack's data; sweep has this much of tentacle's power (it is there to interrupt)
     THROAT_JAB = "Clear"                    # another attack nothing uses: his throat jab
     JAB_POWER = 0.33                        # of tentacle's power: eye gouge and throat jab
     EFFECT_BYTE, SWEEP_EFFECT = 9, 0x46     # a special effect that does nothing in the game (time warp has 0x45)
