@@ -107,6 +107,15 @@ For the lookups above, prefer the JSON files over reading the corresponding .py 
 
 ---
 
+## Branches (as of 2026-11)
+
+- **`door_rando_ruin_rewrite`** — the active branch for Ruination and door rando, and where this file and ARCHIVE.md are kept current. Development of those modes is paused for now.
+- **`claude_ruination`** — the former Ruination branch, defunct. Cloud sessions may still start checked out at it: do not develop on it, or merge it into anything.
+- **`final-boss`** — the final boss customization (`-fb`), the current focus. Programs in `final_boss/README.md`.
+- **`christmas_boss_special`** — the Christmas Special patch tool (`tools/christmas_final_battle/`).
+
+---
+
 ## Module Map
 
 Quick orientation by file. Detailed sections are in ARCHIVE.md.
