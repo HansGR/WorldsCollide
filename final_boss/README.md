@@ -31,7 +31,7 @@ How to read them:
 
 Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 
-**Stats:** final Kefka's, with +5 levels (after scaling and objectives) and 1.2x speed. Absorbs ice. Final Kefka is protected from every status; Ultimaro is not from Safe, Shell, Haste and Regen (the green cherry's), nor from Slow and Seizure, which the game blocks or allows together with Haste and Regen. So the party can slow or sap him, and Dispel takes the cherry's statuses off.
+**Stats:** final Kefka's, with +5 levels (after scaling and objectives) and 1.2x speed. Absorbs ice, and is weak to fire and poison, as Umaro is (final Kefka nullifies poison and has no weakness). He can not be poisoned: Poison and Bio do their damage, doubled, and do not set the status. Final Kefka is protected from every status; Ultimaro is not from Safe, Shell, Haste and Regen (the green cherry's), nor from Slow and Seizure, which the game blocks or allows together with Haste and Regen. So the party can slow or sap him, and Dispel takes the cherry's statuses off.
 
 ### Battle program
 

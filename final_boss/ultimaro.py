@@ -6,8 +6,8 @@ import graphics.green_cherry as green_cherry
 from final_boss.final_boss import FinalBoss, VULNERABLE
 
 class Ultimaro(FinalBoss):
-    # umaro, giant. he is 5 levels above final kefka and a fifth faster, absorbs ice as umaro does and
-    # has ice where kefka had fire and bolt. he jumps as umaro does, landing 2 to 4 times as with a
+    # umaro, giant. he is 5 levels above final kefka and a fifth faster, absorbs ice and is weak to
+    # fire and poison as umaro is, and has ice where kefka had fire and bolt. he jumps as umaro does, landing 2 to 4 times as with a
     # dragon horn, and eats a green cherry before u'ghaaaa (goner)
     #
     #   Havoc Wing  Yeti Punch, with the looks of umaro's tackle
@@ -51,6 +51,8 @@ class Ultimaro(FinalBoss):
         ultimaro.special_name = "Yeti Punch"        # was Havoc Wing
         ultimaro.speed = min(round(ultimaro.speed * self.SPEED), 2 ** 8 - 1)
         ultimaro.absorb_elements |= umaro.absorb_elements       # ice
+        ultimaro.weak_elements |= umaro.weak_elements           # fire and poison
+        ultimaro.immune_elements &= ~umaro.weak_elements        # (final kefka nullifies poison)
         # final kefka is protected from every status: he is not from the green cherry's, nor from
         # slow and seizure (the game takes one of haste and slow, or of regen and seizure, being
         # blocked for both)
