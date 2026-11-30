@@ -3,7 +3,7 @@ import instruction.asm as asm
 import graphics.monster_sprite as monster_sprite
 import graphics.green_cherry as green_cherry
 
-from final_boss.final_boss import FinalBoss
+from final_boss.final_boss import FinalBoss, VULNERABLE
 
 class Ultimaro(FinalBoss):
     # umaro, giant. he is 5 levels above final kefka and a fifth faster, absorbs ice as umaro does and
@@ -145,7 +145,7 @@ class Ultimaro(FinalBoss):
         TARGET_OF_BIT = 0x51f9              # y = the target of the bit in a (16 bit)
         CHARACTERS = 0x000f
 
-        targets, vulnerable, status_to_set = 0xa4, 0x331c + self.FROZEN_BYTE, 0x3de9
+        targets, vulnerable, status_to_set = 0xa4, VULNERABLE[self.FROZEN_BYTE], 0x3de9
         COUNT, CANDIDATES = 3, 1            # on the stack: how many are still to freeze, and who may be (2 bytes)
         EOR_STACK, EOR_IMMEDIATE, AND_STACK = 0x43, 0x49, 0x23      # eor n,s / eor #n / and n,s
         LAST_CHARACTER, character_bit = 6, 0x3018

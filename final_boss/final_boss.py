@@ -27,6 +27,10 @@ ABILITY_DATA_START = 0x046ac0
 PALETTES, PALETTE_SIZE = 0x126000, 16
 FREE_PALETTES = [0xfe, 0xfd, 0xfc, 0xfb, 0xfa, 0xf9, 0xf8, 0xf7]
 
+# the statuses an entity in battle is not protected from, a byte for each status byte: the first
+# two and the last two are apart (for the next entity, 2 more)
+VULNERABLE = (0x331c, 0x331d, 0x3330, 0x3331)
+
 class FinalBoss:
     # final kefka as he is, and what the other final bosses are made from: each is called where the
     # seed is built to change his enemy, his script, the names of his attacks and the battle itself
@@ -1104,7 +1108,7 @@ class FinalBoss:
         FREE_EFFECT = 0x45                      # does nothing for each target, or for each strike
         NOTHING = 0x388c
         RANDOM = 0x4b65                         # 0 to a - 1
-        vulnerable = 0x331c                     # statuses the target is not protected from (4 bytes)
+        vulnerable = VULNERABLE                 # statuses the target is not protected from, by status byte
         status_to_set = (0x3dd4, 0x3dd5, 0x3de8)
 
         assert len(statuses) == 8 and all(status_byte < len(status_to_set) for status_byte, _ in statuses)
@@ -1128,7 +1132,7 @@ class FinalBoss:
             src += [
                 f"BYTE_{status_byte}",
                 asm.LDA(table.start_address_snes + 1, asm.LNG_X),
-                asm.AND(vulnerable + status_byte, asm.ABS_Y),
+                asm.AND(vulnerable[status_byte], asm.ABS_Y),
                 asm.ORA(status_to_set[status_byte], asm.ABS_Y),
                 asm.STA(status_to_set[status_byte], asm.ABS_Y),
                 asm.RTL(),
@@ -1161,7 +1165,7 @@ class FinalBoss:
         MULTIPLY, RANDOM = 0x4781, 0x4b65       # a * b, 0 to a - 1
 
         target_magic_block = 0x3b55             # 255 - magic block * 2 + 1
-        vulnerable = 0x331c + status_byte       # statuses the target is not protected from
+        vulnerable = VULNERABLE[status_byte]    # statuses the target is not protected from
         status_to_set = (0x3dd4, 0x3dd5, 0x3de8, 0x3de9)[status_byte]
         chance = 0xee
 
