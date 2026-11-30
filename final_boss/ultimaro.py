@@ -31,14 +31,13 @@ class Ultimaro(FinalBoss):
     ENRAGER_HIT_RATE = 75       # half of bserk's
 
     # ice age, where final kefka has fallen one: the power of ice 3 on the whole party with the
-    # looks of absolute 0, and each one hit is frozen 1 time in 2, whatever their magic block
-    # (n. cross leaves out each target 1 time in 2 and freezes the others with a hit rate of 90:
-    # a little less)
+    # looks of absolute 0, and it freezes one of those it hits, a second 1 time in 2, then a
+    # third 1 time in 2 (1 time in 4 of all): never all four
     ICE_AGE = "Confusion"       # an attack no script, sketch, control or rage uses
     ICE_AGE_NAME = "Ice Age"
-    ICE_AGE_FREEZE_CHANCE = 50   # in 100
+    ICE_AGE_EFFECT = 0x45       # a special effect that does nothing in the game
     FROZEN_BYTE, FROZEN = 3, 0x02
-    POWER_BYTE = 6              # in an attack's data
+    POWER_BYTE, EFFECT_BYTE = 6, 9      # in an attack's data
 
     def enemies_mod(self, enemies):
         ultimaro = self.enemy(enemies)
@@ -99,7 +98,7 @@ class Ultimaro(FinalBoss):
         ice_age = self.new_attack_mod(data, name_id[self.ICE_AGE], absolute_0, self.ICE_AGE_NAME)
         power = data.rom.get_bytes(ABILITY_DATA_START + ice_3 * AbilityData.DATA_SIZE + self.POWER_BYTE, 1)
         data.rom.set_bytes(ice_age + self.POWER_BYTE, power)
-        self.status_chance_mod(data, name_id[self.ICE_AGE], self.FROZEN_BYTE, self.FROZEN, self.ICE_AGE_FREEZE_CHANCE, magic_block = False)
+        data.rom.set_bytes(ice_age + self.EFFECT_BYTE, [self.ICE_AGE_EFFECT])
 
     def battle_mod(self):
         from data.bosses import name_enemy
@@ -107,6 +106,7 @@ class Ultimaro(FinalBoss):
 
         self.giant_sprite_mod(umaro, self.SHADOW_COLOR, self.SHADOW_ROWS)
         self.special_attack_mod(umaro)
+        self.ice_age_freeze_mod()
         self.jump_mod()
         self.jump_animation_mod()
         self.goner_sprite_mod(green_cherry.pixels(), green_cherry.palette())     # he eats a green cherry
@@ -132,6 +132,95 @@ class Ultimaro(FinalBoss):
             ("bc 61", "bc c1"),
             ("b6 8f bc 8f", "b6 2f bc 2f"), # both go dark: from blue
         ))
+
+    def ice_age_freeze_mod(self):
+        # ice age's special effect, once each time it is used: one of the party it is about to
+        # hit, picked at random, is frozen; 1 time in 2 a second one, and then 1 time in 2 a
+        # third, among those who are not protected from it
+        # $a4: the characters it hits (a bit each). 8 bit a, x and y
+        STRIKE_EFFECTS, TARGET_EFFECTS = 0x242e1, 0x23dcd
+        NOTHING_FOR_STRIKE, NOTHING = 0x3e8a, 0x388c
+        RANDOM = 0x4b5a                     # a = 0 to 255 (x as it was)
+        RANDOM_BIT = 0x522a                 # a (16 bit) = one of its set bits, at random
+        TARGET_OF_BIT = 0x51f9              # y = the target of the bit in a (16 bit)
+        CHARACTERS = 0x000f
+
+        targets, vulnerable, status_to_set = 0xa4, 0x331c + self.FROZEN_BYTE, 0x3de9
+        COUNT, CANDIDATES = 3, 1            # on the stack: how many are still to freeze, and who may be (2 bytes)
+        EOR_STACK, EOR_IMMEDIATE, AND_STACK = 0x43, 0x49, 0x23      # eor n,s / eor #n / and n,s
+        LAST_CHARACTER, character_bit = 6, 0x3018
+
+        pointer = STRIKE_EFFECTS + self.ICE_AGE_EFFECT * 2
+        assert Read(pointer, pointer + 1) == list(NOTHING_FOR_STRIKE.to_bytes(2, "little")), "the effect is in use"
+        pointer_for_target = TARGET_EFFECTS + self.ICE_AGE_EFFECT * 2
+        assert Read(pointer_for_target, pointer_for_target + 1) == list(NOTHING.to_bytes(2, "little"))
+
+        src = [
+            asm.PHP(),
+            asm.AXY8(),
+            asm.LDX(0x01, asm.IMM8),
+            asm.JSR(RANDOM, asm.ABS),
+            asm.CMP(0x80, asm.IMM8),
+            asm.BGE("PICK"),
+            asm.INX(),
+            asm.JSR(RANDOM, asm.ABS),
+            asm.CMP(0x80, asm.IMM8),
+            asm.BGE("PICK"),
+            asm.INX(),
+            "PICK",
+            asm.PHX(),
+            asm.A16(),
+            asm.LDA(targets, asm.DIR),
+            asm.AND(CHARACTERS, asm.IMM16),
+            asm.PHA(),
+
+            # one who is protected from it is not one who may be
+            asm.A8(),
+            asm.LDY(LAST_CHARACTER, asm.IMM8),
+            "CHARACTER",
+            asm.LDA(vulnerable, asm.ABS_Y),
+            asm.AND(self.FROZEN, asm.IMM8),
+            asm.BNE("VULNERABLE"),
+            asm.LDA(character_bit, asm.ABS_Y),
+            EOR_IMMEDIATE, 0xff,
+            AND_STACK, CANDIDATES,
+            asm.STA(CANDIDATES, asm.S),
+            "VULNERABLE",
+            asm.DEY(),
+            asm.DEY(),
+            asm.BPL("CHARACTER"),
+
+            "NEXT",
+            asm.A16(),
+            asm.LDA(CANDIDATES, asm.S),
+            asm.BEQ("DONE"),
+            asm.JSR(RANDOM_BIT, asm.ABS),
+            asm.PHA(),
+            EOR_STACK, CANDIDATES + 2,          # no longer one who may be
+            asm.STA(CANDIDATES + 2, asm.S),
+            asm.PLA(),
+            asm.JSR(TARGET_OF_BIT, asm.ABS),
+            asm.A8(),
+            asm.LDA(vulnerable, asm.ABS_Y),
+            asm.AND(self.FROZEN, asm.IMM8),
+            asm.ORA(status_to_set, asm.ABS_Y),
+            asm.STA(status_to_set, asm.ABS_Y),
+            asm.LDA(COUNT, asm.S),
+            asm.DEC(),
+            asm.STA(COUNT, asm.S),
+            asm.BNE("NEXT"),
+
+            "DONE",
+            asm.A16(),
+            asm.PLA(),
+            asm.A8(),
+            asm.PLA(),
+            asm.PLP(),
+            asm.RTS(),
+        ]
+        space = Write(Bank.C2, src, "final boss: ice age freezes")
+        Reserve(pointer, pointer + 1, "final boss: ice age freezes pointer").write(
+            list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     def special_attack_mod(self, umaro):
         # ultimaro's special attack (yeti punch: final kefka's havoc wing, and still that
