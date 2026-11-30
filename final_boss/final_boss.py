@@ -958,11 +958,13 @@ class FinalBoss:
             asm.JSL(at.start_address_snes),
         )
 
-    def mp_damage_mod(self, data, attack, free_effect = 0x47, mp_cap = False):
+    def mp_damage_mod(self, data, attack, free_effect = 0x47, mp_cap = False, hp_twice = False):
         # an attack (which has no special effect) also takes from its targets' mp what it takes from
         # their hp: where hp damage is dealt, the same is taken from mp for this attack, which is
         # known by a special effect that does nothing (free_effect: 0x45 to 0x47)
         # mp_cap: it does no more damage than the target has mp
+        # hp_twice: the hp damage is twice what is taken from mp (and with mp_cap, no more than
+        # twice the target's mp)
         # y = the target. 16 bit a
         from data.ability_data import AbilityData
         EFFECT = 9                              # in the attack's data
@@ -984,6 +986,7 @@ class FinalBoss:
             asm.EOR(0xffff, asm.IMM16),
             asm.INC(),
             asm.STA(damage, asm.DIR),
+        ] + ([asm.LSR(damage, asm.DIR)] if hp_twice else []) + [
             asm.LDA(attack_effect, asm.ABS),
             asm.AND(0x00ff, asm.IMM16),
             asm.CMP(free_effect * 2, asm.IMM16),
@@ -1017,9 +1020,10 @@ class FinalBoss:
                 asm.LDA(damage_taken, asm.ABS_Y),
                 asm.CMP(NONE, asm.IMM16),
                 asm.BEQ("RETURN"),
-                asm.CMP(mp, asm.ABS_Y),
-                asm.BLT("RETURN"),
                 asm.LDA(mp, asm.ABS_Y),
+            ] + ([asm.ASL()] if hp_twice else []) + [
+                asm.CMP(damage_taken, asm.ABS_Y),
+                asm.BGE("RETURN"),
                 asm.STA(damage_taken, asm.ABS_Y),
                 "RETURN",
                 asm.RTL(),
