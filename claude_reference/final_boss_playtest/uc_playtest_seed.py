@@ -36,6 +36,29 @@ def patch():
 
 # wc.py's main, with the patch once the rom is loaded (modules write to it as they are imported)
 import args
+
+# more for the party to start with than -si takes (30 kinds): relics, and the best of the rest
+EXTRA_ITEMS = {
+    # relics
+    201: 4, 195: 8, 220: 4, 219: 4, 202: 4,     # hero ring, earrings, safety bit, memento ring, ribbon
+    206: 4, 216: 2, 211: 2, 209: 4, 224: 4,     # economizer, gem box, offering, genji glove, marvel shoes
+    203: 4, 204: 4, 196: 4, 210: 4, 187: 4,     # muscle belt, crystal orb, atlas armlet, hyper wrist, wall ring
+    180: 4, 192: 4, 190: 2, 213: 2, 208: 2,     # white cape, zephyr cape, true knight, black belt, gauntlet
+    218: 2, 193: 4, 226: 2, 212: 4, 227: 2,     # merit award, czarina ring, gale hairpin, beads, sniper sight
+    191: 2, 186: 4, 188: 4, 225: 2,             # dragoonboots, runningshoes, cherub down, back guard
+    # helmets, shields, armor
+    129: 4, 120: 4, 128: 2, 122: 4, 121: 4, 127: 4,     # genji helmet, red cap, cat hood, circlet, mystery veil, oath veil
+    100: 4, 103: 2, 104: 4, 94: 4, 148: 4,              # genji, paladin, force and aegis shields, force armor
+    # weapons
+    28: 2, 9: 2, 24: 2, 35: 2, 33: 2, 60: 2, 82: 1, 89: 2, 76: 2, 50: 2,
+    # atma weapon, valiantknife, excalibur, aura lance, pearl lance, magus rod, fixed dice, tiger fangs, wing edge, sky render
+}
+# and every esper (the flag takes 21 at the most)
+args.starting_espers_min = args.starting_espers_max = 27
+StartingItem = type(args.start_items_list[0])           # (a class of the flags' own, which -si made one of)
+flag_items = list(args.start_items_list)
+for item, count in EXTRA_ITEMS.items():
+    args.start_items_list.append(StartingItem(item, count, count))
 import log
 from memory.memory import Memory
 memory = Memory()
@@ -44,6 +67,7 @@ data = Data(memory.rom, args)
 patch()
 from event.events import Events
 events = Events(memory.rom, args, data)
+args.start_items_list = flag_items      # (the menu that lists the flags has no room for a line for each of the others)
 from menus.menus import Menus
 menus = Menus(data.characters, data.dances, data.rages, data.enemies)
 from battle import Battle

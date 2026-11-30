@@ -17,7 +17,12 @@ python3 <here>/uc_playtest_seed.py -i vanilla.smc -o final_boss_playtest_<boss>.
 ```
 
 `flags_playtest.txt` is the testing seed's flags (a level 45 party of Terra, Locke, Celes and
-Edgar, with gear). **Build every boss change with these flags before committing it**: bank C2 and
+Edgar, with weapons, armor and items from `-si`). The script adds what the flags have no room for:
+all 27 espers (`-stesp` takes 21 at the most) and `EXTRA_ITEMS`, some 50 more kinds of items (`-si`
+takes 30): the relics (Hero Rings, Earrings, Safety Bits, Ribbons, Memento Rings, Economizers, Gem
+Boxes, Offerings, Genji Gloves, Marvel Shoes and so on) and the best helmets, shields and weapons.
+Checked in the emulator at the start of the game: 74 kinds of items, 27 espers, four characters at
+level 45, on the airship deck. **Build every boss change with these flags before committing it**: bank C2 and
 the enemy scripts have little room, and a plain build can pass where this one fails.
 
 The checks run before each commit:
