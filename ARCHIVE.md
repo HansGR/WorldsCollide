@@ -4081,3 +4081,9 @@ What decides whether an attack hits, from its data bytes (`data/ability_data.py`
 - **The scripts have little room**: 185 bytes were free before this, 66 after. A target named before each attack is 2 bytes; the default (last) block does not need them, as final Kefka's own has none.
 - **Bank C2 was full again with the testing seed's flags** (`flags45.txt`): the failure showed up in another routine's allocation (`status_chance_mod`), not in the new code. Same fix as always: C2 gets a `JSL` and an `RTS`, the rest goes to F0.
 - Monster x is `$80C3` (word): his home is 16, and after 6 steps (64) his lantern is beside the party. `uc_walk.py HOME ROM SHOTS HP% FRAMES EVERY [drop=FRAME:PERCENT]` logs x, the count, the attack and who is dead.
+
+### Fractional damage, and CzarDragon's Royal Claw (2026-11)
+
+- **An attack that takes a fraction of the target's HP** has flags3 `0x80`, and its power byte is the sixteenths (Demi 8, Quartr and Lode Stone 12, W Wind and Cyclonic 15). The game's own all also have flags1 `0x02`, a miss on anyone protected from instant death: that is a separate bit, cleared for Royal Claw (Lode Stone's data, power 14: 8749 of 9999 measured).
+- **Flare Star is by the target's level**: 80 x level, shared among those it hits, whatever the defenses (60 each on a level 1 test party of four; 900 each at level 45). Test damage of level-based attacks with a levelled party in mind.
+- Enemy-usable attacks by element at their strongest, for filling a magic boss's lists: poison Bio Blast (60, party, poisons and saps; Bio is 53), water El Nino 61 / Aqua Rake 71 (wind and water) / CleanSweep 50, earth Quake 111 / Magnitude8 100, pearl only Pearl 108, wind Aero 125, ice Absolute 0 110 / Storm 100 / Surge 55, bolt Giga Volt and WaveCannon 110, fire S. Cross 120 / Merton 138; no element Flare 60 (no defense), Shrapnel 120.
