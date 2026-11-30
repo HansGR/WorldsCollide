@@ -279,16 +279,18 @@ class Grampaluma(FinalBoss):
             data.rom.set_bytes(blow + status_byte, [data.rom.get_bytes(blow + status_byte, 1)[0] | status])
 
     def sweep_wait_mod(self):
-        # sweep's special effect, for each target it hits: a character who is waiting to act (the
-        # bar is filling) starts the wait over. one whose bar is full, who is choosing or has
-        # chosen what to do, is left alone
+        # sweep's special effect, for each character it hits: what they were about to do is
+        # dropped, their wait to act starts over, and if they were choosing what to do their menu
+        # is closed. it is what the game does to one who is no longer controlled (C2/0783: it
+        # flags the entity to leave the queues of what is to be done and to have its wait start
+        # over, which the battle's loop then does, C2/0977 and C2/0A0F)
         # y = the target. 8 bit a, x and y
         from memory.space import Bank, Reserve, Write, Read
         import instruction.asm as asm
         TARGET_EFFECTS, STRIKE_EFFECTS = 0x23dcd, 0x242e1
         NOTHING, NOTHING_FOR_STRIKE = 0x388c, 0x3e8a
         FIRST_ENEMY = 8
-        wait = 0x3218                       # 16 bit, counts up: its high byte is 0 when the bar is full
+        START_OVER = 0x0783                 # for the entity in x
 
         pointer = TARGET_EFFECTS + self.SWEEP_EFFECT * 2
         assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
@@ -297,12 +299,10 @@ class Grampaluma(FinalBoss):
         src = [
             asm.CPY(FIRST_ENEMY, asm.IMM8),
             asm.BGE("RETURN"),
-            asm.LDA(wait + 1, asm.ABS_Y),
-            asm.BEQ("RETURN"),
-            asm.LDA(0x01, asm.IMM8),
-            asm.STA(wait + 1, asm.ABS_Y),
-            asm.LDA(0x00, asm.IMM8),
-            asm.STA(wait, asm.ABS_Y),
+            asm.PHX(),
+            asm.TYX(),
+            asm.JSR(START_OVER, asm.ABS),
+            asm.PLX(),
             "RETURN",
             asm.RTS(),
         ]
