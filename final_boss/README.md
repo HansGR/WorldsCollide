@@ -44,12 +44,12 @@ Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 1. "Yeti used a Green Cherry!", he gets Safe, Shell, Haste and Regen, and he charges up as a green cherry appears
 2. U'ghaaaa
 3. Yeti Punch / Ice 3 / Enrager, then Yeti Punch / Battle / Battle
-4. Train / Yeti Punch / Jump, then Yeti Punch / Jump / Battle
+4. Enrager / Yeti Punch / Jump, then Yeti Punch / Jump / Battle
 
 **Above 53% HP:**
 1. Ice Age
 2. Battle / Battle / Yeti Punch
-3. Storm / Train / Yeti Punch
+3. Storm / Enrager / Yeti Punch
 4. Battle / Battle / Yeti Punch
 5. Ice 3 / Train / Yeti Punch
 6. Battle / Battle / Yeti Punch

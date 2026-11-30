@@ -85,7 +85,7 @@ class Ultimaro(FinalBoss):
 
         # above 53% hp, every other turn
         script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special),
-                       ai_instr.RandomAttack(name_id["Storm"], train, special))
+                       ai_instr.RandomAttack(name_id["Storm"], revenger, special))    # (revenger is enrager)
         script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special),
                        ai_instr.RandomAttack(name_id["Surge"], battle, special))
         # and the turns between them: no turn of his is nothing
@@ -97,7 +97,7 @@ class Ultimaro(FinalBoss):
         script.replace(ai_instr.RandomAttack(special, train, revenger),      # (revenger is enrager)
                        ai_instr.RandomAttack(special, name_id["Ice 3"], revenger))
         script.replace(ai_instr.RandomAttack(train, special, revenger),
-                       ai_instr.RandomAttack(train, special, JUMP))
+                       ai_instr.RandomAttack(revenger, special, JUMP))
         script.replace(ai_instr.RandomAttack(special, special, nothing),
                        ai_instr.RandomAttack(special, JUMP, battle))
 
