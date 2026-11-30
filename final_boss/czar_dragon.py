@@ -114,16 +114,13 @@ class CzarDragon(FinalBoss):
         script.replace(ai_instr.RandomAttack(special, special, nothing),
                        ai_instr.RandomAttack(pearl, water, claw))
 
-        # fallen one is his first turn (where the battle's first turn is known, once, as he
-        # appears: before the party has a turn), and in the turns above 53% hp it is the last
-        # where it was the first: it comes again after the six others, as it did
+        # fallen one is his first turn only (where the battle's first turn is known, once, as he
+        # appears: before the party has a turn), and no longer the first of the turns above 53% hp
         fallen_one = [ai_instr.SetTarget(self.ALL_CHARACTERS), ai_instr.Spell(name_id["Fallen One"])]
         instructions = script.instructions
         end = instructions.index(ai_instr.EndMainLoop())
         start = next(index for index in range(end) if instructions[index:index + 3] == fallen_one + [ai_instr.EndTurn()])
         del instructions[start:start + 3]
-        end -= 3
-        instructions[end:end] = [ai_instr.EndTurn()] + fallen_one
         first_turn = instructions.index(ai_instr.EndIf())
         script.insert(first_turn, fallen_one)
 
