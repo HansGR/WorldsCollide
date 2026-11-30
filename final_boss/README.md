@@ -38,22 +38,22 @@ Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 **Below 13% HP** (if he is charging up from the list below when his HP gets here, he does that one first):
 1. "Yeti used a Green Cherry!", charge up animation plays with a green cherry sprite
 2. U'ghaaaa
-3. Meteor
+3. N. Cross / Jump / Jump
 
 **At 53% HP and below:**
 1. "Yeti used a Green Cherry!", and he charges up as a green cherry appears
 2. U'ghaaaa
-3. Yeti Punch / Ice 3 / Enrager, then Yeti Punch / nothing / nothing
-4. Train / Yeti Punch / Jump, then Yeti Punch / Jump / nothing
+3. Yeti Punch / Ice 3 / Enrager, then Yeti Punch / Battle / Battle
+4. Train / Yeti Punch / Jump, then Yeti Punch / Jump / Battle
 
 **Above 53% HP:**
-1. Fallen One
-2. Battle / nothing / Yeti Punch
+1. Ice Age
+2. Battle / Battle / Yeti Punch
 3. Storm / Train / Yeti Punch
-4. Battle / nothing / Yeti Punch
+4. Battle / Battle / Yeti Punch
 5. Ice 3 / Train / Yeti Punch
-6. Battle / nothing / Yeti Punch
-7. Surge / nothing / Yeti Punch
+6. Battle / Battle / Yeti Punch
+7. Surge / Battle / Yeti Punch
 
 **When he is hit** (not while he charges up or in the turns after U'ghaaaa):
 - Below 17% HP, when damaged: nothing / Battle / Ultima
@@ -63,6 +63,8 @@ Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 
 ### Attacks
 
+- **Ice Age** is where final Kefka has Fallen One: ice damage on the whole party with the power of Ice 3 (122) and the animation of Absolute 0, and each one it hits may be frozen. The chance is N. Cross's: N. Cross leaves out each target 1/2 of the time and freezes the others with a hit rate of 90, and Ice Age freezes with a hit rate of 45. It is a new attack (in the place of Confusion, which nothing uses), so it is not scaled.
+- **N. Cross** is the game's: no damage, and it freezes.
 - **Yeti Punch** is Havoc Wing (his special: a blow at 4x damage), with the animation of Umaro's Tackle.
 - **Yeti Blast** is HyperDrive 
 - **U'ghaaaa** is Goner, renamed.

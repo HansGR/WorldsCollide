@@ -14,6 +14,7 @@ class Ultimaro(FinalBoss):
     #   HyperDrive  Yeti Blast
     #   Goner       U'ghaaaa
     #   Revenger    Enrager: the bserk spell on the whole party
+    #   Fallen One  (ice age in its place: ice 3 on the whole party, which may freeze as n. cross does)
     NAME = "Ultimaro"
     LEVELS = 5
     SPEED = 1.2
@@ -28,6 +29,15 @@ class Ultimaro(FinalBoss):
     }
     GONER_TEXT = "Yeti used a Green Cherry!<wait 60 frames><end>"
     ENRAGER_HIT_RATE = 75       # half of bserk's
+
+    # ice age, where final kefka has fallen one: the power of ice 3 on the whole party with the
+    # looks of absolute 0, and each one hit may be frozen. n. cross leaves out each target 1 time
+    # in 2 and freezes the others with a hit rate of 90: the same chance is a hit rate of 45
+    ICE_AGE = "Confusion"       # an attack no script, sketch, control or rage uses
+    ICE_AGE_NAME = "Ice Age"
+    ICE_AGE_FREEZE_HIT_RATE = 45
+    FROZEN_BYTE, FROZEN = 3, 0x02
+    POWER_BYTE = 6              # in an attack's data
 
     def enemies_mod(self, enemies):
         ultimaro = self.enemy(enemies)
@@ -47,14 +57,24 @@ class Ultimaro(FinalBoss):
         # a script can choose JUMP as it does its attacks
         scripts.enemy_script_custom_commands.jump_attack_mod()
 
-        special, train, revenger, nothing = (name_id[name] for name in ["Special", "Train", "Revenger", "Nothing"])
+        special, train, revenger, nothing, battle = (name_id[name] for name in ["Special", "Train", "Revenger", "Nothing", "Battle"])
         script = scripts.get_script(self.ENEMY)
+
+        # ice age where final kefka has fallen one, at the start of his turns above 53% hp
+        script.replace(ai_instr.Spell(name_id["Fallen One"]), ai_instr.Spell(name_id[self.ICE_AGE]))
+
+        # below 13% hp, after u'ghaaaa: n. cross or a jump, where final kefka has meteor
+        script.replace(ai_instr.Spell(name_id["Meteor"]), ai_instr.RandomAttack(name_id["N. Cross"], JUMP, JUMP))
 
         # above 53% hp, every other turn
         script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special),
                        ai_instr.RandomAttack(name_id["Storm"], train, special))
         script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special),
-                       ai_instr.RandomAttack(name_id["Surge"], nothing, special))
+                       ai_instr.RandomAttack(name_id["Surge"], battle, special))
+        # and the turns between them: no turn of his is nothing
+        for _ in range(3):
+            script.replace(ai_instr.RandomAttack(battle, nothing, special), ai_instr.RandomAttack(battle, battle, special))
+        script.replace(ai_instr.RandomAttack(special, nothing, nothing), ai_instr.RandomAttack(special, battle, battle))
 
         # at 53% hp and below, the turns after goner
         script.replace(ai_instr.RandomAttack(special, train, revenger),      # (revenger is enrager)
@@ -62,13 +82,23 @@ class Ultimaro(FinalBoss):
         script.replace(ai_instr.RandomAttack(train, special, revenger),
                        ai_instr.RandomAttack(train, special, JUMP))
         script.replace(ai_instr.RandomAttack(special, special, nothing),
-                       ai_instr.RandomAttack(special, JUMP, nothing))
+                       ai_instr.RandomAttack(special, JUMP, battle))
 
     def data_mod(self, data):
         self.rename_abilities(data, self.ABILITY_NAMES)
         self.party_status_attack_mod(data, "Bserk", self.ENRAGER_HIT_RATE)
 
         self.goner_text_mod(data, self.GONER_TEXT)
+
+        # ice age
+        from data.spell_names import name_id
+        from data.ability_data import AbilityData
+        from final_boss.final_boss import ABILITY_DATA_START
+        absolute_0, ice_3 = name_id["Absolute 0"], name_id["Ice 3"]
+        ice_age = self.new_attack_mod(data, name_id[self.ICE_AGE], absolute_0, self.ICE_AGE_NAME)
+        power = data.rom.get_bytes(ABILITY_DATA_START + ice_3 * AbilityData.DATA_SIZE + self.POWER_BYTE, 1)
+        data.rom.set_bytes(ice_age + self.POWER_BYTE, power)
+        self.status_chance_mod(data, name_id[self.ICE_AGE], self.FROZEN_BYTE, self.FROZEN, self.ICE_AGE_FREEZE_HIT_RATE)
 
     def battle_mod(self):
         from data.bosses import name_enemy
