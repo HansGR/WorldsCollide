@@ -11,6 +11,7 @@ class CzarDragon(FinalBoss):
     #
     #   Goner       Megiddo: it also sets one status, chosen for each one it hits
     #   Revenger    Terror: drains the whole party, and he gets what they lose
+    #   Havoc Wing  Royal Claw: 7/8 of one character's hp (a new attack, with the looks of his special)
     NAME = "CzarDragon"
     SPEED, DEFENSE, MAGIC_DEFENSE = 1.2, 0.9, 1.2   # of final kefka's
 
@@ -51,6 +52,17 @@ class CzarDragon(FinalBoss):
 
     TERROR_SOURCE, TERROR_POWER = "Drain", 100
 
+    # royal claw, where kefka has havoc wing: an attack of its own (in the place of confusion,
+    # which nothing uses) that takes 7/8 of the hp one character has. lode stone's data (3/4, one
+    # target, not dodged), without its miss on those protected from death
+    ROYAL_CLAW, ROYAL_CLAW_NAME, ROYAL_CLAW_SOURCE = "Confusion", "Royal Claw", "Lode Stone"
+    ROYAL_CLAW_SIXTEENTHS = 14
+    FLAGS1_BYTE, MP_BYTE, POWER_BYTE = 2, 5, 6      # in an attack's data
+    MISS_DEATH_PROTECTED = 0x02                     # flags 1
+
+    # what he has where final kefka does nothing, and for poison and water at their strongest
+    FLARE, FLARE_STAR, BIO_BLAST, AQUA_RAKE = "Flare", "Flare Star", "Bio Blast", "Aqua Rake"
+
     def enemies_mod(self, enemies):
         czar = self.enemy(enemies)
         czar.name = self.NAME
@@ -69,6 +81,8 @@ class CzarDragon(FinalBoss):
             name_id[name] for name in ["Battle", "Special", "Train", "Revenger", "Nothing"])
         fire, ice, bolt, poison, wind, pearl, earth, water = (name_id[name] for name in [
             self.FIRE, self.ICE, self.BOLT, self.POISON, self.WIND, self.PEARL, self.EARTH, self.WATER])
+        claw, flare, flare_star, bio_blast, aqua_rake = (name_id[name] for name in [
+            self.ROYAL_CLAW, self.FLARE, self.FLARE_STAR, self.BIO_BLAST, self.AQUA_RAKE])
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions
 
@@ -78,23 +92,23 @@ class CzarDragon(FinalBoss):
         assert len(blows) == 3
         instructions[blows[0]] = ai_instr.RandomAttack(fire, ice, bolt)
         script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special),
-                       ai_instr.RandomAttack(battle, nothing, special))
+                       ai_instr.RandomAttack(battle, flare, claw))
         instructions[blows[1]] = ai_instr.RandomAttack(poison, wind, earth)
         script.replace(ai_instr.RandomAttack(name_id["Ice 3"], train, special),
-                       ai_instr.RandomAttack(battle, train, nothing))
+                       ai_instr.RandomAttack(battle, train, flare_star))
         instructions[blows[2]] = ai_instr.RandomAttack(pearl, water, train)
         script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special),
-                       ai_instr.RandomAttack(battle, nothing, special))
+                       ai_instr.RandomAttack(battle, aqua_rake, claw))
 
         # at 53% hp and below, the turns after goner (megiddo; revenger is terror)
         script.replace(ai_instr.RandomAttack(special, train, revenger),
                        ai_instr.RandomAttack(name_id[self.MERTON], name_id[self.N_CROSS], revenger))
         script.replace(ai_instr.RandomAttack(special, nothing, nothing),
-                       ai_instr.RandomAttack(name_id[self.GIGA_VOLT], poison, nothing))
+                       ai_instr.RandomAttack(name_id[self.GIGA_VOLT], bio_blast, flare))
         script.replace(ai_instr.RandomAttack(train, special, revenger),
                        ai_instr.RandomAttack(wind, earth, revenger))
         script.replace(ai_instr.RandomAttack(special, special, nothing),
-                       ai_instr.RandomAttack(pearl, water, special))
+                       ai_instr.RandomAttack(pearl, water, claw))
 
     def data_mod(self, data):
         from data.spell_names import name_id
@@ -106,6 +120,13 @@ class CzarDragon(FinalBoss):
         self.goner_text_mod(data, self.GONER_TEXT, room = True)
 
         self.random_status_mod(data, name_id["Goner"], self.MEGIDDO_STATUSES)
+
+        # royal claw
+        claw = self.new_attack_mod(data, name_id[self.ROYAL_CLAW], name_id[self.ROYAL_CLAW_SOURCE], self.ROYAL_CLAW_NAME)
+        flags = data.rom.get_bytes(claw + self.FLAGS1_BYTE, 1)[0]
+        data.rom.set_bytes(claw + self.FLAGS1_BYTE, [flags & ~self.MISS_DEATH_PROTECTED & 0xff])
+        data.rom.set_bytes(claw + self.MP_BYTE, [0])
+        data.rom.set_bytes(claw + self.POWER_BYTE, [self.ROYAL_CLAW_SIXTEENTHS])
 
         # terror: revenger becomes the drain spell on the whole party, with revenger's animation.
         # it can not be reflected, absorbed by runic or dodged
@@ -120,7 +141,9 @@ class CzarDragon(FinalBoss):
         data.rom.set_bytes(revenger, terror.ability_data())
 
     def battle_mod(self):
+        from data.spell_names import name_id
         self.half_damage_mod(self.HALF_ELEMENTS)
+        self.attack_special_animation_mod(name_id[self.ROYAL_CLAW], self.enemy_id)     # as havoc wing looks
         self.giant_sprite_mod(self.CZAR_DRAGON, pixels = czar_dragon_sprite.pixels(),
                               palette = czar_dragon_sprite.palette(), scale = self.SCALE, lower = self.LOWER)
 
