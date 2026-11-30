@@ -8,6 +8,15 @@ class Grampaluma(FinalBoss):
     #   dadaluma does his iron fists. they are not in the battle at its start
     #   once, below 25% hp: x-potion, x-potion or potion three times, and safe
     #   once, when he has been hit by fight four times: he throws a wing edge
+    #   once, when he has been hit by magic four times: he throws a mithril knife and jumps
+    #
+    #   Havoc Wing  Tiger Claw
+    #   HyperDrive  Eye Gouge: a weak blow that blinds, with the looks of gold bear's gouge
+    #   Goner       Chi Shock: it also saps
+    #   Revenger    Time Warp: slow 2 on the whole party and haste for every enemy
+    #   Fallen One  (he does not have it, and his first turn is the first of his turns)
+    #   and sweep (a weak blow that saps and starts its target's wait to act over) and throat jab
+    #   (a weak blow that mutes, with the looks of gigantos's throat jab), attacks of their own
     #
     # a chromefist is an iron fist in chrome with 3500 hp: each turn it throws a dirk or attacks
     # twice, one as likely as the other
@@ -26,12 +35,18 @@ class Grampaluma(FinalBoss):
     ABILITY_NAMES = {
         "Goner"         : "Chi Shock",
         "Revenger"      : "Time Warp",
+        "HyperDrive"    : "Eye Gouge",
     }
     GONER_TEXT = "Friends! Lovely to see you.<wait 60 frames><end>"
     SWEEP = "Confusion"                     # an attack no script, sketch, control or rage uses: his sweep
     TIME_WARP_HIT_RATE = 150                # slow 2's
 
     POWER_BYTE, SWEEP_POWER = 6, 0.44       # in an attack's data; sweep has this much of tentacle's power
+    THROAT_JAB = "Clear"                    # another attack nothing uses: his throat jab
+    JAB_POWER = 0.33                        # of tentacle's power: eye gouge and throat jab
+    EFFECT_BYTE, SWEEP_EFFECT = 9, 0x46     # a special effect that does nothing in the game (time warp has 0x45)
+    DARK_BYTE, DARK, MUTE_BYTE, MUTE = 10, 0x01, 11, 0x08   # the first and second status bytes: blind, mute
+    EYE_GOUGE_LOOKS, THROAT_JAB_LOOKS = "Gold Bear", "Gigantos"     # their specials are gouge and throat jab
     ONE_TARGET = 0x41                       # an attack's targets (its first byte): one, of the other side
     POISON = 0x08                           # element
     SEIZURE_BYTE, SEIZURE = 11, 0x40        # in an attack's data: the second status byte (sap)
@@ -53,14 +68,16 @@ class Grampaluma(FinalBoss):
     WHISTLE = 0xb8                          # sound effect
     HEAL_HP = 25                            # percent (data/enemy_script_custom_commands.py)
     HITS = 4                                # by the fight command, before the wing edge
+    MAGIC_HITS = 4                          # by magic, before the mithril knife and the jump
 
     # script variables: 0 and 0x24 are final kefka's. below 0x24 they are the battle's, from it each monster's own
-    FLAGS, HEALED, THROWN = 0x01, 0, 1      # a variable and two of its bits
-    HIT_COUNT = 0x03
+    FLAGS, HEALED, THROWN, JUMPED = 0x01, 0, 1, 2       # a variable and three of its bits
+    HIT_COUNT, MAGIC_HIT_COUNT = 0x03, 0x02
 
     SELF, RANDOM_CHARACTER = 0x36, 0x44     # targets
     USE, THROW = 0x00, 0x01
-    FIGHT = 0x00                            # command
+    FIGHT, MAGIC, X_MAGIC = 0x00, 0x02, 0x17    # commands
+    JUMP_COMMAND = 0x16
 
     def enemies_mod(self, enemies):
         grampaluma = self.enemy(enemies)
@@ -77,6 +94,7 @@ class Grampaluma(FinalBoss):
         grampaluma.status_immunities.haste = 0
         grampaluma.status_immunities.slow = 0
 
+        self.eye_gouge_looks, self.throat_jab_looks = (enemies.get_enemy(name) for name in (self.EYE_GOUGE_LOOKS, self.THROAT_JAB_LOOKS))
         self.iron_fist_id = enemies.get_enemy(self.HELPER_LOOKS)
         helper = self.helper_enemy_mod(enemies, enemies.get_enemy(self.HELPER), self.HELPER_NAME)
         helper.hp = self.HELPER_HP
@@ -147,6 +165,16 @@ class Grampaluma(FinalBoss):
             ai_instr.Bits(SET, self.FLAGS, self.THROWN),
             never,
             ai_instr.EndIf(),
+
+            # (this one ends the turn: he is in the air. his turns then start with their first)
+            ai_instr.If(0x0d, self.MAGIC_HIT_COUNT, self.MAGIC_HITS),   # if he has been hit by magic this many times
+            ai_instr.If(0x15, self.FLAGS, self.JUMPED),                 # and he has not done this
+            ai_instr.SetTarget(self.RANDOM_CHARACTER),
+            ai_instr.RandomItem(self.THROW, item_id["MithrilKnife"], item_id["MithrilKnife"]),
+            ai_instr.SetTarget(self.RANDOM_CHARACTER),
+            ai_instr.RandomCommand(self.JUMP_COMMAND, self.JUMP_COMMAND, self.JUMP_COMMAND),
+            ai_instr.Bits(SET, self.FLAGS, self.JUMPED),
+            ai_instr.EndIf(),
         ]
 
         script = scripts.get_script(self.ENEMY)
@@ -160,28 +188,40 @@ class Grampaluma(FinalBoss):
             THROW   : (THROW_COMMAND, item_id["MithrilKnife"]),
         })
         special, train, revenger, nothing = (name_id[name] for name in ["Special", "Train", "Revenger", "Nothing"])
-        sweep, hyperdrive = name_id[self.SWEEP], name_id["HyperDrive"]
+        sweep, eye_gouge, throat_jab, fight = name_id[self.SWEEP], name_id["HyperDrive"], name_id[self.THROAT_JAB], name_id["Battle"]
 
-        # above 53% hp: fallen one, then six turns
-        battle_turn = ai_instr.RandomAttack(name_id["Battle"], nothing, special)
-        first = instructions.index(battle_turn)
-        instructions[first] = ai_instr.RandomAttack(name_id["Battle"], nothing, sweep)     # the first of three
+        # above 53% hp: six turns, with no fallen one before them
+        fallen_one = instructions.index(ai_instr.Spell(name_id["Fallen One"]))
+        assert isinstance(instructions[fallen_one - 1], ai_instr.SetTarget) and instructions[fallen_one + 1] == ai_instr.EndTurn()
+        del instructions[fallen_one - 1:fallen_one + 2]
+        battle_turn = ai_instr.RandomAttack(fight, nothing, special)
+        for turn in ((fight, eye_gouge, sweep), (fight, sweep, special), (fight, eye_gouge, special)):
+            instructions[instructions.index(battle_turn)] = ai_instr.RandomAttack(*turn)
         script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special),
-                       ai_instr.RandomAttack(THROW, train, special))
+                       ai_instr.RandomAttack(THROW, throat_jab, special))
         script.replace(ai_instr.RandomAttack(name_id["Ice 3"], train, special),
-                       ai_instr.RandomAttack(hyperdrive, train, sweep))
+                       ai_instr.RandomAttack(eye_gouge, throat_jab, sweep))
         script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special),
-                       ai_instr.RandomAttack(sweep, nothing, special))
+                       ai_instr.RandomAttack(sweep, throat_jab, special))
 
         # at 53% hp and below, the two turns after goner (chi shock; revenger is time warp)
         script.replace(ai_instr.RandomAttack(special, train, revenger),
                        ai_instr.RandomAttack(special, THROW, revenger))
         script.replace(ai_instr.RandomAttack(special, nothing, nothing),
-                       ai_instr.RandomAttack(sweep, nothing, nothing))
+                       ai_instr.RandomAttack(sweep, eye_gouge, throat_jab))
         script.replace(ai_instr.RandomAttack(train, special, revenger),
-                       ai_instr.RandomAttack(train, special, JUMP))
+                       ai_instr.RandomAttack(fight, special, JUMP))
         script.replace(ai_instr.RandomAttack(special, special, nothing),
-                       ai_instr.RandomAttack(THROW, sweep, nothing))
+                       ai_instr.RandomAttack(THROW, sweep, fight))
+
+        # hit below 49% hp: time warp where final kefka has hyperdrive
+        script.replace(ai_instr.RandomAttack(nothing, fight, name_id["HyperDrive"]),
+                       ai_instr.RandomAttack(nothing, fight, revenger))
+
+        # his first turn is one of his own: final kefka's entrance is a turn (a block which ends
+        # it), and with a condition that is never true at its end the turn goes on
+        entrance_end = instructions.index(ai_instr.EndIf())
+        script.insert(entrance_end, [never])
 
         entrance_end = instructions.index(ai_instr.EndIf())
         script.insert(entrance_end + 1, call + heal_and_throw)
@@ -191,6 +231,10 @@ class Grampaluma(FinalBoss):
         script.insert(counters + 1, [                   # after what he does when he dies
             ai_instr.If(0x01, self.FIGHT, self.FIGHT),
             ai_instr.Arithmetic(self.HIT_COUNT, ADD | 1),
+            never,
+            ai_instr.EndIf(),
+            ai_instr.If(0x01, self.MAGIC, self.X_MAGIC),
+            ai_instr.Arithmetic(self.MAGIC_HIT_COUNT, ADD | 1),
             never,
             ai_instr.EndIf(),
         ])
@@ -216,7 +260,54 @@ class Grampaluma(FinalBoss):
         data.rom.set_bytes(status, [data.rom.get_bytes(status, 1)[0] | self.SEIZURE])
         data.rom.set_bytes(sweep, [self.ONE_TARGET])
         power = sweep + self.POWER_BYTE
-        data.rom.set_bytes(power, [round(data.rom.get_bytes(power, 1)[0] * self.SWEEP_POWER)])
+        tentacle_power = data.rom.get_bytes(power, 1)[0]
+        data.rom.set_bytes(power, [round(tentacle_power * self.SWEEP_POWER)])
+        data.rom.set_bytes(sweep + self.EFFECT_BYTE, [self.SWEEP_EFFECT])       # (sweep_wait_mod)
+
+        # eye gouge and throat jab: weaker blows on one character, which blind and mute. eye gouge
+        # is in hyperdrive's place (only the final boss has it, and he does not), throat jab in
+        # clear's, which nothing uses
+        for attack, name, status_byte, status in ((name_id["HyperDrive"], None, self.DARK_BYTE, self.DARK),
+                                                  (name_id[self.THROAT_JAB], "Throat Jab", self.MUTE_BYTE, self.MUTE)):
+            if name is None:    # (its name is one of ABILITY_NAMES)
+                blow = ABILITY_DATA_START + attack * AbilityData.DATA_SIZE
+                data.rom.set_bytes(blow, data.rom.get_bytes(ABILITY_DATA_START + name_id["Tentacle"] * AbilityData.DATA_SIZE, AbilityData.DATA_SIZE))
+            else:
+                blow = self.new_attack_mod(data, attack, name_id["Tentacle"], name)
+            data.rom.set_bytes(blow, [self.ONE_TARGET])
+            data.rom.set_bytes(blow + self.POWER_BYTE, [round(tentacle_power * self.JAB_POWER)])
+            data.rom.set_bytes(blow + status_byte, [data.rom.get_bytes(blow + status_byte, 1)[0] | status])
+
+    def sweep_wait_mod(self):
+        # sweep's special effect, for each target it hits: a character who is waiting to act (the
+        # bar is filling) starts the wait over. one whose bar is full, who is choosing or has
+        # chosen what to do, is left alone
+        # y = the target. 8 bit a, x and y
+        from memory.space import Bank, Reserve, Write, Read
+        import instruction.asm as asm
+        TARGET_EFFECTS, STRIKE_EFFECTS = 0x23dcd, 0x242e1
+        NOTHING, NOTHING_FOR_STRIKE = 0x388c, 0x3e8a
+        FIRST_ENEMY = 8
+        wait = 0x3218                       # 16 bit, counts up: its high byte is 0 when the bar is full
+
+        pointer = TARGET_EFFECTS + self.SWEEP_EFFECT * 2
+        assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
+        pointer_for_strike = STRIKE_EFFECTS + self.SWEEP_EFFECT * 2
+        assert Read(pointer_for_strike, pointer_for_strike + 1) == list(NOTHING_FOR_STRIKE.to_bytes(2, "little"))
+        src = [
+            asm.CPY(FIRST_ENEMY, asm.IMM8),
+            asm.BGE("RETURN"),
+            asm.LDA(wait + 1, asm.ABS_Y),
+            asm.BEQ("RETURN"),
+            asm.LDA(0x01, asm.IMM8),
+            asm.STA(wait + 1, asm.ABS_Y),
+            asm.LDA(0x00, asm.IMM8),
+            asm.STA(wait, asm.ABS_Y),
+            "RETURN",
+            asm.RTS(),
+        ]
+        space = Write(Bank.C2, src, "grampaluma: sweep starts the wait over")
+        Reserve(pointer, pointer + 1, "sweep's effect pointer").write(list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     @staticmethod
     def chrome(palette):
@@ -257,7 +348,13 @@ class Grampaluma(FinalBoss):
         self.helpers_layout_mod(self.TILES, self.HELPER_TILES, len(self.HELPER_POSITIONS))
         self.chance_condition_mod()
         from data.spell_names import name_id
-        self.attack_special_animation_mod(name_id[self.SWEEP], dadaluma)    # sweep looks like dadaluma's
+        # sweep looks like dadaluma's, eye gouge like gold bear's gouge and throat jab like gigantos's
+        self.attack_special_animation_mod({
+            name_id[self.SWEEP]         : dadaluma,
+            name_id["HyperDrive"]       : self.eye_gouge_looks,
+            name_id[self.THROAT_JAB]    : self.throat_jab_looks,
+        })
+        self.sweep_wait_mod()
         self.jump_mod()
         self.jump_animation_mod()
 

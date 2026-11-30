@@ -1220,10 +1220,11 @@ class FinalBoss:
             space = Reserve(animation + LAYER_PALETTES + layer, animation + LAYER_PALETTES + layer, "attack animation palette")
             space.write(self.add_palette([color(old) for old in colors]))
 
-    def attack_special_animation_mod(self, attack, enemy):
+    def attack_special_animation_mod(self, attack, enemy = None):
         # the other way around: an attack of his looks and sounds like the special attack of this
         # enemy (the blow a monster's special is shown with, a byte for each enemy), and is otherwise
-        # what it was: when the battle queues the attack's animation, it queues that of a special
+        # what it was: when the battle queues the attack's animation, it queues that of a special.
+        # for more than one attack: attack is {attack : enemy}
         # x = the attacker (8 and up are the enemies). 8 bit a, x and y
         QUEUE_ANIMATION_START, QUEUE_ANIMATION_END = 0x23414, 0x23416
         QUEUE_ANIMATION = 0x35ad
@@ -1234,11 +1235,36 @@ class FinalBoss:
         command, command_attack, graphic, flags = 0xb5, 0xb6, 0xb7, 0xa0
         enemy_ids = 0x33a8
         first_enemy = 8
+        attacks = attack if isinstance(attack, dict) else {attack : enemy}
+
+        # (bank c2 has little room: which of the attacks it is, and the blow it is shown with, are
+        # looked up in f0)
+        table = Write(Bank.F0, [value for attack, enemy in attacks.items()
+                                for value in (attack, Read(SPECIAL_ATTACK_GRAPHICS + enemy, SPECIAL_ATTACK_GRAPHICS + enemy)[0])],
+                      "final boss: attacks shown as specials")
+        src = [
+            asm.PHX(),
+            asm.LDX((len(attacks) - 1) * 2, asm.IMM8),
+            "NEXT",
+            asm.LDA(table.start_address_snes, asm.LNG_X),
+            asm.CMP(command_attack, asm.DIR),
+            asm.BEQ("FOUND"),
+            asm.DEX(),
+            asm.DEX(),
+            asm.BPL("NEXT"),
+            asm.PLX(),
+            asm.LDA(0x00, asm.IMM8),                # (zero flag set: none of them)
+            asm.RTL(),
+            "FOUND",
+            asm.LDA(table.start_address_snes + 1, asm.LNG_X),
+            asm.PLX(),
+            asm.STA(graphic, asm.DIR),
+            asm.LDA(0x01, asm.IMM8),                # (zero flag clear)
+            asm.RTL(),
+        ]
+        find = Write(Bank.F0, src, "final boss: attack shown as a special")
 
         src = [
-            asm.LDA(command_attack, asm.DIR),
-            asm.CMP(attack, asm.IMM8),
-            asm.BNE("AS_IT_IS"),
             asm.CPX(first_enemy, asm.IMM8),
             asm.BLT("AS_IT_IS"),
             asm.A16(),
@@ -1247,11 +1273,13 @@ class FinalBoss:
             asm.A8(),                               # (keeps the zero flag)
             asm.BNE("AS_IT_IS"),
 
+            asm.LDA(graphic, asm.DIR),
+            asm.PHA(),
+            asm.JSL(find.start_address_snes),       # the blow's graphic, if it is one of them
+            asm.BEQ("NOT_ONE"),
             asm.LDA(command, asm.DIR),
             asm.PHA(),
             asm.LDA(command_attack, asm.DIR),
-            asm.PHA(),
-            asm.LDA(graphic, asm.DIR),
             asm.PHA(),
             asm.LDA(flags, asm.DIR),
             asm.PHA(),
@@ -1261,19 +1289,19 @@ class FinalBoss:
             asm.STA(command, asm.DIR),
             asm.LDA(SPECIAL_ATTACK, asm.IMM8),
             asm.STA(command_attack, asm.DIR),
-            asm.LDA(Read(SPECIAL_ATTACK_GRAPHICS + enemy, SPECIAL_ATTACK_GRAPHICS + enemy)[0], asm.IMM8),
-            asm.STA(graphic, asm.DIR),
             asm.JSR(QUEUE_ANIMATION, asm.ABS),
             asm.PLA(),
             asm.STA(flags, asm.DIR),
             asm.PLA(),
-            asm.STA(graphic, asm.DIR),
-            asm.PLA(),
             asm.STA(command_attack, asm.DIR),
             asm.PLA(),
             asm.STA(command, asm.DIR),
+            asm.PLA(),
+            asm.STA(graphic, asm.DIR),
             asm.RTS(),
 
+            "NOT_ONE",
+            asm.PLA(),
             "AS_IT_IS",
             asm.JMP(QUEUE_ANIMATION, asm.ABS),
         ]

@@ -135,6 +135,9 @@ Dadaluma, in purple pants (the strong reds, oranges and yellows of his palette i
 - When his timer is above 30 (about a minute; it then starts over) and both ChromeFists are dead or gone: he whistles and calls in two. They are not in the battle at its start.
 - Once, below 25% HP: X-Potion / X-Potion / Potion, 3 times, then Safe on himself.
 - Once, when he has been hit by Fight 4 times: he throws a Wing Edge at a random character.
+- Once, when he has been hit by Magic or X-Magic 4 times: he throws a MithrilKnife at a random character and jumps. This one is his turn: his list then starts at its first entry.
+
+**His first turn** is the first entry of his list: he has no opening attack, and final Kefka's entrance does not use up a turn.
 
 **Below 13% HP** (if he is charging up from the list below when his HP gets here, he does that one first):
 1. "Friends! Lovely to see you.", and he charges up
@@ -144,22 +147,22 @@ Dadaluma, in purple pants (the strong reds, oranges and yellows of his palette i
 **At 53% HP and below:**
 1. "Friends! Lovely to see you.", and he charges up
 2. Chi Shock
-3. Tiger Claw / MithrilKnife / Time Warp, then Sweep / nothing / nothing
-4. Train / Tiger Claw / Jump, then MithrilKnife / Sweep / nothing
+3. Tiger Claw / MithrilKnife / Time Warp, then Sweep / Eye Gouge / Throat Jab
+4. Battle / Tiger Claw / Jump, then MithrilKnife / Sweep / Battle
 
 **Above 53% HP:**
-1. Fallen One
-2. Battle / nothing / Sweep
-3. MithrilKnife / Train / Tiger Claw
-4. Battle / nothing / Tiger Claw
-5. HyperDrive / Train / Sweep
-6. Battle / nothing / Tiger Claw
-7. Sweep / nothing / Tiger Claw
+1. Battle / Eye Gouge / Sweep
+2. MithrilKnife / Throat Jab / Tiger Claw
+3. Battle / Sweep / Tiger Claw
+4. Eye Gouge / Throat Jab / Sweep
+5. Battle / Eye Gouge / Tiger Claw
+6. Sweep / Throat Jab / Tiger Claw
 
 **When he is hit:**
 - By Fight: one more hit counted for the Wing Edge (and then what follows)
+- By Magic or X-Magic: one more hit counted for the MithrilKnife and the jump (and then what follows)
 - Below 17% HP, when damaged (not while he charges up or in the turns after Chi Shock): nothing / Battle / Ultima
-- Below 49% HP, when damaged (the same): nothing / Battle / HyperDrive
+- Below 49% HP, when damaged (the same): nothing / Battle / Time Warp
 
 **When he dies:** the final death, and every enemy goes with him.
 
@@ -169,12 +172,13 @@ The heal usually takes him back above 53% HP (an X-Potion is 9999 HP to him): he
 
 ### Attacks
 
-- **Tiger Claw** is Havoc Wing (his special: a blow at 4x damage), renamed. **HyperDrive** is as it was.
+- **Tiger Claw** is Havoc Wing (his special: a blow at 4x damage), renamed.
+- **Eye Gouge** and **Throat Jab** are blows on one character with 0.33x Tentacle's power: Eye Gouge blinds and Throat Jab mutes. They look and sound like the specials of the game's that have those names: Gold Bear's Gouge and Gigantos's Throat Jab. Eye Gouge is in HyperDrive's place (only the final boss has it, and he no longer does), Throat Jab in the place of Clear, which nothing uses.
 - **Chi Shock** is Goner, and also saps everyone it hits. He charges up before it as final Kefka does, without the laughing head (it is replaced by an empty picture).
 - **Time Warp** is Revenger remade: Slow 2 on the whole party (hit rate 150, which Reflect and Runic do not stop), and Haste for every enemy in the battle, whether it hits or not. An enemy protected from Slow or Haste is protected from both, so he and the ChromeFists are protected from neither.
-- **Sweep**, Dadaluma's special, is an attack of its own (in the place of Confusion, which nothing in the game uses): a blow on one character with 0.44x Tentacle's power (0.5x, and then lowered as his vigor was: an attack's power is its own), which saps. It looks and sounds like Dadaluma's own Sweep: the blow his special attack is shown with (`attack_special_animation_mod`).
+- **Sweep**, Dadaluma's special, is an attack of its own (in the place of Confusion, which nothing in the game uses): a blow on one character with 0.44x Tentacle's power (0.5x, and then lowered as his vigor was: an attack's power is its own), which saps. It looks and sounds like Dadaluma's own Sweep: the blow his special attack is shown with (`attack_special_animation_mod`). A character it hits who is waiting to act starts the wait over (the bar goes back to empty); one whose bar is full, who is choosing or has chosen what to do, is left as they are.
 - **MithrilKnife** is thrown at a character. **Jump** is Ultimaro's (2 to 4 landings).
-- From final Kefka's script: above 53% the MithrilKnife was Fire 3, HyperDrive was Ice 3, the last Sweep was Bolt 3 and the other two Sweeps were Havoc Wings. At 53% and below the MithrilKnife in the third turn was Train, the Jump was a Revenger, and the turn's second actions were Havoc Wings.
+- He has no Train, HyperDrive or Fallen One, and no turn of his lists is nothing. Above 53% HP the six turns have Battle 3 times, Eye Gouge 3, Throat Jab 3, Sweep 4, Tiger Claw 4 and the MithrilKnife once.
 
 ### ChromeFists
 
