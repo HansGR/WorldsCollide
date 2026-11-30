@@ -111,7 +111,7 @@ For the lookups above, prefer the JSON files over reading the corresponding .py 
 
 - **`door_rando_ruin_rewrite`** — the active branch for Ruination and door rando, and where this file and ARCHIVE.md are kept current. Development of those modes is paused for now.
 - **`claude_ruination`** — the former Ruination branch, defunct. Cloud sessions may still start checked out at it: do not develop on it, or merge it into anything.
-- **`final-boss`** — the final boss customization (`-fb`), the current focus. Programs in `final_boss/README.md`.
+- **`final-boss`** — the final boss customization (`-fb`), the current focus. Programs in `final_boss/README.md`. Its playtest tooling (seed builder, testing flags, emulator fight logger) is kept on this branch in `claude_reference/final_boss_playtest/`: scratch files do not survive a container reset.
 - **`christmas_boss_special`** — the Christmas Special patch tool (`tools/christmas_final_battle/`).
 
 ---

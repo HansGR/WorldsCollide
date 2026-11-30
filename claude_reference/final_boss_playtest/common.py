@@ -1,0 +1,3 @@
+ALWAYS_CLEAR = 0x176
+IDLE = [0xc0, ALWAYS_CLEAR & 0xff, ALWAYS_CLEAR >> 8, 0x00, 0x00, 0x00]
+SCRIPT_AREA = 0x0a0490       # file offset of CA/0490
