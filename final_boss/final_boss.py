@@ -313,7 +313,7 @@ class FinalBoss:
         Reserve(pointer, pointer + 1, "final boss: statuses for the enemies pointer").write(
             list((space.start_address & 0xffff).to_bytes(2, "little")))
 
-    def new_attack_mod(self, data, attack, source, name, animation_source = None):
+    def new_attack_mod(self, data, attack, source, name, animation_source = None, animation = True):
         # an attack which nothing uses (no script, sketch, control, rage or lore) becomes a new one: another's data (returned,
         # to change), with this name, and the looks of animation_source (or of the source)
         from data.ability_data import AbilityData
@@ -325,10 +325,11 @@ class FinalBoss:
         data.rom.set_bytes(address, data.rom.get_bytes(source_address, AbilityData.DATA_SIZE))
         self.rename_abilities(data, {id_name[attack] : name})
 
-        if animation_source is None:
-            animation_source = source
-        animation = ANIMATIONS + animation_source * ANIMATION_SIZE
-        data.rom.set_bytes(ANIMATIONS + attack * ANIMATION_SIZE, data.rom.get_bytes(animation, ANIMATION_SIZE))
+        if animation:                       # (False: its animation is written elsewhere)
+            if animation_source is None:
+                animation_source = source
+            source_animation = ANIMATIONS + animation_source * ANIMATION_SIZE
+            data.rom.set_bytes(ANIMATIONS + attack * ANIMATION_SIZE, data.rom.get_bytes(source_animation, ANIMATION_SIZE))
         return address
 
     def damaged_condition_mod(self):
@@ -1096,7 +1097,7 @@ class FinalBoss:
             asm.JSL(load.start_address_snes),
         )
 
-    def random_status_mod(self, data, attack, statuses):
+    def random_status_mod(self, data, attack, statuses, free_effect = 0x45):
         # an attack with no special effect also sets one status on each target it hits: one of
         # these 8 (status byte 0 to 2, status), chosen for each target, and none if the target is
         # protected from the one chosen
@@ -1105,7 +1106,7 @@ class FinalBoss:
         EFFECT = 9                              # in the attack's data
         NO_EFFECT = 0xff
         TARGET_EFFECTS = 0x23dcd                # what to call for each target, by special effect
-        FREE_EFFECT = 0x45                      # does nothing for each target, or for each strike
+        FREE_EFFECT = free_effect               # one that does nothing for each target, or for each strike (0x45 to 0x47)
         NOTHING = 0x388c
         RANDOM = 0x4b65                         # 0 to a - 1
         vulnerable = VULNERABLE                 # statuses the target is not protected from, by status byte

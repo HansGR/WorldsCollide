@@ -81,6 +81,10 @@ Ultros at 2x the size of his sprite, without his shadow, and low enough on the s
 
 ### Battle program
 
+**Every turn, before the turn's own entry** (his timer is his own: it starts again each time he does one of these, and a unit of it is about 2 seconds):
+- While he holds one of the party, once the timer is past 10: Discard (he lets them go).
+- While he holds no one, once the timer is past 8: Seize on one of the party who is slow (the first of them in the party's order), or Entwine if none is.
+
 **Below 13% HP** (if he is charging up from the list below when his HP gets here, he does that one first):
 1. "Gwee-hee-hee...", "It's my special recipe!", and he charges up as a shrimp appears
 2. Gumbo
@@ -93,7 +97,7 @@ Ultros at 2x the size of his sprite, without his shadow, and low enough on the s
 4. Train / Tentacle / Imp Sonata, then Tentacle / Tentacle / nothing
 
 **Above 53% HP:**
-1. Fallen One
+1. Tsunami
 2. Battle / nothing / Tentacle
 3. Fire 3 / Train / Tentacle
 4. Battle / nothing / Tentacle
@@ -109,11 +113,14 @@ Ultros at 2x the size of his sprite, without his shadow, and low enough on the s
 
 ### Attacks
 
+- **Tsunami** is where final Kefka has Fallen One: water damage on the whole party (CleanSweep with a power of 100 for its 50), and each one it hits is an imp or slow, one of the two at 1/2 each (none for one protected from the one chosen). It looks like the second half of Alexandr's summon, the flames over the whole screen, in blue: that layer of his animation alone, with the wait for his castle cut from its script and its palette's red and blue changed places, and CleanSweep's sound. Over the final battle's gold the flames, which are added to the background, are a pale blue. It is a new attack (in the place of Confusion, which nothing uses), so it is not scaled.
+- **Seize, Entwine and Discard** are the game's, as the Tentacles of Figaro Castle use them. Entwine slows the whole party. Seize takes one who is slow out of the battle: he stretches out to them, they are gone from the party's line and can not act or be targeted, and they are drained a little at each of his ticks (about 60 HP for a test party; it heals him) until he discards them. In the test he held one for 20 to 27 seconds, and seized again about 23 seconds after a discard. Unlike the Tentacles, who do nothing else while they hold someone, his turns go on.
 - **Tentacle** is Havoc Wing (his special: a blow at 4x damage), with the looks and sound of the Tentacle attack.
 - **Ink Blast** is HyperDrive with its palettes in ink, and it blinds.
 - **Gumbo** is Goner, in blue and black where Goner was red. It blinds everyone it hits, and may muddle each of them, as his Lv.3 Muddle did: a hit rate of 65 against magic block, rolled for each target (`status_chance_mod`, a special effect for the attack, since its own statuses always take).
 - **Imp Sonata** is Revenger remade: the Imp spell on the whole party with a hit rate of 110, which Reflect and Runic do not stop. As the spell does, it turns an imp back.
 - The shrimp is in the place of Kefka's laughing head (`graphics/shrimp.py`).
+- Seize, Entwine and Discard are blocks at the top of his script that end on a condition which is never true (`chance_condition_mod`), so the turn goes on. What a block does is done after the whole turn is read, so only one of them is true in a turn: each seize asks that the characters before its own are not slow, and Entwine that none is.
 - From final Kefka's script: the CleanSweep above 53% was Bolt 3, and the one at 53% and below was Train. Fire 3 and Ice 3 stay.
 
 ## Grampaluma
