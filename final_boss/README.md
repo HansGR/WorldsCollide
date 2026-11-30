@@ -192,38 +192,38 @@ A script is blocks: each turn, from the top, the first block whose conditions ar
 
 Pug (the green one) at 3x the size of his sprite in this game, crowned (96x97 pixels). The sprite is not the game's own scaled up: it is Pug as a later release of the game drew him, brought down to these pixels in the colors of Pug's palette (`graphics/king_pug.py`), so the folds of his robe, his knife and the flame in his lantern can be made out. The crown is drawn at the same size of pixel: two golds that take the place of two colors of Pug's palette (the brighter for the three near points and the band, the darker for the two far points between them). The glow of his lantern before Grudge Ray (`graphics/lantern_glow.py`) is the glass of this sprite's lantern, lit.
 
-**Stats:** final Kefka's, with +0 levels, 1.0x speed, 1.2x vigor (the power of his blows: Battle and Cleaver) and 65535 HP (1.057x). Absorbs water, as the pugs do, until his first WallChange.
+**Stats:** final Kefka's, with +0 levels, 1.0x speed, 1.2x vigor (the power of his blows: Battle and Stab) and 65535 HP (1.057x). Absorbs water, as the pugs do, until his first WallChange.
 
 ### Battle program
 
 He walks up to the party as the Pugs do. Every turn of the lists below ends with a step forward (8 pixels), and his steps are counted. Each turn he first looks at the count:
 
-- **Stab**, and he is back where he started with no steps taken, when he has taken **6 steps**, or **4** at 53% HP and below, or **3** below 13% HP. The Stab is the whole turn. He stabs as soon as he has that many steps *or more*: if his HP falls to 53% when he has taken 5, his next turn is the Stab.
+- **Cleaver**, and he is back where he started with no steps taken, when he has taken **6 steps**, or **4** at 53% HP and below, or **3** below 13% HP. The Cleaver is the whole turn. He cleaves as soon as he has that many steps *or more*: if his HP falls to 53% when he has taken 5, his next turn is the Cleaver.
 
 **First** (once, before anything else):
 1. "......", and he charges up as his lantern lights up and shines
 2. Grudge Ray
 
 **Below 13% HP** (3 steps):
-1. Meteor / Cleaver / Life Mine
-2. Cleaver / Lullaby / Meteor, then Cleaver / Battle / Battle
-3. Meteor / Life Mine / Cleaver
+1. Meteor / Stab / Life Mine
+2. Stab / Lullaby / Meteor, then Stab / Battle / Battle
+3. Meteor / Life Mine / Stab
 
 **At 53% HP and below** (4 steps):
-1. Cleaver / Life Mine / Lullaby, then Cleaver / Battle / Battle
-2. Train / Cleaver / Stop, then Cleaver / Cleaver / Battle
-3. Cleaver / Life Mine / Slow 2, then Cleaver / Battle / Battle
-4. Train / Cleaver / Lullaby, then Cleaver / Cleaver / Battle
+1. Stab / Life Mine / Lullaby, then Stab / Battle / Battle
+2. Train / Stab / Stop, then Stab / Stab / Battle
+3. Stab / Life Mine / Slow 2, then Stab / Battle / Battle
+4. Train / Stab / Lullaby, then Stab / Stab / Battle
 
 **Above 53% HP** (6 steps):
-1. Battle / Slow 2 / Cleaver
-2. Weakness spell / Train / Cleaver
-3. Battle / Stop / Cleaver
-4. Life Mine / Train / Cleaver
-5. Battle / Slow 2 / Cleaver
-6. Stop / Lullaby / Cleaver
+1. Battle / Slow 2 / Stab
+2. Weakness spell / Train / Stab
+3. Battle / Stop / Stab
+4. Life Mine / Train / Stab
+5. Battle / Slow 2 / Stab
+6. Stop / Lullaby / Stab
 
-After a Stab the list of his HP starts again at its first turn. When his HP crosses into another list he keeps the steps he has, and that list starts at its first turn.
+After a Cleaver the list of his HP starts again at its first turn. When his HP crosses into another list he keeps the steps he has, and that list starts at its first turn.
 
 **When he is hit:**
 - When an attack with an element (a spell, or a weapon with one) damages him: WallChange. Nothing else below is done for that hit. An attack with no element, or one that does him no damage (he takes none from 7 of the 8 elements after a WallChange, and absorbs one), does not.
@@ -235,9 +235,9 @@ After a Stab the list of his HP starts again at its first turn. When his HP cros
 
 ### Attacks
 
-- **Stab** is where HyperDrive was (only the final boss has it, and he no longer does): a blow on one of the party for 9999, whatever the defenses. It can not be dodged and an Image does not take it; as a blow it misses a vanished character (Clear). It looks and sounds like the Pugs' own blow.
+- **Cleaver** is where HyperDrive was (only the final boss has it, and he no longer does): a blow on one of the party for 9999, whatever the defenses. It can not be dodged and an Image does not take it; as a blow it misses a vanished character (Clear). It looks and sounds like the Pugs' own blow.
 - **The walk** uses the Pugs' own step (a script's animation 04). The way back is his own (`walk_mod`): the Pugs' is 8 steps whatever was taken. At 6 steps his lantern is beside the party.
-- **Cleaver** is Havoc Wing (his special: a blow at 4x damage), renamed. The pugs' own Cleaver is 8x.
+- **Stab** is Havoc Wing (his special: a blow at 4x damage), renamed. (The pugs' own Cleaver is 8x.)
 - **WallChange**, on himself: he is weak to one element (chosen at random each time), takes no damage from the other seven, and absorbs one of those. Attacks with no element are as they were.
 - **Weakness spell** is the spell Master Pug casts for the element he is weak to: fire Ice 3, ice Fire 3, bolt W Wind, poison Pearl, wind Bolt 3, pearl Bio, earth CleanSweep, water Quake. Before his first WallChange it is Battle. (`WEAKNESS` in `data/enemy_script_custom_commands.py`: an attack value a script can choose as it does attacks.)
 - **Life Mine** is an attack of its own (in the place of Confusion, which nothing in the game uses, as Grampaluma's Sweep is: a seed has one final boss): Step Mine's looks, on one character, for that character's experience / 64, whatever the defenses. 1067 at level 30, 3668 at level 45, 8773 at level 60, and 9999 from level 63 on (`experience_damage_mod`). A character who joins at a level has that level's experience.

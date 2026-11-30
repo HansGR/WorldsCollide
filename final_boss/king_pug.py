@@ -9,7 +9,7 @@ from final_boss.final_boss import FinalBoss, DAMAGED, ABILITY_DATA_START
 class KingPug(FinalBoss):
     # pug (the green one), giant and crowned: big, and he hits hard. he opens with grudge ray, and
     # then walks up to the party as the pugs do: a step with each turn, and after the steps of his hp
-    # (6, 4 or 3) a stab for 9999 and he is back where he started. his turns have the spell for his
+    # (6, 4 or 3) a cleaver for 9999 and he is back where he started. his turns have the spell for his
     # weakness as master pug casts it, stop, a lullaby (sleep on the whole party) and life mine:
     # step mine by the target's experience. damaged by an attack with an element, he answers
     # with wallchange
@@ -27,11 +27,11 @@ class KingPug(FinalBoss):
     LOWER, RIGHT = 27, 11
     GLOW_MOVE = (2, 1)                      # the glow: 32 pixels left and 16 down from the laughing head's place
 
-    SPECIAL_NAME = "Cleaver"                # was havoc wing
+    SPECIAL_NAME = "Stab"                # was havoc wing
     ABILITY_NAMES = {
         "Goner"         : "Grudge Ray",
         "Revenger"      : "Lullaby",
-        "HyperDrive"    : "Stab",
+        "HyperDrive"    : "Cleaver",
     }
     GONER_TEXT = "......<wait 60 frames><end>"
     LULLABY_HIT_RATE = 90                   # the sleep spell's is 111
@@ -49,11 +49,11 @@ class KingPug(FinalBoss):
     SELF, ALL_CHARACTERS, ATTACKER = 0x36, 0x43, 0x47       # targets (the attacker: who hit him last)
     POWER_BYTE = 6                          # in an attack's data
 
-    # his walk (scripts_mod). the stab is where hyperdrive was (only the final boss has it, and he
+    # his walk (scripts_mod). the cleaver is where hyperdrive was (only the final boss has it, and he
     # does not): 9999 on one of the party, whatever the defenses
-    STAB, STAB_NAME, STAB_DAMAGE = "HyperDrive", "Stab", 9999
-    STAB_EFFECT = 0x47                      # a special effect nothing has
-    STAB_SOURCE = "Tentacle"                # a blow that can not be dodged
+    CLEAVER, CLEAVER_NAME, CLEAVER_DAMAGE = "HyperDrive", "Cleaver", 9999
+    CLEAVER_EFFECT = 0x47                      # a special effect nothing has
+    CLEAVER_SOURCE = "Tentacle"                # a blow that can not be dodged
     ONE_TARGET, NO_DEFENSE_NO_SPLIT = 0x41, 0x60        # an attack's targets, and of its flags 1
     FLAGS1_BYTE, EFFECT_BYTE = 2, 9
     STEPS = 1                               # a variable of his script: the steps he has taken
@@ -87,14 +87,14 @@ class KingPug(FinalBoss):
 
         special, train, lullaby, nothing, battle, meteor, stop, slow, grudge_ray = (name_id[name] for name in [
             "Special", "Train", "Revenger", "Nothing", "Battle", "Meteor", "Stop", "Slow 2", "Goner"])
-        life_mine, stab = name_id[self.LIFE_MINE], name_id[self.STAB]
+        life_mine, cleaver = name_id[self.LIFE_MINE], name_id[self.CLEAVER]
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions
 
         # as the pugs do, he walks up to the party: a step forward with each turn, and when he has
-        # taken the steps of his hp (6, 4 at 53% hp and below, 3 below 13%) his turn is the stab,
+        # taken the steps of his hp (6, 4 at 53% hp and below, 3 below 13%) his turn is the cleaver,
         # and he is back where he started with no steps taken. the steps are counted in a variable
-        # of his script, and the script is read from its start each turn: so he stabs as soon as
+        # of his script, and the script is read from its start each turn: so he does it as soon as
         # he has as many steps as his hp now asks for, or more (his hp fell while he walked)
         def walk(*turns, target = True):
             # a turn for each: what he does (one attack, or one of three, for each of a turn's
@@ -107,12 +107,12 @@ class KingPug(FinalBoss):
                 out += [ai_instr.Animate(self.STEP, self.HIM, 0x00), ai_instr.EndTurn()]
             return out[:-1]
 
-        def stab_after(steps):
+        def cleaver_after(steps):
             # (walk_mod puts him back and counts his steps from none again)
             return [
                 ai_instr.If(self.AT_LEAST, self.STEPS, steps),
                 ai_instr.SetTarget(self.DEFAULT),
-                ai_instr.Spell(stab),
+                ai_instr.Spell(cleaver),
                 ai_instr.Animate(self.WALK_BACK, self.HIM, 0x00),
                 ai_instr.EndIf(),
             ]
@@ -139,10 +139,10 @@ class KingPug(FinalBoss):
              ai_instr.Bits(self.CLEAR_BIT, *charging),
              ai_instr.Bits(self.SET_BIT, *opened),
              ai_instr.EndIf()]
-            # the stab, when he has the steps of his hp
-            + [last_phase] + stab_after(self.STEPS_LAST_PHASE)
-            + [second_phase] + stab_after(self.STEPS_SECOND_PHASE)
-            + stab_after(self.STEPS_FIRST_PHASE)
+            # the cleaver, when he has the steps of his hp
+            + [last_phase] + cleaver_after(self.STEPS_LAST_PHASE)
+            + [second_phase] + cleaver_after(self.STEPS_SECOND_PHASE)
+            + cleaver_after(self.STEPS_FIRST_PHASE)
             # below 13% hp
             + [last_phase]
             + walk((meteor, special, life_mine),
@@ -206,13 +206,13 @@ class KingPug(FinalBoss):
         data.rom.set_bytes(life_mine + self.POWER_BYTE, [self.LIFE_MINE_DIVISOR])
         self.experience_damage_mod(data, name_id[self.LIFE_MINE], self.LIFE_MINE_EFFECT)
 
-        # the stab: a blow on one of the party that can not be dodged, for 9999
-        stab = ABILITY_DATA_START + name_id[self.STAB] * AbilityData.DATA_SIZE
-        tentacle = ABILITY_DATA_START + name_id[self.STAB_SOURCE] * AbilityData.DATA_SIZE
-        data.rom.set_bytes(stab, data.rom.get_bytes(tentacle, AbilityData.DATA_SIZE))
-        data.rom.set_bytes(stab, [self.ONE_TARGET])
-        data.rom.set_bytes(stab + self.FLAGS1_BYTE, [data.rom.get_bytes(stab + self.FLAGS1_BYTE, 1)[0] | self.NO_DEFENSE_NO_SPLIT])
-        data.rom.set_bytes(stab + self.EFFECT_BYTE, [self.STAB_EFFECT])
+        # the cleaver: a blow on one of the party that can not be dodged, for 9999
+        cleaver = ABILITY_DATA_START + name_id[self.CLEAVER] * AbilityData.DATA_SIZE
+        tentacle = ABILITY_DATA_START + name_id[self.CLEAVER_SOURCE] * AbilityData.DATA_SIZE
+        data.rom.set_bytes(cleaver, data.rom.get_bytes(tentacle, AbilityData.DATA_SIZE))
+        data.rom.set_bytes(cleaver, [self.ONE_TARGET])
+        data.rom.set_bytes(cleaver + self.FLAGS1_BYTE, [data.rom.get_bytes(cleaver + self.FLAGS1_BYTE, 1)[0] | self.NO_DEFENSE_NO_SPLIT])
+        data.rom.set_bytes(cleaver + self.EFFECT_BYTE, [self.CLEAVER_EFFECT])
 
         # grudge ray may stop each one it hits, as uncle ulty's gumbo may muddle
         self.status_chance_mod(data, name_id["Goner"], self.STOP_BYTE, self.STOP, self.GRUDGE_RAY_STOP_HIT_RATE)
@@ -227,14 +227,14 @@ class KingPug(FinalBoss):
 
         self.damaged_condition_mod()
         self.grudge_ray_mod()
-        self.stab_mod()
+        self.cleaver_mod()
         self.walk_mod()
 
         # his lantern lights up and shines before grudge ray: the glow is shown over it, and taken away
         self.goner_sprite_mod(lantern_glow.pixels(), lantern_glow.palette(), self.GLOW_MOVE)
 
-    def stab_mod(self):
-        # the stab's special effect, for its target: the damage is set, and nothing changes it
+    def cleaver_mod(self):
+        # the cleaver's special effect, for its target: the damage is set, and nothing changes it
         # (as blow fish's 1000). it looks and sounds like the pugs' own blow
         # 8 bit a, x and y
         from data.spell_names import name_id
@@ -242,24 +242,24 @@ class KingPug(FinalBoss):
         NOTHING = 0x388c
         damage_modifiers, damage = 0x3414, 0x11b0
 
-        pointer = TARGET_EFFECTS + self.STAB_EFFECT * 2
+        pointer = TARGET_EFFECTS + self.CLEAVER_EFFECT * 2
         assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
         src = [
             asm.STZ(damage_modifiers, asm.ABS),
             asm.A16(),
-            asm.LDA(self.STAB_DAMAGE, asm.IMM16),
+            asm.LDA(self.CLEAVER_DAMAGE, asm.IMM16),
             asm.STA(damage, asm.ABS),
             asm.A8(),
             asm.RTL(),
         ]
-        stab = Write(Bank.F0, src, "king pug: the stab's damage")
+        cleaver = Write(Bank.F0, src, "king pug: the cleaver's damage")
         space = Write(Bank.C2, [
-            asm.JSL(stab.start_address_snes),
+            asm.JSL(cleaver.start_address_snes),
             asm.RTS(),
-        ], "king pug: the stab's damage call")
-        Reserve(pointer, pointer + 1, "king pug: the stab's damage pointer").write(
+        ], "king pug: the cleaver's damage call")
+        Reserve(pointer, pointer + 1, "king pug: the cleaver's damage pointer").write(
             list((space.start_address & 0xffff).to_bytes(2, "little")))
-        self.attack_special_animation_mod(name_id[self.STAB], self.pug)
+        self.attack_special_animation_mod(name_id[self.CLEAVER], self.pug)
 
     def walk_mod(self):
         # two animations a script can ask for, as it can for the pugs' steps:
