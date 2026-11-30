@@ -54,11 +54,14 @@ class CzarDragon(FinalBoss):
 
     # royal claw, where kefka has havoc wing: an attack of its own (in the place of confusion,
     # which nothing uses) that takes 7/8 of the hp one character has. lode stone's data (3/4, one
-    # target, not dodged), without its miss on those protected from death
+    # target), without its miss on those protected from death, as a blow: it is dodged, an image
+    # takes it and it misses the vanished, as his battle
     ROYAL_CLAW, ROYAL_CLAW_NAME, ROYAL_CLAW_SOURCE = "Confusion", "Royal Claw", "Lode Stone"
     ROYAL_CLAW_SIXTEENTHS = 14
-    FLAGS1_BYTE, MP_BYTE, POWER_BYTE = 2, 5, 6      # in an attack's data
-    MISS_DEATH_PROTECTED = 0x02                     # flags 1
+    FLAGS1_BYTE, FLAGS3_BYTE, MP_BYTE, POWER_BYTE, HIT_RATE_BYTE = 2, 4, 5, 6, 8    # in an attack's data
+    PHYSICAL, MISS_DEATH_PROTECTED = 0x01, 0x02     # flags 1
+    NOT_DODGED = 0x20                               # flags 3
+    BLOW_HIT_RATE = 100                             # the hit rate of the enemies' own blows
 
     # what he has where final kefka does nothing, and for poison and water at their strongest
     FLARE, FLARE_STAR, BIO_BLAST, AQUA_RAKE = "Flare", "Flare Star", "Bio Blast", "Aqua Rake"
@@ -124,7 +127,10 @@ class CzarDragon(FinalBoss):
         # royal claw
         claw = self.new_attack_mod(data, name_id[self.ROYAL_CLAW], name_id[self.ROYAL_CLAW_SOURCE], self.ROYAL_CLAW_NAME)
         flags = data.rom.get_bytes(claw + self.FLAGS1_BYTE, 1)[0]
-        data.rom.set_bytes(claw + self.FLAGS1_BYTE, [flags & ~self.MISS_DEATH_PROTECTED & 0xff])
+        data.rom.set_bytes(claw + self.FLAGS1_BYTE, [(flags & ~self.MISS_DEATH_PROTECTED & 0xff) | self.PHYSICAL])
+        flags = data.rom.get_bytes(claw + self.FLAGS3_BYTE, 1)[0]
+        data.rom.set_bytes(claw + self.FLAGS3_BYTE, [flags & ~self.NOT_DODGED & 0xff])
+        data.rom.set_bytes(claw + self.HIT_RATE_BYTE, [self.BLOW_HIT_RATE])
         data.rom.set_bytes(claw + self.MP_BYTE, [0])
         data.rom.set_bytes(claw + self.POWER_BYTE, [self.ROYAL_CLAW_SIXTEENTHS])
 
