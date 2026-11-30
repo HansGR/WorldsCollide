@@ -5,8 +5,8 @@ from final_boss.final_boss import FinalBoss, ABILITY_DATA_START
 
 class Atmorpheus(FinalBoss):
     # the big brother of atmaweapon and atma, with their looks in colors of his own: much defense,
-    # healing of his own, and many weaknesses. he reflects spells. final kefka's stats with 1.5x
-    # the defense and magic defense
+    # healing of his own, and many weaknesses. he reflects spells, and does not float as final
+    # kefka does: his own quake hits him. final kefka's stats with 1.5x the defense and magic defense
     #
     #   Havoc Wing  Pierce: 2000 damage, whatever the defenses
     #   HyperDrive  Breach: 3000 damage, whatever the defenses
@@ -48,7 +48,9 @@ class Atmorpheus(FinalBoss):
         atmorpheus.absorb_elements = self.ABSORBS
         atmorpheus.immune_elements = self.NULLIFIES
         atmorpheus.weak_elements = self.WEAK_TO
-        atmorpheus.status_effects.reflect = 1           # from the start, and it does not wear off
+        atmorpheus.status_effects.reflect = 1           # from the start
+        atmorpheus.status_immunities.reflect = 0        # (final kefka is protected from every status: one he is protected from is not set)
+        atmorpheus.status_effects.dance = 0             # final kefka floats for good ("dance" in a monster's data): he does not, so that quake hits him, his own too
         atmorpheus.status_immunities.regen = 0          # (empower's)
         atmorpheus.status_immunities.seizure = 0        # (the game takes one of regen and seizure being blocked for both)
 

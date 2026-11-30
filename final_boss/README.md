@@ -411,7 +411,7 @@ Rules to keep:
 
 AtmaWeapon's sprite as it is (128x128 pixels) in colors of his own (`graphics/atmorpheus.py`): midnight blue where AtmaWeapon is stone, silver where it is gold, amber where it is blue. High defenses and healing of his own, with many weaknesses.
 
-**Stats:** final Kefka's, with +0 levels, 1.5x defense and 1.5x magic defense. Absorbs bolt and fire; nullifies pearl and ice; weak to earth, water, wind and poison. He has Reflect from the start, and it does not wear off.
+**Stats:** final Kefka's, with +0 levels, 1.5x defense and 1.5x magic defense. Absorbs bolt and fire; nullifies pearl and ice; weak to earth, water, wind and poison. He has Reflect from the start (it does not wear off with time). Unlike final Kefka and the other final bosses he does not float, so Quake hits him, his own included.
 
 ### Battle program
 
@@ -449,4 +449,5 @@ AtmaWeapon's sprite as it is (128x128 pixels) in colors of his own (`graphics/at
 - **Empower** is Goner, renamed, with no text and no turn to charge up. Each of the party takes 1/2 of their full HP (not of the HP they have, as Demi takes) and is poisoned, and he gains 6666 HP, shown as healing is, and Regen.
 - **Pearl Wind** heals him by the HP he has, up to 9999.
 - **Blow Fish** is the game's: 1000 damage.
+- **Quake**, **Merton** and **W Wind** are the game's: they hit everyone on both sides, him too. Quake is earth, which he is weak to (his own took 3306 from him where it took about 1770 from each of a test party); Merton is fire and wind.
 - Empower is 6666 of his 62000 HP (about 11%), so one below 13% HP takes him back above it, into the list for 53% and below, which starts with another.
