@@ -415,7 +415,7 @@ AtmaWeapon's sprite as it is (128x128 pixels) in colors of his own (`graphics/at
 
 ### Battle program
 
-**His first turn:** Meteo, then Blow Fish on each of the party.
+**His first turn:** Meteo, then Blow Fish twice, each on one of the party at random (it can be the same one twice).
 
 **Below 13% HP:**
 1. Empower

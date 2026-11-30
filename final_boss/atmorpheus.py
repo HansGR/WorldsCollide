@@ -11,7 +11,7 @@ class Atmorpheus(FinalBoss):
     #   Havoc Wing  Pierce: 2000 damage, whatever the defenses
     #   HyperDrive  Breach: 3000 damage, whatever the defenses
     #   Goner       Empower: half of each of the party's most hp and poison, and he gains 6666 hp and regen
-    #   Fallen One  (he does not have it: he starts with meteo and a blow fish for each of the party)
+    #   Fallen One  (he does not have it: he starts with meteo and two blow fish)
     NAME = "Atmorpheus"
     ATMA_WEAPON = "AtmaWeapon"
     DEFENSE, MAGIC_DEFENSE = 1.5, 1.5       # of final kefka's
@@ -35,7 +35,8 @@ class Atmorpheus(FinalBoss):
     POISON_STATUS, REGEN_STATUS = 0x04, 0x02            # in status bytes 1 and 3
     NO_DEFENSE_NO_SPLIT = 0x60              # flags 1: as blow fish
 
-    CHARACTERS, DEFAULT, ATTACKER = [0x48, 0x49, 0x4a, 0x4b], 0x47, 0x47   # targets: each of the party; the attack's own, or who hit him last
+    RANDOM_CHARACTER, DEFAULT, ATTACKER = 0x44, 0x47, 0x47      # targets: one of the party at random; the attack's own, or who hit him last
+    OPENING_BLOW_FISH = 2
     NOT_CHARGING, HIT = 0x15, 0x05          # script conditions
 
     def enemies_mod(self, enemies):
@@ -99,10 +100,11 @@ class Atmorpheus(FinalBoss):
                     (breach, w_wind, flare), (pearl_wind, revenger, pierce))
         )
 
-        # his first turn (where the battle's first turn is known, once): meteo, and a blow fish for each of the party
+        # his first turn (where the battle's first turn is known, once): meteo, and two blow fish,
+        # each for one of the party at random (it can be the same one twice)
         opener = [ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(meteo)]
-        for character in self.CHARACTERS:
-            opener += [ai_instr.SetTarget(character), ai_instr.Spell(blow_fish)]
+        for _ in range(self.OPENING_BLOW_FISH):
+            opener += [ai_instr.SetTarget(self.RANDOM_CHARACTER), ai_instr.Spell(blow_fish)]
         script.insert(first_turn, opener + [ai_instr.EndTurn()])
 
         # hit: one of three on who hit him, by the same phases. the game's are below 17% and below
