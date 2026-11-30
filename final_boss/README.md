@@ -192,7 +192,7 @@ A script is blocks: each turn, from the top, the first block whose conditions ar
 
 Pug (the green one) at 3x the size of his sprite in this game, crowned (96x97 pixels). The sprite is not the game's own scaled up: it is Pug as a later release of the game drew him, brought down to these pixels in the colors of Pug's palette (`graphics/king_pug.py`), so the folds of his robe, his knife and the flame in his lantern can be made out. The crown is drawn at the same size of pixel: two golds that take the place of two colors of Pug's palette (the brighter for the three near points and the band, the darker for the two far points between them). The glow of his lantern before Grudge Ray (`graphics/lantern_glow.py`) is the glass of this sprite's lantern, lit.
 
-**Stats:** final Kefka's, with +0 levels, 1.0x speed, 1.2x vigor (the power of his blows: Battle and Stab) and 65535 HP (1.057x). Absorbs water, as the pugs do, until his first WallChange.
+**Stats:** final Kefka's, with +0 levels, 1.15x speed, 1.2x vigor (the power of his blows: Battle and Stab) and 65535 HP (1.057x). Absorbs water, as the pugs do, until his first WallChange.
 
 ### Battle program
 
