@@ -31,17 +31,17 @@ How to read them:
 
 Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 
-**Stats:** final Kefka's, with +5 levels (after scaling and objectives) and 1.2x speed. Absorbs ice.
+**Stats:** final Kefka's, with +5 levels (after scaling and objectives) and 1.2x speed. Absorbs ice. Final Kefka is protected from every status; Ultimaro is not from Safe, Shell, Haste and Regen (the green cherry's), nor from Slow and Seizure, which the game blocks or allows together with Haste and Regen. So the party can slow or sap him, and Dispel takes the cherry's statuses off.
 
 ### Battle program
 
 **Below 13% HP** (if he is charging up from the list below when his HP gets here, he does that one first):
-1. "Yeti used a Green Cherry!", charge up animation plays with a green cherry sprite
+1. "Yeti used a Green Cherry!", he gets Safe, Shell, Haste and Regen, and he charges up as a green cherry appears
 2. U'ghaaaa
 3. N. Cross / Jump / Jump
 
 **At 53% HP and below:**
-1. "Yeti used a Green Cherry!", and he charges up as a green cherry appears
+1. "Yeti used a Green Cherry!", he gets Safe, Shell, Haste and Regen, and he charges up as a green cherry appears
 2. U'ghaaaa
 3. Yeti Punch / Ice 3 / Enrager, then Yeti Punch / Battle / Battle
 4. Train / Yeti Punch / Jump, then Yeti Punch / Jump / Battle
@@ -71,6 +71,7 @@ Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 - **Enrager** overwrites Revenger: casts the Bserk spell on the whole party at 0.5x its hit rate (75), not blocked by Reflect or Runic.
 - **Jump**: as Umaro jumps. Ultimaro lands 2 to 4 times (as with a Dragon Horn).
 - A green cherry replaces Kefka's laughing severed head. Its art is `graphics/green_cherry.py`.
+- **The green cherry** does for him what it does for Umaro in his cave, whose text says "Power 100 times up! Defense up, Mag Def up, Speed up, Recovery up": his script sets Safe, Shell, Haste and Regen on him (nothing for power, beyond the attacks he then has). Ultimaro gets the four with the text, each time he eats one: they stay unless dispelled, and the next cherry sets them again. His Regen heals about 240 a tick.
 
 ## Uncle Ulty
 

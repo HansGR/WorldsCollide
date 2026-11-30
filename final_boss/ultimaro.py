@@ -35,6 +35,10 @@ class Ultimaro(FinalBoss):
     # third 1 time in 2 (1 time in 4 of all): never all four
     ICE_AGE = "Confusion"       # an attack no script, sketch, control or rage uses
     ICE_AGE_NAME = "Ice Age"
+    GONER_TEXT_ID = 140
+    SET_STATUS = 0x0b           # a script's misc command: set a status on himself
+    CHERRY_STATUSES = [22, 21, 19, 17]      # safe, shell, haste, regen (the status's number: 16 to 23 are the third byte's)
+    CHERRY_STATUS_NAMES = ["safe", "shell", "haste", "regen"]
     ICE_AGE_EFFECT = 0x45       # a special effect that does nothing in the game
     FROZEN_BYTE, FROZEN = 3, 0x02
     POWER_BYTE, EFFECT_BYTE = 6, 9      # in an attack's data
@@ -47,6 +51,11 @@ class Ultimaro(FinalBoss):
         ultimaro.special_name = "Yeti Punch"        # was Havoc Wing
         ultimaro.speed = min(round(ultimaro.speed * self.SPEED), 2 ** 8 - 1)
         ultimaro.absorb_elements |= umaro.absorb_elements       # ice
+        # final kefka is protected from every status: he is not from the green cherry's, nor from
+        # slow and seizure (the game takes one of haste and slow, or of regen and seizure, being
+        # blocked for both)
+        for status in self.CHERRY_STATUS_NAMES + ["slow", "seizure"]:
+            setattr(ultimaro.status_immunities, status, 0)
 
     def scripts_mod(self, scripts):
         # (his battle program is written out in final_boss/README.md: keep it up to date with this)
@@ -65,6 +74,14 @@ class Ultimaro(FinalBoss):
 
         # below 13% hp, after u'ghaaaa: n. cross or a jump, where final kefka has meteor
         script.replace(ai_instr.Spell(name_id["Meteor"]), ai_instr.RandomAttack(name_id["N. Cross"], JUMP, JUMP))
+
+        # the green cherry does for him what it does for umaro (whose script says "power 100 times
+        # up" and sets these four on him): safe, shell, haste and regen, each time he eats one
+        instructions = script.instructions
+        said = [index for index, instruction in enumerate(instructions) if instruction == ai_instr.Message(self.GONER_TEXT_ID)]
+        assert len(said) == 2
+        for index in reversed(said):
+            script.insert(index + 1, [ai_instr.Misc(self.SET_STATUS, status) for status in self.CHERRY_STATUSES])
 
         # above 53% hp, every other turn
         script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special),
