@@ -58,6 +58,7 @@ class UncleUlty(FinalBoss):
     SLOW_STATUS = 18                        # a status's number: 16 to 23 are the third byte's
     CHARACTERS, DEFAULT = [0x48, 0x49, 0x4a, 0x4b], 0x47    # targets: each of the party, the attack's own
     RESET_TIMER = (0x00, 0x00)              # a script's misc command
+    DRAIN_POWER = 32                        # of the drain of the one he holds: twice the game's 16
     SEIZED_AT = (112, 38)                   # where the one he holds is on the screen: on the tentacle he holds up
 
     def enemies_mod(self, enemies):
@@ -148,6 +149,7 @@ class UncleUlty(FinalBoss):
         self.goner_sprite_mod(shrimp.pixels(), shrimp.palette())
         self.tsunami_statuses_mod()
         self.seized_position_mod()
+        self.seize_drain_mod()
         self.ink_blast_mod(name_id["HyperDrive"])
         self.gumbo_mod(name_id["Goner"])
 
@@ -198,6 +200,31 @@ class UncleUlty(FinalBoss):
         ], "uncle ulty: tsunami's imp or slow choice")
         Reserve(pointer, pointer + 1, "tsunami's imp or slow pointer").write(
             list((space.start_address & 0xffff).to_bytes(2, "little")))
+
+    def seize_drain_mod(self):
+        # the drain of the one a monster holds has a power of 16 (about 64 a tick): his has
+        # DRAIN_POWER. for any other monster (the tentacles of figaro castle) it is as it was
+        # C2/51B2, the command that drains: x = the holder. 8 bit a, x and y
+        POWER_START, POWER_END = 0x251c1, 0x251c8       # lda #$10 / sta $11af (its level) / sta $11a6 (its power)
+        level, power, enemy_ids = 0x11af, 0x11a6, 0x33a8
+        game = Read(POWER_START, POWER_END)
+        assert game == [0xa9, 0x10, 0x8d, 0xaf, 0x11, 0x8d, 0xa6, 0x11]
+        src = [
+            game,
+            asm.A16(),
+            asm.LDA(enemy_ids, asm.ABS_X),
+            asm.CMP(self.enemy_id, asm.IMM16),
+            asm.A8(),                               # (keeps the zero flag)
+            asm.BNE("RETURN"),
+            asm.LDA(self.DRAIN_POWER, asm.IMM8),
+            asm.STA(power, asm.ABS),
+            "RETURN",
+            asm.RTL(),
+        ]
+        space = Write(Bank.F0, src, "uncle ulty: the drain of the one he holds")
+        Reserve(POWER_START, POWER_END, "seize drain power", asm.NOP()).write(
+            asm.JSL(space.start_address_snes),
+        )
 
     def seized_position_mod(self):
         # where the one he holds is. seize's animation puts its target at the middle of the
