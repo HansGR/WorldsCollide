@@ -57,6 +57,7 @@ class UncleUlty(FinalBoss):
     SLOW_STATUS = 18                        # a status's number: 16 to 23 are the third byte's
     CHARACTERS, DEFAULT = [0x48, 0x49, 0x4a, 0x4b], 0x47    # targets: each of the party, the attack's own
     RESET_TIMER = (0x00, 0x00)              # a script's misc command
+    SEIZED_AT = (112, 38)                   # where the one he holds is on the screen: on the tentacle he holds up
 
     def enemies_mod(self, enemies):
         ulty = self.enemy(enemies)
@@ -146,6 +147,7 @@ class UncleUlty(FinalBoss):
         self.special_attack_animation_mod(name_id["Tentacle"])
         self.goner_sprite_mod(shrimp.pixels(), shrimp.palette())
         self.tsunami_animation_mod(name_id[self.TSUNAMI])
+        self.seized_position_mod()
         self.ink_blast_mod(name_id["HyperDrive"])
         self.gumbo_mod(name_id["Goner"])
 
@@ -207,6 +209,38 @@ class UncleUlty(FinalBoss):
                  + alexandr[LAYER_PALETTES:SOUND] + clean_sweep_sound + alexandr[SOUND + 1:])
         address = ATTACK_ANIMATIONS + tsunami * ATTACK_ANIMATION_SIZE
         Reserve(address, address + ATTACK_ANIMATION_SIZE - 1, "tsunami animation").write(entry)
+
+    def seized_position_mod(self):
+        # where the one he holds is. seize's animation puts its target at the middle of the
+        # monster and 48 pixels up (C2/B331: the animation's place, which is fine for a tentacle).
+        # he is 128 pixels wide, and they would be behind him: with him they are on the tentacle
+        # he holds up. for any other monster (the tentacles of figaro castle) it is as it was
+        # 16 bit a, y = the character's sprite data. data bank $7e
+        PLACE_START, PLACE_END = 0x2b34a, 0x2b35c       # ldx $7af6 ... sta $61b9,y
+        animation, place_x, place_y = 0x7af6, 0x6f7e, 0x6f80
+        character_x, character_y = 0x61b7, 0x61b9
+        first_enemy_id = 0x2001                         # the enemy in the formation's first place
+
+        game = Read(PLACE_START, PLACE_END)
+        assert game == [0xae, 0xf6, 0x7a, 0xbd, 0x7e, 0x6f, 0x99, 0xb7, 0x61, 0xbd, 0x80, 0x6f, 0x38, 0xe9, 0x30, 0x00, 0x99, 0xb9, 0x61]
+        x, y = self.SEIZED_AT
+        src = [
+            asm.LDA(first_enemy_id, asm.ABS),
+            asm.CMP(self.enemy_id, asm.IMM16),
+            asm.BEQ("HIS"),
+            game,
+            asm.RTL(),
+            "HIS",
+            asm.LDA(x, asm.IMM16),
+            asm.STA(character_x, asm.ABS_Y),
+            asm.LDA(y, asm.IMM16),
+            asm.STA(character_y, asm.ABS_Y),
+            asm.RTL(),
+        ]
+        space = Write(Bank.F0, src, "uncle ulty: where the one he holds is")
+        Reserve(PLACE_START, PLACE_END, "seized character's place", asm.NOP()).write(
+            asm.JSL(space.start_address_snes),
+        )
 
     def _palette(self, palette):
         address = PALETTES + palette * PALETTE_SIZE
