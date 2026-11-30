@@ -40,6 +40,7 @@ class Negarapa(FinalBoss):
     COUNTERS = ["Shimsham", "Battle", "Nothing"]
     HP_BELOW, SELF = 0x06, 0x36             # script condition, and its target
     KEFKA_LAST_PHASE, LAST_PHASE = 13, 25   # percent of the most hp
+    KEFKA_SECOND_PHASE, SECOND_PHASE = 53, 60
 
     # demon whip: the blow a monster's special attack is shown with is one of a table (8 bytes
     # each: byte 3 the picture of the hit, byte 4 its palette, byte 6 its sound). one that no
@@ -113,13 +114,15 @@ class Negarapa(FinalBoss):
         # her last stage: flare star (fire on the whole party, by level) where kefka has meteor
         script.replace(ai_instr.Spell(name_id["Meteor"]), ai_instr.Spell(name_id["Flare Star"]))
 
-        # her last stage is from 25% hp, where final kefka's is from 13%: more turns of flare star
-        # (the first test of her hp in the script: a percentage of her most, here)
+        # her stages are from 60% and from 25% hp, where final kefka's are from 53% and 13%
+        # (the two tests of her hp in her turns, the last stage first: percentages of her most, here)
         instructions = script.instructions
-        last_phase = next(index for index, instruction in enumerate(instructions)
-                          if isinstance(instruction, ai_instr.If) and instruction()[1:3] == [self.HP_BELOW, self.SELF])
-        assert instructions[last_phase]()[3] == self.KEFKA_LAST_PHASE, instructions[last_phase]
-        instructions[last_phase] = ai_instr.If(self.HP_BELOW, self.SELF, self.LAST_PHASE)
+        end = instructions.index(ai_instr.EndMainLoop())
+        phases = [index for index in range(end) if isinstance(instructions[index], ai_instr.If)
+                  and instructions[index]()[1:3] == [self.HP_BELOW, self.SELF]]
+        assert [instructions[index]()[3] for index in phases] == [self.KEFKA_LAST_PHASE, self.KEFKA_SECOND_PHASE]
+        instructions[phases[0]] = ai_instr.If(self.HP_BELOW, self.SELF, self.LAST_PHASE)
+        instructions[phases[1]] = ai_instr.If(self.HP_BELOW, self.SELF, self.SECOND_PHASE)
 
         # the second half of what she says before last rites, after the first (both times it is said)
         instructions = script.instructions

@@ -357,13 +357,13 @@ Nerapa at 1.75x the size of her sprite in this game (66x112 pixels: taller, her 
 2. Last Rites
 3. Flare Star
 
-**At 53% HP and below:**
+**At 60% HP and below** (final Kefka's: 53%):
 1. "Mwa-ha-ha... You think...", then "...I'm going to let you escape?", and she charges up
 2. Last Rites
 3. Quartr / Fire 3 / X-Zone, then Demon Whip / Doom / nothing
 4. Merton / Quartr / Battle, then Flare / nothing / nothing
 
-**Above 53% HP:**
+**Above 60% HP:**
 1. Fire 3 / S. Cross / Demon Whip
 2. Battle / Demi / nothing
 3. Fire 3 / Doom / Demon Whip
