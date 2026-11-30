@@ -104,9 +104,12 @@ class Negarapa(FinalBoss):
         script.replace(ai_instr.RandomAttack(special, nothing, nothing),
                        ai_instr.RandomAttack(special, doom, nothing))
         script.replace(ai_instr.RandomAttack(train, special, revenger),
-                       ai_instr.RandomAttack(merton, quartr, battle))
+                       ai_instr.RandomAttack(name_id["Flare Star"], quartr, battle))
         script.replace(ai_instr.RandomAttack(special, special, nothing),
                        ai_instr.RandomAttack(flare, nothing, nothing))
+
+        # below 13% hp: merton (fire and wind on both sides: she absorbs it) where kefka has meteor
+        script.replace(ai_instr.Spell(name_id["Meteor"]), ai_instr.Spell(merton))
 
         # the second half of what she says before last rites, after the first (both times it is said)
         instructions = script.instructions
@@ -119,6 +122,8 @@ class Negarapa(FinalBoss):
         # her counters on who hit her: in the place of his below 49% hp, and (the last of what she
         # does when she is hit, under the same conditions as kefka's own) above that, where he
         # does nothing
+        script.replace(ai_instr.RandomAttack(nothing, battle, name_id["Ultima"]),
+                       ai_instr.RandomAttack(nothing, battle, x_zone))
         counter = ai_instr.RandomAttack(*(name_id[name] for name in self.COUNTERS))
         script.replace(ai_instr.RandomAttack(nothing, battle, name_id["HyperDrive"]), counter)
         script.insert(len(script.instructions) - 1, [

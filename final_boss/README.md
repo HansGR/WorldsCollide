@@ -355,13 +355,13 @@ Nerapa at 1.75x the size of her sprite in this game (66x112 pixels: taller, her 
 **Below 13% HP** (if she is charging up from the list below when her HP gets here, she does that one first):
 1. "Mwa-ha-ha... You think...", then "...I'm going to let you escape?", and she charges up
 2. Last Rites
-3. Meteor
+3. Merton
 
 **At 53% HP and below:**
 1. "Mwa-ha-ha... You think...", then "...I'm going to let you escape?", and she charges up
 2. Last Rites
 3. Quartr / Fire 3 / X-Zone, then Demon Whip / Doom / nothing
-4. Merton / Quartr / Battle, then Flare / nothing / nothing
+4. Flare Star / Quartr / Battle, then Flare / nothing / nothing
 
 **Above 53% HP:**
 1. Fire 3 / S. Cross / Demon Whip
@@ -372,7 +372,7 @@ Nerapa at 1.75x the size of her sprite in this game (66x112 pixels: taller, her 
 6. Battle / Doom / nothing
 
 **When she is hit:**
-- Below 17% HP, when damaged (not while she charges up or in the turns after Last Rites): nothing / Battle / Ultima
+- Below 17% HP, when damaged (not while she charges up or in the turns after Last Rites): nothing / Battle / X-Zone
 - At any other HP (not while she charges up): Shimsham / Battle / nothing, on who hit her
 
 **When she dies:** the final death, and every enemy goes with her.
@@ -384,7 +384,7 @@ Nerapa at 1.75x the size of her sprite in this game (66x112 pixels: taller, her 
 - **Last Rites** is Goner, renamed, and it sets Condemned on those it hits: on those who are no longer condemned. One who still is keeps the count they have.
 - **Demon Whip** is final Kefka's Havoc Wing (her special: a blow at 4x damage), renamed, and shown as a red line across its target with the sound of a flail (a blow of its own in the table of the blows that specials are shown with, which no monster used).
 - **Demi** takes 1/2 of the HP its target has, **Quartr** 3/4 from the whole party, and **Shimsham** 1/2. **Doom** and **X-Zone** (the whole party) kill those who are not protected from death. **Roulette** kills the one its cursor stops on, of everyone in the battle: she is protected. Reflect sends Demi, Quartr, Doom and X-Zone back at her, and they do nothing to her.
-- **S. Cross** is fire on the whole party, and **Merton** is fire and wind on everyone on both sides, not dodged: she absorbs it.
+- **S. Cross** is fire on the whole party, and **Flare Star** is fire on the whole party by level: 80 x the target's level, shared among those it hits, whatever the defenses. **Merton**, below 13% HP where final Kefka has Meteor, is fire and wind on everyone on both sides, not dodged: she absorbs it. **X-Zone** is also what she may answer with when she is hit below 17% HP, where final Kefka has Ultima.
 - **How she is fought:** what she does is survived by not dying to it more than by HP. Protection from death (a Safety Bit or a Memento Ring) stops Doom, X-Zone, Roulette and the Doom that Condemned ends in; Demi, Quartr and Shimsham never kill on their own, and leave the party low for her fire and her blows. A party can not all be protected and still have what else it needs, with two relics each: one who is (and has a Ribbon), with Life spells and healing, keeps raising the others, and one who is raised is no longer condemned until Last Rites.
 - **When she dies** the counters over the condemned are stopped and taken away (`no_counters_in_final_death_mod`). It is the game's own bug that with any of them shown, dark bars are over the whole background while the final boss crumbles.
 - Before Last Rites final Kefka's laughing head is shown as a skull with skin hanging off it: his head as it is in the game, in other colors (its four lighter colors are bone, its two darkest the skin, and what trails under the head is all skin), and a few details changed. His head is in profile, looking up and to the right: the eye is an empty socket, the nose is hollow and without its tip (the bone of a nose goes about halfway), the open mouth is empty behind the row of teeth he shows, and the lower jaw has a row of teeth too (`graphics/skull.py`).
@@ -486,4 +486,4 @@ AtmaWeapon's sprite as it is (128x128 pixels) in colors of his own (`graphics/at
 
 ## Open decisions
 
-- **Meteor and Ultima** (2026-11-30, to come back to): they make sense for CzarDragon's last stage, and not for every boss. Who still has them from final Kefka's script: Meteor as the last turn below 13% HP for Uncle Ulty, Grampaluma, Negarapa and CzarDragon (keeping), and in King Pug's three turns there; Ultima as one of three when damaged below 17% HP for Ultimaro, Uncle Ulty, Grampaluma, King Pug, Negarapa and CzarDragon (keeping). Juggernaut has Crush twice and Blaster in their places; Atmorpheus never had them. To decide: what replaces each, whether the last stage should stay as dangerous (both hit the whole party whatever the defenses), and whether the "nothing" in those counters goes too.
+- **Meteor and Ultima** (2026-11-30, to come back to): they make sense for CzarDragon's last stage, and not for every boss. Who still has them from final Kefka's script: Meteor as the last turn below 13% HP for Uncle Ulty, Grampaluma and CzarDragon (keeping), and in King Pug's three turns there; Ultima as one of three when damaged below 17% HP for Ultimaro, Uncle Ulty, Grampaluma, King Pug and CzarDragon (keeping). Juggernaut has Crush twice and Blaster in their places, Negarapa Merton and X-Zone; Atmorpheus never had them. To decide: what replaces each, whether the last stage should stay as dangerous (both hit the whole party whatever the defenses), and whether the "nothing" in those counters goes too.
