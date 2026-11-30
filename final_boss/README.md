@@ -8,7 +8,7 @@
 | `ultimaro` | Ultimaro: a giant Umaro, fast and aggressive |
 | `uncleulty` | Uncle Ulty: a giant Ultros, lots of status effects |
 | `grampaluma` | Grampaluma: a giant Dadaluma, fast and supported by ChromeFists |
-| `kingpug` | King Pug: a giant Pug with heavy stabs, WallChange, and slow/stop/sleep magic |
+| `kingpug` | King Pug: a giant Pug who walks up to the party and stabs, with WallChange and slow/stop/sleep magic |
 | `czardragon` | CzarDragon: the game's unused boss, omnimage with all eight elements |
 | `juggernaut` | Juggernaut: a giant TunnelArmr, high defense, counters magic, and zaps your MP |
 | `negarapa` | Negarapa: a giant Nerapa, specializing in condemn, death, and fractional HP reduction |
@@ -196,29 +196,38 @@ Pug (the green one) at 3x the size of his sprite in this game, crowned (96x97 pi
 
 ### Battle program
 
-**Below 13% HP** (if he is charging up from the list below when his HP gets here, he does that one first):
+He walks up to the party as the Pugs do. Every turn of the lists below ends with a step forward (8 pixels), and his steps are counted. Each turn he first looks at the count:
+
+- **Stab**, and he is back where he started with no steps taken, when he has taken **6 steps**, or **4** at 53% HP and below, or **3** below 13% HP. The Stab is the whole turn. He stabs as soon as he has that many steps *or more*: if his HP falls to 53% when he has taken 5, his next turn is the Stab.
+
+**First** (once, before anything else):
 1. "......", and he charges up as his lantern lights up and shines
 2. Grudge Ray
-3. Meteor
 
-**At 53% HP and below:**
-1. "......", and he charges up as his lantern lights up and shines
-2. Grudge Ray
-3. Cleaver / Life Mine / Lullaby, then Cleaver / nothing / nothing
-4. Train / Cleaver / Lullaby, then Cleaver / Cleaver / nothing
+**Below 13% HP** (3 steps):
+1. Meteor / Cleaver / Life Mine
+2. Cleaver / Lullaby / Meteor, then Cleaver / Battle / Battle
+3. Meteor / Life Mine / Cleaver
 
-**Above 53% HP:**
-1. Fallen One
-2. Battle / nothing / Cleaver
-3. Weakness spell / Train / Cleaver
-4. Battle / Slow 2 / Cleaver
-5. Life Mine / Train / Cleaver
-6. Battle / nothing / Cleaver
-7. Stop / Slow 2 / Cleaver
+**At 53% HP and below** (4 steps):
+1. Cleaver / Life Mine / Lullaby, then Cleaver / Battle / Battle
+2. Train / Cleaver / Stop, then Cleaver / Cleaver / Battle
+3. Cleaver / Life Mine / Slow 2, then Cleaver / Battle / Battle
+4. Train / Cleaver / Lullaby, then Cleaver / Cleaver / Battle
+
+**Above 53% HP** (6 steps):
+1. Battle / Slow 2 / Cleaver
+2. Weakness spell / Train / Cleaver
+3. Battle / Stop / Cleaver
+4. Life Mine / Train / Cleaver
+5. Battle / Slow 2 / Cleaver
+6. Stop / Lullaby / Cleaver
+
+After a Stab the list of his HP starts again at its first turn. When his HP crosses into another list he keeps the steps he has, and that list starts at its first turn.
 
 **When he is hit:**
 - When an attack with an element (a spell, or a weapon with one) damages him: WallChange. Nothing else below is done for that hit. An attack with no element, or one that does him no damage (he takes none from 7 of the 8 elements after a WallChange, and absorbs one), does not.
-- Below 17% HP, when damaged (not while he charges up or in the turns after Grudge Ray): nothing / Battle / Ultima
+- Below 17% HP, when damaged (not while he charges up): nothing / Battle / Ultima
 - Below 49% HP, when damaged (the same): nothing / Battle / Life Mine
 - At 49% HP and above, when damaged (the same): nothing / Battle / Battle. Final Kefka does nothing when hit there.
 
@@ -226,6 +235,8 @@ Pug (the green one) at 3x the size of his sprite in this game, crowned (96x97 pi
 
 ### Attacks
 
+- **Stab** is where HyperDrive was (only the final boss has it, and he no longer does): a blow on one of the party for 9999, whatever the defenses. It can not be dodged and an Image does not take it; as a blow it misses a vanished character (Clear). It looks and sounds like the Pugs' own blow.
+- **The walk** uses the Pugs' own step (a script's animation 04). The way back is his own (`walk_mod`): the Pugs' is 8 steps whatever was taken. At 6 steps his lantern is beside the party.
 - **Cleaver** is Havoc Wing (his special: a blow at 4x damage), renamed. The pugs' own Cleaver is 8x.
 - **WallChange**, on himself: he is weak to one element (chosen at random each time), takes no damage from the other seven, and absorbs one of those. Attacks with no element are as they were.
 - **Weakness spell** is the spell Master Pug casts for the element he is weak to: fire Ice 3, ice Fire 3, bolt W Wind, poison Pearl, wind Bolt 3, pearl Bio, earth CleanSweep, water Quake. Before his first WallChange it is Battle. (`WEAKNESS` in `data/enemy_script_custom_commands.py`: an attack value a script can choose as it does attacks.)
@@ -234,7 +245,7 @@ Pug (the green one) at 3x the size of his sprite in this game, crowned (96x97 pi
 - **Stop** is the spell, on one character.
 - **Slow 2** is the spell, on the whole party.
 - **Grudge Ray** is Goner, renamed, in green and gold where Goner was red: the background and he turn green, then gold, then green again, and its streaks are gold (`goner_colors_mod`). It may also stop each one it hits: a hit rate of 65 against magic block, rolled for each target, as Uncle Ulty's Gumbo may muddle. Before it his lantern lights up and shines: a picture of its glass lit, with rays (`graphics/lantern_glow.py`), is shown over it in the place of Kefka's laughing head and taken away. The picture can only be put in steps of 16 pixels (`goner_sprite_mod(..., move)`), so he is where in his mold puts the glass under it (`giant_sprite_mod(..., lower, right)`), and the lit glass is 4 pixels below the middle of the picture.
-- From final Kefka's script: the weakness spell was Fire 3, the Life Mine above 53% was Ice 3 and Stop was Bolt 3. At 53% and below Life Mine was Train, and when he is hit it was HyperDrive.
+- He has no Fallen One, and Grudge Ray only at the start: its lantern glow is placed for where he starts. No turn of his lists is nothing. When he is hit below 49% HP, Life Mine is where final Kefka has HyperDrive.
 
 ## CzarDragon
 

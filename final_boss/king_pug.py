@@ -1,12 +1,17 @@
 import graphics.lantern_glow as lantern_glow
 import graphics.king_pug as king_pug_sprite
 
-from final_boss.final_boss import FinalBoss, DAMAGED
+from memory.space import Bank, Reserve, Write, Read
+import instruction.asm as asm
+
+from final_boss.final_boss import FinalBoss, DAMAGED, ABILITY_DATA_START
 
 class KingPug(FinalBoss):
-    # pug (the green one), giant and crowned: big, and he hits hard. final kefka's script with
-    # the spell for his weakness as master pug casts it, stop, a lullaby (sleep on the whole party)
-    # and life mine: step mine by the target's experience. damaged by an attack with an element, he answers
+    # pug (the green one), giant and crowned: big, and he hits hard. he opens with grudge ray, and
+    # then walks up to the party as the pugs do: a step with each turn, and after the steps of his hp
+    # (6, 4 or 3) a stab for 9999 and he is back where he started. his turns have the spell for his
+    # weakness as master pug casts it, stop, a lullaby (sleep on the whole party) and life mine:
+    # step mine by the target's experience. damaged by an attack with an element, he answers
     # with wallchange
     NAME = "King Pug"
     SPEED, VIGOR = 1.0, 1.2                 # of final kefka's
@@ -26,6 +31,7 @@ class KingPug(FinalBoss):
     ABILITY_NAMES = {
         "Goner"         : "Grudge Ray",
         "Revenger"      : "Lullaby",
+        "HyperDrive"    : "Stab",
     }
     GONER_TEXT = "......<wait 60 frames><end>"
     LULLABY_HIT_RATE = 90                   # the sleep spell's is 111
@@ -42,6 +48,23 @@ class KingPug(FinalBoss):
     WATER, ANY_ELEMENT = 0x80, 0xff         # elements
     SELF, ALL_CHARACTERS, ATTACKER = 0x36, 0x43, 0x47       # targets (the attacker: who hit him last)
     POWER_BYTE = 6                          # in an attack's data
+
+    # his walk (scripts_mod). the stab is where hyperdrive was (only the final boss has it, and he
+    # does not): 9999 on one of the party, whatever the defenses
+    STAB, STAB_NAME, STAB_DAMAGE = "HyperDrive", "Stab", 9999
+    STAB_EFFECT = 0x47                      # a special effect nothing has
+    STAB_SOURCE = "Tentacle"                # a blow that can not be dodged
+    ONE_TARGET, NO_DEFENSE_NO_SPLIT = 0x41, 0x60        # an attack's targets, and of its flags 1
+    FLAGS1_BYTE, EFFECT_BYTE = 2, 9
+    STEPS = 1                               # a variable of his script: the steps he has taken
+    STEPS_FIRST_PHASE, STEPS_SECOND_PHASE, STEPS_LAST_PHASE = 6, 4, 3
+    DEFAULT = 0x47                          # target: the attack's own
+    HIM = 0x01                              # the formation's first monster
+    STEP_FORWARD, LAUGHING_HEAD = 0x04, 0x0a            # animations a script can ask for (the pugs' step: 8 pixels)
+    STEP, WALK_BACK = 0x10, 0x11            # and two of his own (walk_mod): the game has 0x00 to 0x0d
+    STEP_PIXELS = 8
+    AT_LEAST, BIT_CLEAR = 0x0d, 0x15        # script conditions: a variable is at least, a bit of one is clear
+    SET_BIT, CLEAR_BIT = 0x01, 0x02
 
     def enemies_mod(self, enemies):
         self.pug = enemies.get_enemy(self.PUG)
@@ -62,30 +85,89 @@ class KingPug(FinalBoss):
         scripts.enemy_script_custom_commands.command_attacks_mod(
             {}, [name_id[spell] for spell in self.WEAKNESS_SPELLS], name_id[self.NO_WEAKNESS_ATTACK])
 
-        special, train, revenger, nothing = (name_id[name] for name in ["Special", "Train", "Revenger", "Nothing"])
-        life_mine = name_id[self.LIFE_MINE]
-        slow = name_id["Slow 2"]
+        special, train, lullaby, nothing, battle, meteor, stop, slow, grudge_ray = (name_id[name] for name in [
+            "Special", "Train", "Revenger", "Nothing", "Battle", "Meteor", "Stop", "Slow 2", "Goner"])
+        life_mine, stab = name_id[self.LIFE_MINE], name_id[self.STAB]
         script = scripts.get_script(self.ENEMY)
+        instructions = script.instructions
 
-        # above 53% hp, after fallen one
-        script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special),
-                       ai_instr.RandomAttack(WEAKNESS, train, special))
-        script.replace(ai_instr.RandomAttack(name_id["Ice 3"], train, special),
-                       ai_instr.RandomAttack(life_mine, train, special))
-        script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special),
-                       ai_instr.RandomAttack(name_id["Stop"], slow, special))
-        # and slow 2 in the second of the three turns of battle, nothing or his special
-        blow = ai_instr.RandomAttack(name_id["Battle"], nothing, special)
-        second = script.instructions.index(blow, script.instructions.index(blow) + 1)
-        script.instructions[second] = ai_instr.RandomAttack(name_id["Battle"], slow, special)
+        # as the pugs do, he walks up to the party: a step forward with each turn, and when he has
+        # taken the steps of his hp (6, 4 at 53% hp and below, 3 below 13%) his turn is the stab,
+        # and he is back where he started with no steps taken. the steps are counted in a variable
+        # of his script, and the script is read from its start each turn: so he stabs as soon as
+        # he has as many steps as his hp now asks for, or more (his hp fell while he walked)
+        def walk(*turns, target = True):
+            # a turn for each: what he does (one attack, or one of three, for each of a turn's
+            # entries), then a step forward
+            out = []
+            for turn in turns:
+                for attack in (turn if isinstance(turn, list) else [turn]):
+                    out += [ai_instr.SetTarget(self.DEFAULT)] if target else []
+                    out += [ai_instr.Spell(attack) if isinstance(attack, int) else ai_instr.RandomAttack(*attack)]
+                out += [ai_instr.Animate(self.STEP, self.HIM, 0x00), ai_instr.EndTurn()]
+            return out[:-1]
 
-        # at 53% hp and below, the turns after goner (grudge; revenger is the lullaby)
-        script.replace(ai_instr.RandomAttack(special, train, revenger),
-                       ai_instr.RandomAttack(special, life_mine, revenger))
+        def stab_after(steps):
+            # (walk_mod puts him back and counts his steps from none again)
+            return [
+                ai_instr.If(self.AT_LEAST, self.STEPS, steps),
+                ai_instr.SetTarget(self.DEFAULT),
+                ai_instr.Spell(stab),
+                ai_instr.Animate(self.WALK_BACK, self.HIM, 0x00),
+                ai_instr.EndIf(),
+            ]
+
+        # the three phases, by his hp: final kefka's own conditions (below 13%, then 53% and below)
+        first_turn = instructions.index(ai_instr.EndIf())
+        end = instructions.index(ai_instr.EndMainLoop())
+        phases = [instruction for instruction in instructions[first_turn:end]
+                  if isinstance(instruction, ai_instr.If) and instruction != ai_instr.If(self.BIT_CLEAR, 0x00, 0x01)]
+        assert len(phases) == 2
+        last_phase, second_phase = phases
+        message = next(instruction for instruction in instructions[first_turn:end] if isinstance(instruction, ai_instr.Message))
+        charging, opened = (0x00, 0x00), (0x00, 0x02)   # bits of a variable: kefka's own for charging up, and one more
+
+        instructions[first_turn + 1:end] = (
+            # once, before anything else: "......" as his lantern lights up, then grudge ray
+            [ai_instr.If(self.BIT_CLEAR, *opened),
+             message,
+             ai_instr.Bits(self.SET_BIT, *charging),
+             ai_instr.Animate(self.LAUGHING_HEAD, self.HIM, 0x00),
+             ai_instr.EndTurn(),
+             ai_instr.SetTarget(self.DEFAULT),
+             ai_instr.Spell(grudge_ray),
+             ai_instr.Bits(self.CLEAR_BIT, *charging),
+             ai_instr.Bits(self.SET_BIT, *opened),
+             ai_instr.EndIf()]
+            # the stab, when he has the steps of his hp
+            + [last_phase] + stab_after(self.STEPS_LAST_PHASE)
+            + [second_phase] + stab_after(self.STEPS_SECOND_PHASE)
+            + stab_after(self.STEPS_FIRST_PHASE)
+            # below 13% hp
+            + [last_phase]
+            + walk((meteor, special, life_mine),
+                   [(special, lullaby, meteor), (special, battle, battle)],
+                   (meteor, life_mine, special))
+            + [ai_instr.EndIf()]
+            # at 53% hp and below
+            + [second_phase]
+            + walk([(special, life_mine, lullaby), (special, battle, battle)],
+                   [(train, special, stop), (special, special, battle)],
+                   [(special, life_mine, slow), (special, battle, battle)],
+                   [(train, special, lullaby), (special, special, battle)])
+            + [ai_instr.EndIf()]
+            # above 53% hp
+            + walk((battle, slow, special),
+                   (WEAKNESS, train, special),
+                   (battle, stop, special),
+                   (life_mine, train, special),
+                   (battle, slow, special),
+                   (stop, lullaby, special), target = False)   # (as kefka's own turns there: no room for more)
+        )
 
         # hit below 49% hp: life mine for hyperdrive (master pug answers with step mine)
-        script.replace(ai_instr.RandomAttack(nothing, name_id["Battle"], name_id["HyperDrive"]),
-                       ai_instr.RandomAttack(nothing, name_id["Battle"], life_mine))
+        script.replace(ai_instr.RandomAttack(nothing, battle, name_id["HyperDrive"]),
+                       ai_instr.RandomAttack(nothing, battle, life_mine))
 
         # hit at any other hp: battle (final kefka does nothing when hit above 49% hp). the last of
         # what he does when he is hit, under the same conditions as kefka's own
@@ -111,6 +193,7 @@ class KingPug(FinalBoss):
 
     def data_mod(self, data):
         from data.spell_names import name_id
+        from data.ability_data import AbilityData
 
         self.rename_abilities(data, self.ABILITY_NAMES)
         self.goner_text_mod(data, self.GONER_TEXT)
@@ -122,6 +205,14 @@ class KingPug(FinalBoss):
         life_mine = self.new_attack_mod(data, name_id[self.LIFE_MINE], name_id["Step Mine"], "Life Mine")
         data.rom.set_bytes(life_mine + self.POWER_BYTE, [self.LIFE_MINE_DIVISOR])
         self.experience_damage_mod(data, name_id[self.LIFE_MINE], self.LIFE_MINE_EFFECT)
+
+        # the stab: a blow on one of the party that can not be dodged, for 9999
+        stab = ABILITY_DATA_START + name_id[self.STAB] * AbilityData.DATA_SIZE
+        tentacle = ABILITY_DATA_START + name_id[self.STAB_SOURCE] * AbilityData.DATA_SIZE
+        data.rom.set_bytes(stab, data.rom.get_bytes(tentacle, AbilityData.DATA_SIZE))
+        data.rom.set_bytes(stab, [self.ONE_TARGET])
+        data.rom.set_bytes(stab + self.FLAGS1_BYTE, [data.rom.get_bytes(stab + self.FLAGS1_BYTE, 1)[0] | self.NO_DEFENSE_NO_SPLIT])
+        data.rom.set_bytes(stab + self.EFFECT_BYTE, [self.STAB_EFFECT])
 
         # grudge ray may stop each one it hits, as uncle ulty's gumbo may muddle
         self.status_chance_mod(data, name_id["Goner"], self.STOP_BYTE, self.STOP, self.GRUDGE_RAY_STOP_HIT_RATE)
@@ -136,9 +227,92 @@ class KingPug(FinalBoss):
 
         self.damaged_condition_mod()
         self.grudge_ray_mod()
+        self.stab_mod()
+        self.walk_mod()
 
         # his lantern lights up and shines before grudge ray: the glow is shown over it, and taken away
         self.goner_sprite_mod(lantern_glow.pixels(), lantern_glow.palette(), self.GLOW_MOVE)
+
+    def stab_mod(self):
+        # the stab's special effect, for its target: the damage is set, and nothing changes it
+        # (as blow fish's 1000). it looks and sounds like the pugs' own blow
+        # 8 bit a, x and y
+        from data.spell_names import name_id
+        TARGET_EFFECTS = 0x23dcd
+        NOTHING = 0x388c
+        damage_modifiers, damage = 0x3414, 0x11b0
+
+        pointer = TARGET_EFFECTS + self.STAB_EFFECT * 2
+        assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
+        src = [
+            asm.STZ(damage_modifiers, asm.ABS),
+            asm.A16(),
+            asm.LDA(self.STAB_DAMAGE, asm.IMM16),
+            asm.STA(damage, asm.ABS),
+            asm.A8(),
+            asm.RTL(),
+        ]
+        stab = Write(Bank.F0, src, "king pug: the stab's damage")
+        space = Write(Bank.C2, [
+            asm.JSL(stab.start_address_snes),
+            asm.RTS(),
+        ], "king pug: the stab's damage call")
+        Reserve(pointer, pointer + 1, "king pug: the stab's damage pointer").write(
+            list((space.start_address & 0xffff).to_bytes(2, "little")))
+        self.attack_special_animation_mod(name_id[self.STAB], self.pug)
+
+    def walk_mod(self):
+        # two animations a script can ask for, as it can for the pugs' steps:
+        #   a step: the pugs' step forward (8 pixels), and it is counted in the variable of his steps
+        #   the walk back: he is where he was before the steps he has taken, and has taken none.
+        #       the game's own way back for the pugs is 8 steps whatever was taken, and his steps
+        #       differ with his hp
+        # (counting here and not in the script: the scripts have little room, and each turn of his has a step)
+        #
+        # where the battle carries out a script's animation (C2/642D: the kind is in $b6). each is
+        # carried out in its turn, after what the script had him do before it has been shown: for
+        # the walk back no animation is queued. 8 bit a
+        ANIMATE_START, ANIMATE_END = 0x2642d, 0x26433       # rep #$20 / lda $b8 / sta $3a2a
+        RETURN = 0xc262c6                       # an rts of bank c2
+        assert Read(RETURN & 0x3fffff, RETURN & 0x3fffff) == [0x60]
+        kind = 0xb6
+        steps = 0x3eb0 + self.STEPS             # the script's variables
+        monster_x = 0x80c3                      # a word for each monster: he is the first
+
+        src = [
+            asm.LDA(kind, asm.DIR),
+            asm.CMP(self.STEP, asm.IMM8),
+            asm.BNE("NOT_A_STEP"),
+            asm.INC(steps, asm.ABS),
+            asm.LDA(self.STEP_FORWARD, asm.IMM8),
+            asm.STA(kind, asm.DIR),             # the pugs' step, from here on
+            "NOT_A_STEP",
+            asm.CMP(self.WALK_BACK, asm.IMM8),
+            asm.BNE("NOT_THIS"),
+            asm.LDA(steps, asm.ABS),
+            asm.STZ(steps, asm.ABS),
+            asm.A16(),
+            asm.AND(0x00ff, asm.IMM16),
+        ] + [asm.ASL()] * (self.STEP_PIXELS.bit_length() - 1) + [
+            asm.EOR(0xffff, asm.IMM16),
+            asm.INC(),
+            asm.CLC(),
+            asm.ADC(monster_x, asm.ABS),
+            asm.STA(monster_x, asm.ABS),
+            asm.A8(),
+            asm.PLA(),                          # nothing more of this animation: back to who asked for
+            asm.PLA(),                          # it, not to where this was called from (bank c2 has
+            asm.PLA(),                          # no room for that choice)
+            asm.JMP(RETURN, asm.LNG),
+            "NOT_THIS",
+            Read(ANIMATE_START, ANIMATE_END),
+            asm.RTL(),
+        ]
+        walk_back = Write(Bank.F0, src, "king pug: back from his walk")
+        hook = Reserve(ANIMATE_START, ANIMATE_END, "script animation: the kind", asm.NOP())
+        hook.write(
+            asm.JSL(walk_back.start_address_snes),
+        )
 
     def grudge_ray_mod(self):
         # grudge ray is goner in green and gold for red: gold streaks, and the background and the
