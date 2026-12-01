@@ -39,8 +39,10 @@ class Negarapa(FinalBoss):
     ATTACKER = 0x47                         # target: who hit her last
     NOT_CHARGING, HIT = 0x15, 0x05          # script conditions
     COUNTERS = ["Shimsham", "Battle", "Nothing"]
-    # where condemned counts from, in her battle: this, plus 0 to 10, plus the target's stamina / 16
-    CONDEMNED_COUNT, CONDEMNED_COUNT_RANGE, CONDEMNED_STAMINA_SHIFT = 15, 11, 4
+    # where condemned counts from, in her battle: this, plus 0 to 10, plus the target's stamina / 4.
+    # 20 on average: the 14 characters' stamina is 19 (strago) to 46 (umaro), 30.5 on average,
+    # and a quarter of it (rounded down) 7.2, so it starts from 20 - 5 - 7
+    CONDEMNED_COUNT, CONDEMNED_COUNT_RANGE, CONDEMNED_STAMINA_SHIFT = 8, 11, 2
     HP_BELOW, SELF = 0x06, 0x36             # script condition, and its target
     KEFKA_LAST_PHASE, LAST_PHASE = 13, 25   # percent of the most hp
     KEFKA_SECOND_PHASE, SECOND_PHASE = 53, 60
@@ -186,7 +188,8 @@ class Negarapa(FinalBoss):
         # where condemned counts from. the game's is 81 - (the attacker's level + a number below
         # that level), and 20 at the least: at her level of 71 it is 20 for everyone, every time,
         # and the whole party's counts run out within a second of each other. in her battle it is
-        # 15 + (0 to 10) + the target's stamina / 16: for each of the party a number of its own.
+        # 8 + (0 to 10) + the target's stamina / 4: for each of the party a number of its own,
+        # 20 on average, and more with more stamina.
         # a count is about 2 seconds, and haste and slow change how fast it runs, as they did.
         # in any other battle it is the game's
         # x = the one condemned. 8 bit a, x and y
