@@ -43,6 +43,14 @@ for frame in range(0, int(frames), 2):
     if os.environ.get('FAKECMD'): w[0x3d48 + 8] = int(os.environ['FAKECMD'])     # the command he was last hit with
     h.run(2)
     b6 = w[0xb6]
+    if os.environ.get('SHOTAT'):
+        ids = [int(v) for v in os.environ['SHOTAT'].split(',')]
+        if b6 in ids and b6 != last: shot_until = frame + int(os.environ.get('SHOTLEN', 90)); shot_name = b6
+        if frame < globals().get('shot_until', -1):
+            if frame % 6 == 0: h.screenshot('%s/a%03d_%05d.png' % (os.environ['SHOTDIR'], shot_name, frame))
+            snd = (w[0x1300], w[0x1301], w[0x1302])
+            if snd != globals().get('psnd'): print(frame, '  sound request %02x %02x %02x' % snd)
+            psnd = snd
     if b6 != last and b6 in NAMES: print(frame, "attack", NAMES[b6])
     last = b6
     boss = h.core.read_u16(0x3bf4 + 8)
