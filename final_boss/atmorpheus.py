@@ -19,7 +19,7 @@ class Atmorpheus(FinalBoss):
     SCALE = (1, 1)                          # atmaweapon's sprite is 128x128 pixels: as it is
 
     FIRE, ICE, BOLT, POISON, WIND, PEARL, EARTH, WATER = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80
-    ABSORBS, NULLIFIES, WEAK_TO = BOLT | FIRE, PEARL | ICE, EARTH | WATER | WIND | POISON
+    ABSORBS, NULLIFIES, WEAK_TO = BOLT | FIRE, PEARL, EARTH | WATER | WIND | POISON     # (ice: as it is)
 
     ABILITY_NAMES = {
         "Goner"         : "Empower",

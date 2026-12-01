@@ -39,6 +39,8 @@ class Negarapa(FinalBoss):
     ATTACKER = 0x47                         # target: who hit her last
     NOT_CHARGING, HIT = 0x15, 0x05          # script conditions
     COUNTERS = ["Shimsham", "Battle", "Nothing"]
+    # where condemned counts from, in her battle: this, plus 0 to 10, plus the target's stamina / 16
+    CONDEMNED_COUNT, CONDEMNED_COUNT_RANGE, CONDEMNED_STAMINA_SHIFT = 15, 11, 4
     HP_BELOW, SELF = 0x06, 0x36             # script condition, and its target
     KEFKA_LAST_PHASE, LAST_PHASE = 13, 25   # percent of the most hp
     KEFKA_SECOND_PHASE, SECOND_PHASE = 53, 60
@@ -166,6 +168,7 @@ class Negarapa(FinalBoss):
 
         # the party is condemned when she dies, more often than not
         self.no_counters_in_final_death_mod()
+        self.condemned_count_mod()
 
         # demon whip
         used = Read(self.SPECIAL_ATTACK_GRAPHICS, self.SPECIAL_ATTACK_GRAPHICS + self.ENEMIES - 1)
@@ -178,3 +181,63 @@ class Negarapa(FinalBoss):
         # she charges up before last rites as final kefka does before goner, and his laughing head
         # is a skull with skin hanging off it: his head in other colors, with a few details
         self.goner_sprite_mod(skull.pixels(), skull.palette(), self.SKULL_MOVE)
+
+    def condemned_count_mod(self):
+        # where condemned counts from. the game's is 81 - (the attacker's level + a number below
+        # that level), and 20 at the least: at her level of 71 it is 20 for everyone, every time,
+        # and the whole party's counts run out within a second of each other. in her battle it is
+        # 15 + (0 to 10) + the target's stamina / 16: for each of the party a number of its own.
+        # a count is about 2 seconds, and haste and slow change how fast it runs, as they did.
+        # in any other battle it is the game's
+        # x = the one condemned. 8 bit a, x and y
+        from memory.space import Bank, Reserve, Write, Read
+        import instruction.asm as asm
+        COUNT_START, COUNT_END = 0x209b4, 0x209c9       # up to where the count is stored
+        RANDOM = 0x4b65                                 # 0 to a - 1
+        level, enemy_ids, stamina = 0x11af, 0x33a8, 0x3b40
+        first_enemy = 8
+        scratch = 0xee
+
+        original = Read(COUNT_START, COUNT_END)
+        assert original[:6] == [0xad, 0xaf, 0x11, 0x20, 0x65, 0x4b], "lda $11af / jsr $4b65"
+        rest = original[6:]                             # from the random number to the count, in a
+
+        def hers(yes):
+            # (the zero flag after it: this is her battle. a is as it was)
+            return [
+                asm.PHA(),
+                asm.A16(),
+                asm.LDA(enemy_ids + first_enemy, asm.ABS),  # the battle's first monster
+                asm.CMP(self.enemy_id, asm.IMM16),
+                asm.A8(),                                   # (keeps the zero flag)
+                asm.BEQ(yes),
+                asm.PLA(),
+            ]
+        before = Write(Bank.F0, hers("HERS") + [
+            asm.LDA(level, asm.ABS),
+            asm.RTL(),
+            "HERS",
+            asm.PLA(),
+            asm.LDA(self.CONDEMNED_COUNT_RANGE, asm.IMM8),
+            asm.RTL(),
+        ], "negarapa: condemned count, the range")
+        after = Write(Bank.F0, hers("HERS") + [
+            rest,
+            asm.RTL(),
+            "HERS",
+            asm.PLA(),
+            asm.CLC(),
+            asm.ADC(self.CONDEMNED_COUNT + 1, asm.IMM8),    # (the count shown is one less than the one kept)
+            asm.STA(scratch, asm.DIR),
+            asm.LDA(stamina, asm.ABS_X),
+        ] + [asm.LSR()] * self.CONDEMNED_STAMINA_SHIFT + [
+            asm.CLC(),
+            asm.ADC(scratch, asm.DIR),
+            asm.RTL(),
+        ], "negarapa: condemned count")
+        space = Reserve(COUNT_START, COUNT_END, "condemned count", asm.NOP())
+        space.write(
+            asm.JSL(before.start_address_snes),
+            asm.JSR(RANDOM, asm.ABS),
+            asm.JSL(after.start_address_snes),
+        )

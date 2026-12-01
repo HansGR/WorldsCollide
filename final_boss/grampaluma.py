@@ -49,7 +49,7 @@ class Grampaluma(FinalBoss):
     DARK_BYTE, DARK, MUTE_BYTE, MUTE = 10, 0x01, 11, 0x08   # the first and second status bytes: blind, mute
     EYE_GOUGE_LOOKS, THROAT_JAB_LOOKS = "Gold Bear", "Gigantos"     # their specials are gouge and throat jab
     ONE_TARGET = 0x41                       # an attack's targets (its first byte): one, of the other side
-    POISON = 0x08                           # element
+    POISON, FIRE = 0x08, 0x01               # elements: his weaknesses
     SEIZURE_BYTE, SEIZURE = 11, 0x40        # in an attack's data: the second status byte (sap)
     HASTE_BYTE, HASTE = 2, 0x08             # the third status byte
     FLAGS1_BYTE, PHYSICAL = 2, 0x01         # in an attack's data: a blow (missed by the vanished) or magic
@@ -93,7 +93,7 @@ class Grampaluma(FinalBoss):
         # weak to poison as dadaluma is: final kefka takes no damage from it. (he is still protected
         # from the poison status)
         grampaluma.immune_elements &= ~self.POISON
-        grampaluma.weak_elements |= self.POISON
+        grampaluma.weak_elements |= self.POISON | self.FIRE
         assert grampaluma.status_immunities.poison and not grampaluma.absorb_elements & self.POISON
         # for time warp: an enemy protected from slow or haste is protected from both
         grampaluma.status_immunities.haste = 0

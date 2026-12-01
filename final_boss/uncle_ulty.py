@@ -46,6 +46,7 @@ class UncleUlty(FinalBoss):
     TSUNAMI_NAME = "Tsunami"
     TSUNAMI_POWER = 100                     # cleansweep has 50, el nino 61
     TSUNAMI_EFFECT = 0x46                   # a special effect that does nothing in the game (gumbo's muddle has 0x45)
+    MAGIC_DEFENSE = 0.9                     # of final kefka's
     ATTACKER = 0x47                         # target: who hit him last
     IMP_BYTE, IMP, SLOW_BYTE, SLOW = 0, 0x20, 2, 0x04      # statuses (byte, bit)
     POWER_BYTE, EFFECT_BYTE = 6, 9          # in an attack's data
@@ -69,6 +70,7 @@ class UncleUlty(FinalBoss):
         ulty.special_name = "Tentacle"              # was Havoc Wing
         ulty.hp = min(round(ulty.hp * self.HP), 2 ** 16 - 1)
         ulty.absorb_elements |= self.WATER
+        ulty.magic_defense = round(ulty.magic_defense * self.MAGIC_DEFENSE)
 
     def scripts_mod(self, scripts):
         # (his battle program is written out in final_boss/README.md: keep it up to date with this)

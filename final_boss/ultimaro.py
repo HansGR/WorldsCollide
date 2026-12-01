@@ -16,6 +16,7 @@ class Ultimaro(FinalBoss):
     #   Revenger    Enrager: the bserk spell on the whole party
     #   Fallen One  (ice age in its place: ice 3 on the whole party, which may freeze as n. cross does)
     NAME = "Ultimaro"
+    FIRE, BOLT = 0x01, 0x04     # elements
     SKETCH = "Special"                 # sketched: yeti punch
     LEVELS = 5
     SPEED = 1.2
@@ -54,6 +55,10 @@ class Ultimaro(FinalBoss):
         ultimaro.absorb_elements |= umaro.absorb_elements       # ice
         ultimaro.weak_elements |= umaro.weak_elements           # fire and poison
         ultimaro.immune_elements &= ~umaro.weak_elements        # (final kefka nullifies poison)
+        # as with a rage ring on: he absorbs fire and takes nothing from bolt, and poison is his one weakness
+        ultimaro.weak_elements &= ~self.FIRE
+        ultimaro.absorb_elements |= self.FIRE
+        ultimaro.immune_elements |= self.BOLT
         # final kefka is protected from every status: he is not from the green cherry's, nor from
         # slow and seizure (the game takes one of haste and slow, or of regen and seizure, being
         # blocked for both)

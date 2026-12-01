@@ -50,7 +50,7 @@ Sketch has two outcomes for an enemy (one 1 time in 4, the other 3 in 4). Final 
 
 Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 
-**Stats:** final Kefka's, with +5 levels (after scaling and objectives) and 1.2x speed. Absorbs ice, and is weak to fire and poison, as Umaro is (final Kefka nullifies poison and has no weakness). He can not be poisoned: Poison and Bio do their damage, doubled, and do not set the status. Final Kefka is protected from every status; Ultimaro is not from Safe, Shell, Haste and Regen (the green cherry's), nor from Slow and Seizure, which the game blocks or allows together with Haste and Regen. So the party can slow or sap him, and Dispel takes the cherry's statuses off.
+**Stats:** final Kefka's, with +5 levels (after scaling and objectives) and 1.2x speed. Absorbs ice, as Umaro does, and as with a Rage Ring on he absorbs fire and takes no damage from bolt: poison is his one weakness (Umaro's are fire and poison; final Kefka nullifies poison and has none). He can not be poisoned: Poison and Bio do their damage, doubled, and do not set the status. Final Kefka is protected from every status; Ultimaro is not from Safe, Shell, Haste and Regen (the green cherry's), nor from Slow and Seizure, which the game blocks or allows together with Haste and Regen. So the party can slow or sap him, and Dispel takes the cherry's statuses off.
 
 ### Battle program
 
@@ -96,7 +96,7 @@ Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 
 Ultros at 2x the size of his sprite, without his shadow, and low enough on the screen to be clear of the textboxes at the top.
 
-**Stats:** final Kefka's, with +5 levels (after scaling and objectives), 1.0x speed, and 65535 HP (1.1x Kefka's 62000 would be 68200: 65535 is the most an enemy can have, 1.057x). Absorbs water.
+**Stats:** final Kefka's, with +5 levels (after scaling and objectives), 1.0x speed, 0.9x magic defense (122), and 65535 HP (1.1x Kefka's 62000 would be 68200: 65535 is the most an enemy can have, 1.057x). Absorbs water.
 
 ### Battle program
 
@@ -146,7 +146,7 @@ Ultros at 2x the size of his sprite, without his shadow, and low enough on the s
 
 Dadaluma, in purple pants (the strong reds, oranges and yellows of his palette in purple: his ornaments too), at 1.21x his size (107x68 pixels; he is 88 wide, so the most that fits a formation's 128 pixels is 1.43x, which crowded the screen and its sprites). He calls in two ChromeFists, as Dadaluma does his Iron Fists.
 
-**Stats:** final Kefka's, with +0 levels, 1.2x speed and 0.8x vigor (the power of his blows: Battle, Tiger Claw and the jump). Weak to poison as Dadaluma is, where final Kefka takes no damage from it (he is still protected from the poison status). He can be slowed and hasted.
+**Stats:** final Kefka's, with +0 levels, 1.2x speed and 0.8x vigor (the power of his blows: Battle, Tiger Claw and the jump). Weak to poison, as Dadaluma is, and to fire (final Kefka takes no damage from poison and has no weakness; he is still protected from the poison status). He can be slowed and hasted.
 
 ### Battle program
 
@@ -262,14 +262,14 @@ After a Cleaver the list of his HP starts again at its first turn. When his HP c
 - **Lullaby** is Revenger remade: the Sleep spell on the whole party with a hit rate of 90 (the spell's is 111), which Reflect and Runic do not stop.
 - **Stop** is the spell, on one character.
 - **Slow 2** is the spell, on the whole party.
-- **Grudge Ray** is Goner, renamed, in green and gold where Goner was red: the background and he turn green, then gold, then green again, and its streaks are gold (`goner_colors_mod`). It may also stop each one it hits: a hit rate of 65 against magic block, rolled for each target, as Uncle Ulty's Gumbo may muddle. Before it his lantern lights up and shines: a picture of its glass lit, with rays (`graphics/lantern_glow.py`), is shown over it in the place of Kefka's laughing head and taken away. The picture can only be put in steps of 16 pixels (`goner_sprite_mod(..., move)`), so he is where in his mold puts the glass under it (`giant_sprite_mod(..., lower, right)`), and the lit glass is 4 pixels below the middle of the picture.
+- **Grudge Ray** is Goner, renamed, in green and gold where Goner was red: the background and he turn green, then gold, then green again, and its streaks are gold (`goner_colors_mod`). It may also stop each one it hits: a hit rate of 65 against magic block, rolled for each target, as Uncle Ulty's Gumbo may muddle. It stops no more than two: the others it hits are slow, as is one who is protected from Stop (`grudge_ray_statuses_mod`). Before it his lantern lights up and shines: a picture of its glass lit, with rays (`graphics/lantern_glow.py`), is shown over it in the place of Kefka's laughing head and taken away. The picture can only be put in steps of 16 pixels (`goner_sprite_mod(..., move)`), so he is where in his mold puts the glass under it (`giant_sprite_mod(..., lower, right)`), and the lit glass is 4 pixels below the middle of the picture.
 - He has no Fallen One, and Grudge Ray only at the start: its lantern glow is placed for where he starts. No turn of his lists is nothing. When he is hit below 49% HP, Life Mine is where final Kefka has HyperDrive.
 
 ## CzarDragon
 
 CzarDragon, a boss the game has an enemy for and never uses. His sprite is the one a later release of the game gave him, with wings and a tail (`graphics/czar_dragon.py`: from a picture of it, 118x111 pixels in 15 colors), shown at its own size, which nearly fills a formation's 128 pixels, and low enough to be clear of the boxes at the top. The enemy's own looks in this game are the Blue Dragon's sprite in a black, red and gold palette (64x96 pixels).
 
-**Stats:** final Kefka's, with +0 levels, 1.2x speed, 0.9x defense (105) and 1.2x magic defense (162). He takes half the damage of fire, ice and bolt, absorbs wind (his own Merton, fire and wind, hits both sides and heals him) and takes the full damage of poison (final Kefka takes none), pearl, earth and water. He flies, as final Kefka and every final boss does (Float, which is not taken away), so what misses those who float misses him: his own Quake, which hits both sides, and the party's.
+**Stats:** final Kefka's, with +0 levels, 1.2x speed, 0.9x defense (105), 1.2x magic defense (162) and 1.15x magic power (9 for 8: his spells do about 1.1x). He takes half the damage of fire, ice and bolt, absorbs wind (his own Merton, fire and wind, hits both sides and heals him) and takes the full damage of poison (final Kefka takes none), pearl, earth and water. He flies, as final Kefka and every final boss does (Float, which is not taken away), so what misses those who float misses him: his own Quake, which hits both sides, and the party's.
 
 ### Battle program
 
@@ -308,7 +308,7 @@ CzarDragon, a boss the game has an enemy for and never uses. His sprite is the o
 - **Royal Claw** is where final Kefka has Havoc Wing, in 3 turns of the lists above where Kefka has it in 9: it takes 7/8 of the HP one character has (8749 of 9999, measured), whatever the defenses. It is an attack of its own (in the place of Confusion, which nothing uses: Lode Stone's data with 14/16 for its 12/16), with the looks and sound of his special. It is a blow, and hits as his Battle does (hit rate 100): it can be dodged, an Image takes it (the blow misses, and 1 time in 4 the Image is gone), and it misses a vanished character (Clear). As all the game's attacks of this kind (Demi, Quartr, Launcher, Lode Stone) it misses one who is protected from instant death (a Safety Bit or Memento Ring). Alone it never kills.
 - **Where final Kefka does nothing** he casts: Flare (no element, one character, whatever the magic defense), Flare Star (fire, the whole party: 80 x the target's level, shared among those it hits, whatever the defenses: 900 each to four at level 45), Aqua Rake (wind and water, the whole party) and Bio Blast (poison, the whole party, and it poisons and saps: at 53% HP and below, where Bio was). No turn of his lists is nothing.
 - **Megiddo** is Goner, renamed, and it sets one status on each one it hits, chosen for each: Dark, Poison, Imp, Mute, Muddle, Sleep, Slow or Stop, 1/8 each (`random_status_mod`). One who is protected from the status chosen gets none. As he charges up before it his eye flashes and fire comes out of his nostrils: a picture of them (`graphics/czar_fire.py`) is shown over his head in the place of Kefka's laughing head and taken away, as King Pug's lantern lights up.
-- **Terror** is Revenger remade: the Drain spell on the whole party with a power of 100 (the spell's is 38), with Revenger's looks, which Reflect and Runic do not stop and which is not dodged. He gets the HP each one loses.
+- **Terror** is Revenger remade: the Drain spell on the whole party with a power of 150 (the spell's is 38; about 1350 from each of four at a magic defense of 100, measured, where it was 840 with a power of 100 and his magic as it was), with Revenger's looks, which Reflect and Runic do not stop and which is not dodged. He gets the HP each one loses.
 
 ## Juggernaut
 
@@ -399,7 +399,7 @@ Nerapa at 1.75x the size of her sprite in this game (66x112 pixels: taller, her 
 
 ### Attacks
 
-- **Condemned** counts down over each one's head, and Doom is cast on them when it gets to 0. The count starts at 81 - (her level + a number below her level), and at 20 at the least: at her level of 71 it is always 20, which was 40 seconds for a party that did nothing. One who dies and is raised is no longer condemned.
+- **Condemned** counts down over each one's head, and Doom is cast on them when it gets to 0. In her battle the count starts at 15 + (0 to 10) + the target's stamina / 16, a number of its own for each one and each time (`condemned_count_mod`): 18 to 26 for a test party with stamina 28 to 39. A count is about 2 seconds; Haste and Slow change how fast it runs. The game's own is 81 - (the attacker's level + a number below that level), and 20 at the least: at her level of 71 that was 20 for everyone, every time, and the whole party's counts ran out within a second. One who dies and is raised is no longer condemned.
 - What she says before Last Rites is Nerapa's one line in the game. The box at the top holds 32 letters, so it is said in two texts, one after the other.
 - **Last Rites** is Goner, renamed, and it sets Condemned on those it hits: on those who are no longer condemned. One who still is keeps the count they have.
 - **Demon Whip** is final Kefka's Havoc Wing (her special: a blow at 4x damage), renamed, and shown as a red line across its target with the sound of a flail (a blow of its own in the table of the blows that specials are shown with, which no monster used).
@@ -464,7 +464,7 @@ Rules to keep:
 
 AtmaWeapon's sprite as it is (128x128 pixels) in colors of his own (`graphics/atmorpheus.py`): midnight blue where AtmaWeapon is stone, silver where it is gold, amber where it is blue. High defenses and healing of his own, with many weaknesses.
 
-**Stats:** final Kefka's, with +0 levels, 1.5x defense and 1.5x magic defense. Absorbs bolt and fire; nullifies pearl and ice; weak to earth, water, wind and poison. He has Reflect from the start (it does not wear off with time). Unlike final Kefka and the other final bosses he does not float, so Quake hits him, his own included.
+**Stats:** final Kefka's, with +0 levels, 1.5x defense and 1.5x magic defense. Absorbs bolt and fire; nullifies pearl; weak to earth, water, wind and poison. Ice (and no element) is taken as it is. He has Reflect from the start (it does not wear off with time). Unlike final Kefka and the other final bosses he does not float, so Quake hits him, his own included.
 
 ### Battle program
 

@@ -41,6 +41,8 @@ class KingPug(FinalBoss):
     LIFE_MINE_EFFECT = 0x46                 # a special effect nothing has (grudge ray's stop is 0x45)
     STOP_BYTE, STOP = 2, 0x10               # the third status byte
     GRUDGE_RAY_STOP_HIT_RATE = 65           # gumbo's muddle has that
+    GRUDGE_RAY_EFFECT, GRUDGE_RAY_STOPS = 0x45, 2       # a special effect nothing has; the most it stops
+    SLOW = 0x04                             # the third status byte
 
     # master pug's spells for his weakness: fire, ice, bolt, poison, wind, pearl, earth, water
     WEAKNESS_SPELLS = ["Ice 3", "Fire 3", "W Wind", "Pearl", "Bolt 3", "Bio", "CleanSweep", "Quake"]
@@ -217,7 +219,10 @@ class KingPug(FinalBoss):
         data.rom.set_bytes(cleaver + self.EFFECT_BYTE, [self.CLEAVER_EFFECT])
 
         # grudge ray may stop each one it hits, as uncle ulty's gumbo may muddle
-        self.status_chance_mod(data, name_id["Goner"], self.STOP_BYTE, self.STOP, self.GRUDGE_RAY_STOP_HIT_RATE)
+        # (at most two of them, and the others are slow: grudge_ray_statuses_mod)
+        goner_effect = ABILITY_DATA_START + name_id["Goner"] * AbilityData.DATA_SIZE + self.EFFECT_BYTE
+        assert data.rom.get_bytes(goner_effect, 1)[0] == 0xff, "the attack has a special effect"
+        data.rom.set_bytes(goner_effect, [self.GRUDGE_RAY_EFFECT])
 
     def battle_mod(self):
         # in pug's palette, with two of its colors for the gold of his crown
@@ -230,6 +235,7 @@ class KingPug(FinalBoss):
         self.damaged_condition_mod()
         self.grudge_ray_mod()
         self.cleaver_mod()
+        self.grudge_ray_statuses_mod()
         self.walk_mod()
 
         # his lantern lights up and shines before grudge ray: the glow is shown over it, and taken away
@@ -262,6 +268,65 @@ class KingPug(FinalBoss):
         Reserve(pointer, pointer + 1, "king pug: the cleaver's damage pointer").write(
             list((space.start_address & 0xffff).to_bytes(2, "little")))
         self.attack_special_animation_mod(name_id[self.CLEAVER], self.pug)
+
+    def grudge_ray_statuses_mod(self):
+        # grudge ray's special effect. each one it hits may be stopped (a hit rate of 65 against
+        # magic block, rolled for each, as gumbo may muddle), but no more than two of them: the
+        # others it hits are slow, as is one who is protected from stop. (all four stopped at once
+        # left the party nothing to do)
+        # for each strike the count starts over, and for each target hit: y = the target. 8 bit a, x and y
+        TARGET_EFFECTS, STRIKE_EFFECTS = 0x23dcd, 0x242e1
+        NOTHING, NOTHING_FOR_STRIKE = 0x388c, 0x3e8a
+        MULTIPLY, RANDOM = 0x4781, 0x4b65       # a * b, 0 to a - 1
+        target_magic_block = 0x3b55             # 255 - magic block * 2 + 1
+        vulnerable, status_to_set = 0x3330, 0x3de8      # the third status byte: not protected from, to set
+        stopped = 0x3eb3                        # a variable of the scripts that his does not use
+        chance = 0xee
+
+        pointer = TARGET_EFFECTS + self.GRUDGE_RAY_EFFECT * 2
+        assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
+        pointer_for_strike = STRIKE_EFFECTS + self.GRUDGE_RAY_EFFECT * 2
+        assert Read(pointer_for_strike, pointer_for_strike + 1) == list(NOTHING_FOR_STRIKE.to_bytes(2, "little"))
+
+        # (bank c2 has little room: what does not call its functions is in bank f0)
+        choose = Write(Bank.F0, [
+            asm.CMP(chance, asm.DIR),
+            asm.BGE("SLOW"),
+            asm.LDA(stopped, asm.ABS),
+            asm.CMP(self.GRUDGE_RAY_STOPS, asm.IMM8),
+            asm.BGE("SLOW"),
+            asm.LDA(vulnerable, asm.ABS_Y),
+            asm.AND(self.STOP, asm.IMM8),
+            asm.BEQ("SLOW"),
+            asm.INC(stopped, asm.ABS),
+            asm.BRA("SET"),
+            "SLOW",
+            asm.LDA(vulnerable, asm.ABS_Y),
+            asm.AND(self.SLOW, asm.IMM8),
+            "SET",
+            asm.ORA(status_to_set, asm.ABS_Y),
+            asm.STA(status_to_set, asm.ABS_Y),
+            asm.RTL(),
+        ], "king pug: grudge ray stops or slows")
+        for_target = Write(Bank.C2, [
+            asm.LDA(target_magic_block, asm.ABS_Y),
+            asm.XBA(),
+            asm.LDA(self.GRUDGE_RAY_STOP_HIT_RATE, asm.IMM8),
+            asm.JSR(MULTIPLY, asm.ABS),
+            asm.XBA(),
+            asm.STA(chance, asm.DIR),
+            asm.LDA(100, asm.IMM8),
+            asm.JSR(RANDOM, asm.ABS),
+            asm.JSL(choose.start_address_snes),
+            asm.RTS(),
+        ], "king pug: grudge ray stops or slows call")
+        for_strike = Write(Bank.C2, [
+            asm.STZ(stopped, asm.ABS),
+            asm.RTS(),
+        ], "king pug: grudge ray's count of the stopped")
+        for address, space in ((pointer, for_target), (pointer_for_strike, for_strike)):
+            Reserve(address, address + 1, "king pug: grudge ray effect pointer").write(
+                list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     def walk_mod(self):
         # two animations a script can ask for, as it can for the pugs' steps:

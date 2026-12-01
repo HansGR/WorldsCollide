@@ -15,6 +15,7 @@ class CzarDragon(FinalBoss):
     NAME = "CzarDragon"
     SKETCH = "Ultima"                  # sketched: ultima
     SPEED, DEFENSE, MAGIC_DEFENSE = 1.2, 0.9, 1.2   # of final kefka's
+    MAGIC = 1.15                            # his magic power (final kefka's is 8: 9)
 
     CZAR_DRAGON = 311                       # the unused enemy (a dragon, with graphics as his are)
     SCALE = (1, 1)                          # his sprite is 118x111 pixels: as it is
@@ -51,7 +52,7 @@ class CzarDragon(FinalBoss):
         (2, 0x10),      # stop
     ]
 
-    TERROR_SOURCE, TERROR_POWER = "Drain", 100
+    TERROR_SOURCE, TERROR_POWER = "Drain", 150
     ALL_CHARACTERS = 0x43                   # target
 
     # royal claw, where kefka has havoc wing: an attack of its own (in the place of confusion,
@@ -72,6 +73,7 @@ class CzarDragon(FinalBoss):
         czar = self.enemy(enemies)
         czar.name = self.NAME
         czar.speed = min(round(czar.speed * self.SPEED), 2 ** 8 - 1)
+        czar.magic = min(round(czar.magic * self.MAGIC), 2 ** 8 - 1)
         czar.defense = min(round(czar.defense * self.DEFENSE), 2 ** 8 - 1)
         czar.magic_defense = min(round(czar.magic_defense * self.MAGIC_DEFENSE), 2 ** 8 - 1)
         czar.immune_elements &= ~self.POISON_ELEMENT
