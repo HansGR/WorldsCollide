@@ -40,6 +40,7 @@ for frame in range(0, int(frames), 2):
             mp0[slot] = h.core.read_u16(0x3c08 + 2 * slot)
             hp0[slot] = h.core.read_u16(0x3bf4 + 2 * slot)
     boss0 = h.core.read_u16(0x3bf4 + 8)
+    if os.environ.get('FAKECMD'): w[0x3d48 + 8] = int(os.environ['FAKECMD'])     # the command he was last hit with
     h.run(2)
     b6 = w[0xb6]
     if b6 != last and b6 in NAMES: print(frame, "attack", NAMES[b6])
