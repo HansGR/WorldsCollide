@@ -27,6 +27,25 @@ How to read them:
 - HP conditions are percentages of his full HP. He changes list as soon as his HP crosses one (also upward, if he is healed), and the new list starts at its first entry.
 - Battle is his plain attack. With `-sfb` and ability scaling (`-ase`, `-asr`), the spells in a program (Ice 3, Train, Fallen One, Meteor, Ultima...) are scaled as final Kefka's are; the boss's own attacks are not.
 
+## Sketching a final boss
+
+Sketch has two outcomes for an enemy (one 1 time in 4, the other 3 in 4). Final Kefka's are his special and Ultima. For each of the others both are the same attack: the most powerful of his own that damages him (`SKETCH` in his class). They were measured by having each boss use his attacks on himself, which is what Sketch does with the game's own rules: the attack is done with the monster's level and stats.
+
+| Boss | Sketched | To him | The next best |
+|------|----------|--------|---------------|
+| Ultimaro | Yeti Punch (his special) | 9999 | Yeti Blast 3400, U'ghaaaa 3150. Ice Age and Storm heal him |
+| Uncle Ulty | Tentacle (his special) | 9999 | the Tentacle attack 7050, Ink Blast 3500, Gumbo 3100. Tsunami and CleanSweep heal him |
+| Grampaluma | Tiger Claw (his special) | 9999 | Chi Shock 3000, Eye Gouge 2600, Throat Jab 2450, Sweep 1300 |
+| King Pug | Cleaver | 9999 | Stab (his special) 9999 too, Grudge Ray 2900, Life Mine 2450 |
+| CzarDragon | Ultima | 4100 | Flare Star 2850, Megiddo 2200, Flare 1700. Royal Claw misses him, Aqua Rake heals him |
+| Juggernaut | Flare Star | 5680 | WaveCannon 3850, Giga Volt 3700, Crush 3600, Drill 3500, Diffuser 2250 |
+| Negarapa | Demon Whip (her special) | 9999 | Last Rites 2900, Flare 1750. Flare Star heals her; Demi and Shimsham miss her |
+| Atmorpheus | Empower | 9999 | Quake 6050 (it also hits the party), Breach 3000, GrandTrain 2250, Pierce 2000. Flare and Meteo bounce off him |
+
+- A special is 4x his Battle, which the boss's own defense lowers: it is 9999 to every boss but Juggernaut (and CzarDragon, who no longer has his in his turns).
+- Empower takes half of its target's most HP (9999 at the most), and heals and gives Regen only to a monster who uses it: sketched, it is the damage alone.
+- With `-scis` (Sketch and Control with the sketcher's stats) the attack is done with the sketcher's level and magic power or vigor, and these numbers change. Cleaver, Empower and Breach do not depend on stats; Flare Star is 80 x the level used.
+
 ## Ultimaro
 
 Umaro at 2x the size of his sprite (with the shadow under his feet removed).
@@ -411,6 +430,7 @@ Every final boss is final Kefka's enemy (298), in his formation and running his 
 - `giant_sprite_mod(..., lower = pixels)` puts a sprite less high than the mold lower in it, to be clear of the boxes at the top of the screen. His place in the formation is Kefka's, so the death animation is too.
 - `golem_mod(hp, hand = (130, 88))` gives him Golem's wall when he calls it: physical attacks do him no damage until they have done it this much (the damage is shown, and taken from the wall). Golem's hand is shown at `hand` on the screen when the wall takes a Fight (the game only shows it for a character: the Fight animation is given Golem's block for him too, and the hand's place, which the game reads from the character, is given).
 - `no_counters_in_final_death_mod()` stops the Condemned counters and takes them off the screen when the final death starts: with any of them shown, the game draws dark bars over the whole background while the final boss crumbles (its own bug).
+- `SKETCH = "attack name"` in the class is what sketching him does (both outcomes); `None` keeps final Kefka's.
 - `mp_damage_mod(data, attack)` has an attack take from its targets' MP what it takes from their HP.
 - `half_damage_mod(elements)` has him take half the damage of elements, which an enemy's data has no place for.
 - `random_status_mod(data, attack, statuses)` has an attack also set one of 8 statuses, chosen for each target it hits.

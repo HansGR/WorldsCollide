@@ -13,6 +13,7 @@ class CzarDragon(FinalBoss):
     #   Revenger    Terror: drains the whole party, and he gets what they lose
     #   Havoc Wing  Royal Claw: 7/8 of one character's hp (a new attack, with the looks of his special)
     NAME = "CzarDragon"
+    SKETCH = "Ultima"                  # sketched: ultima
     SPEED, DEFENSE, MAGIC_DEFENSE = 1.2, 0.9, 1.2   # of final kefka's
 
     CZAR_DRAGON = 311                       # the unused enemy (a dragon, with graphics as his are)

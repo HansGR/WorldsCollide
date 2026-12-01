@@ -85,6 +85,7 @@ class Data:
     def write(self):
         import final_boss
         final_boss.get().data_mod(self)
+        final_boss.get().sketch_mod(self.sketches)
 
         if self.args.steveify:
             import data.text as text

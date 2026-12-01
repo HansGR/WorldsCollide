@@ -21,6 +21,7 @@ class Grampaluma(FinalBoss):
     # a chromefist is an iron fist in chrome with 3500 hp: each turn it throws a dirk or attacks
     # twice, one as likely as the other
     NAME = "Grampaluma"
+    SKETCH = "Special"                 # sketched: tiger claw
     SPEED = 1.2                             # a fifth faster than final kefka, at his level
     VIGOR = 0.8                             # and a fifth less strong (a monster's vigor is the power of its blows)
 

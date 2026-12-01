@@ -62,6 +62,19 @@ class FinalBoss:
         # the battle's own code and graphics (battle/final_boss.py)
         pass
 
+    # what sketching him does (both of an enemy's two outcomes): the most powerful of his attacks
+    # that damages him, measured by having him use each on himself (final_boss/README.md).
+    # None: final kefka's own (his special 1 time in 4, or ultima)
+    SKETCH = None
+
+    def sketch_mod(self, sketches):
+        # (data/data.py, after the sketches' own changes)
+        if self.SKETCH is None:
+            return
+        from data.spell_names import name_id
+        sketch = sketches.sketches[self.enemy_id]
+        sketch.rare = sketch.common = name_id[self.SKETCH]
+
     # what follows is for the final bosses to use
 
     def enemy(self, enemies):

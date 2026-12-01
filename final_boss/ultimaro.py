@@ -16,6 +16,7 @@ class Ultimaro(FinalBoss):
     #   Revenger    Enrager: the bserk spell on the whole party
     #   Fallen One  (ice age in its place: ice 3 on the whole party, which may freeze as n. cross does)
     NAME = "Ultimaro"
+    SKETCH = "Special"                 # sketched: yeti punch
     LEVELS = 5
     SPEED = 1.2
 

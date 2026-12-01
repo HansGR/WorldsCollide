@@ -17,6 +17,7 @@ class Negarapa(FinalBoss):
     #   Havoc Wing  Demon Whip, with the sound of a flail and a red line
     #   Goner       Last Rites: it also sets condemned
     NAME = "Negarapa"
+    SKETCH = "Special"                 # sketched: demon whip
     NERAPA = "Nerapa"
     SPECIAL_NAME = "Demon Whip"
     SCALE = (1, 1)                          # her sprite (graphics/negarapa.py) is 66x112 pixels: as it is. taller, her head would be behind the boxes at the top

@@ -12,6 +12,7 @@ class Juggernaut(FinalBoss):
     #   HyperDrive  Crush, with the looks of io's
     #   Revenger    (mirrorcast in its place: he casts the esper that one of the party has equipped)
     NAME = "Juggernaut"
+    SKETCH = "Flare Star"              # sketched: flare star
     DEFENSE, MAGIC_DEFENSE = 1.8, 0.75      # of final kefka's
 
     TUNNEL_ARMOR = "TunnelArmr"

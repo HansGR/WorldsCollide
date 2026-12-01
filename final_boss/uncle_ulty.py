@@ -16,6 +16,7 @@ class UncleUlty(FinalBoss):
     #   Goner       Gumbo: he shows a shrimp before it, and it blinds
     #   Revenger    Imp Sonata: the imp spell on the whole party
     NAME = "Uncle Ulty"
+    SKETCH = "Special"                 # sketched: his special
     LEVELS = 5
     HP = 1.1                                # more than final kefka's, up to the most an enemy can have
 
