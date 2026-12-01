@@ -38,7 +38,7 @@ class Juggernaut(FinalBoss):
 
     # hit by magic: one of these, at any hp
     MAGIC, X_MAGIC, LORE, SUMMON = 0x02, 0x17, 0x0c, 0x19       # commands
-    MAGIC_ANSWERS = ["Missile", "Diffuser", "Atomic Ray"]
+    MAGIC_ANSWERS = ["Launcher", "Shrapnel", "HyperDrive"]      # (hyperdrive is his crush)
 
     ABILITY_NAMES = {
         "Goner"         : "Soul Flare",

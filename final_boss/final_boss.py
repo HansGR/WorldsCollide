@@ -1247,7 +1247,7 @@ class FinalBoss:
         QUEUE_ANIMATION_START, QUEUE_ANIMATION_END = 0x23414, 0x23416
         QUEUE_ANIMATION = 0x35ad
         SPECIAL_ATTACK_GRAPHICS = 0xf37c0       # a byte for each enemy
-        FIGHT_COMMAND, SPECIAL_ATTACK = 0x00, 0xef
+        FIGHT_COMMAND, SPECIAL_ATTACK = 0x00, 0x77     # (0xef as the fight command leaves it: halved, and the right hand)
         SPECIAL_FLAG = 0x01
 
         command, command_attack, graphic, flags = 0xb5, 0xb6, 0xb7, 0xa0
@@ -1299,17 +1299,14 @@ class FinalBoss:
             asm.PHA(),
             asm.LDA(command_attack, asm.DIR),
             asm.PHA(),
-            asm.LDA(flags, asm.DIR),
-            asm.PHA(),
-            asm.ORA(SPECIAL_FLAG, asm.IMM8),
-            asm.STA(flags, asm.DIR),
+            asm.LDA(flags, asm.DIR),                # (and it stays set, as for a special: the strike's
+            asm.ORA(SPECIAL_FLAG, asm.IMM8),        # flags are read after this, and without it the blow
+            asm.STA(flags, asm.DIR),                # is looked up among the weapons' and nothing is shown)
             asm.LDA(FIGHT_COMMAND, asm.IMM8),
             asm.STA(command, asm.DIR),
             asm.LDA(SPECIAL_ATTACK, asm.IMM8),
             asm.STA(command_attack, asm.DIR),
             asm.JSR(QUEUE_ANIMATION, asm.ABS),
-            asm.PLA(),
-            asm.STA(flags, asm.DIR),
             asm.PLA(),
             asm.STA(command_attack, asm.DIR),
             asm.PLA(),
