@@ -36,7 +36,7 @@ class KingPug(FinalBoss):
     GONER_TEXT = "......<wait 60 frames><end>"
     LULLABY_HIT_RATE = 90                   # the sleep spell's is 111
     LIFE_MINE = "Confusion"                 # an attack no script, sketch, control or rage uses
-    LIFE_MINE_DIVISOR = 64
+    LIFE_MINE_DIVISOR = 85                  # 3/4 of what 64 does (64 took more than a level 40 character's hp)
     LIFE_MINE_EFFECT = 0x46                 # a special effect nothing has (grudge ray's stop is 0x45)
     STOP_BYTE, STOP = 2, 0x10               # the third status byte
     GRUDGE_RAY_STOP_HIT_RATE = 65           # gumbo's muddle has that
