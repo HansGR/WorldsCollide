@@ -4135,3 +4135,9 @@ What decides whether an attack hits, from its data bytes (`data/ability_data.py`
 - **A cap on how many targets a status takes** (King Pug's Grudge Ray: two stopped, the others slow): a special effect has an entry "for each strike" (C2/42E1) and one "for each target" (C2/3DCD); the first zeroes a count, the second rolls and counts. The count is script variable 3 (`$3EB3`), which his script does not use.
 - A test that ORs statuses over a whole run must skip the first frames: before a battle is set up the status bytes hold leftovers (all four read "stopped").
 - Enemy data: bytes 0x17, 0x18, 0x19 of the 32 are absorbed, nullified and weak elements (`absorb_elements`, `immune_elements`, `weak_elements`), byte 7 magic power (`magic`), byte 6 magic defense.
+
+### Correction: whose stats Sketch uses (2026-12-01)
+
+- An earlier note here says vanilla Sketch does the attack "with the monster's level and stats". **Wrong for the level.** C2/2C21 puts the *sketcher's* level in `$11AF` when there is a sketcher (`$3417`); the vigor or magic power stays the monster's. WC's `-scis` (`enable_sketch_casters_stats`, a hook at C2/2C25) also swaps in the sketcher's magic power, or vigor x 2 for a physical attack.
+- So the "damage to him" numbers from `uc_self.py` (the boss casting on himself, at level 71 with his stats) rank a boss's attacks against each other, and are not what a player's Sketch does. They were taken out of the README. Attacks that do not depend on stats (King Pug's Cleaver) are the same either way.
+- Hans suspected this from play; I had stated the opposite from memory of how Sketch "is known" to work. **Read the code for a mechanic before building a table on it.**
