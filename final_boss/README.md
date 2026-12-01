@@ -40,11 +40,11 @@ Sketch has two outcomes for an enemy (one 1 time in 4, the other 3 in 4). Final 
 | CzarDragon | Ultima | 4100 | Flare Star 2850, Megiddo 2200, Flare 1700. Royal Claw misses him, Aqua Rake heals him |
 | Juggernaut | Flare Star | 5680 | WaveCannon 3850, Giga Volt 3700, Crush 3600, Drill 3500, Diffuser 2250 |
 | Negarapa | Demon Whip (her special) | 9999 | Last Rites 2900, Flare 1750. Flare Star heals her; Demi and Shimsham miss her |
-| Atmorpheus | Empower | 9999 | Quake 6050 (it also hits the party), Breach 3000, GrandTrain 2250, Pierce 2000. Flare and Meteo bounce off him |
+| Atmorpheus | Quake | 6050 | Breach 3000, GrandTrain 2250, Pierce 2000. Flare and Meteo bounce off him. He is weak to earth and does not float; the Quake hits everyone on both sides who does not float, the party too |
 
 - A special is 4x his Battle, which the boss's own defense lowers: it is 9999 to every boss but Juggernaut (and CzarDragon, who no longer has his in his turns).
-- Empower takes half of its target's most HP (9999 at the most), and heals and gives Regen only to a monster who uses it: sketched, it is the damage alone.
-- With `-scis` (Sketch and Control with the sketcher's stats) the attack is done with the sketcher's level and magic power or vigor, and these numbers change. Cleaver, Empower and Breach do not depend on stats; Flare Star is 80 x the level used.
+- No boss's Goner (U'ghaaaa, Gumbo, Chi Shock, Grudge Ray, Megiddo, Soul Flare, Last Rites, Empower) is what sketching him does: those are his own. (Empower would be 9999 to Atmorpheus: half of its target's most HP.)
+- With `-scis` (Sketch and Control with the sketcher's stats) the attack is done with the sketcher's level and magic power or vigor, and these numbers change. Cleaver does not depend on stats; Flare Star is 80 x the level used.
 
 ## Ultimaro
 

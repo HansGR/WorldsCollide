@@ -63,7 +63,8 @@ class FinalBoss:
         pass
 
     # what sketching him does (both of an enemy's two outcomes): the most powerful of his attacks
-    # that damages him, measured by having him use each on himself (final_boss/README.md).
+    # that damages him, measured by having him use each on himself (final_boss/README.md). not
+    # his goner (what each boss has made of it is his own to use).
     # None: final kefka's own (his special 1 time in 4, or ultima)
     SKETCH = None
 

@@ -13,7 +13,7 @@ class Atmorpheus(FinalBoss):
     #   Goner       Empower: half of each of the party's most hp and poison, and he gains 6666 hp and regen
     #   Fallen One  (he does not have it: he starts with meteo and two blow fish)
     NAME = "Atmorpheus"
-    SKETCH = "Goner"                   # sketched: empower: half of his most hp
+    SKETCH = "Quake"                   # sketched: quake, which he is weak to (and which hits the party too)
     ATMA_WEAPON = "AtmaWeapon"
     DEFENSE, MAGIC_DEFENSE = 1.5, 1.5       # of final kefka's
     SCALE = (1, 1)                          # atmaweapon's sprite is 128x128 pixels: as it is
