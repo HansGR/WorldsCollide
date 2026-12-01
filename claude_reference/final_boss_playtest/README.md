@@ -57,6 +57,10 @@ python3 uc_image.py <checkout of this branch> seed.smc FRAMES DEF MDEF id=name i
   but the core is on disk (`find / -name snes9x_libretro.so`), make a folder `stable_retro/` with
   an empty `__init__.py` and `cores/snes9x_libretro.so` linked into it, and put its parent on `PYTHONPATH`.
 
+`uc_self.py <checkout of this branch> seed.smc FRAMES id=name ...` has the boss use those attacks on
+himself, one a turn, and logs what each does to him: what sketching him would do (the game's Sketch
+uses the monster's level and stats), and whether an attack damages, heals or misses him.
+
 `common.py` and `uc_common.py` are its helpers: a small event script is written at CA/0490 of a
 copy of the seed and the game is pointed at it once it idles.
 
