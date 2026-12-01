@@ -13,7 +13,7 @@ class Juggernaut(FinalBoss):
     #   Revenger    (mirrorcast in its place: he casts the esper that one of the party has equipped)
     NAME = "Juggernaut"
     SKETCH = "Flare Star"              # sketched: flare star
-    DEFENSE, MAGIC_DEFENSE, SPEED = 1.8, 0.75, 1.5      # of final kefka's
+    DEFENSE, MAGIC_DEFENSE, SPEED = 1.8, 0.75, 1.75     # of final kefka's
     MAGIC = 2.0                             # his magic power (final kefka's is 8): his spells do about 1.75x
 
     TUNNEL_ARMOR = "TunnelArmr"
@@ -39,7 +39,7 @@ class Juggernaut(FinalBoss):
 
     # hit by magic: one of these, at any hp
     MAGIC, X_MAGIC, LORE, SUMMON = 0x02, 0x17, 0x0c, 0x19       # commands
-    MAGIC_ANSWERS = ["Launcher", "Shrapnel", "HyperDrive"]      # (hyperdrive is his crush)
+    MAGIC_ANSWERS = ["TekBarrier", "TekBarrier", "HyperDrive"]  # (safe and reflect on himself; hyperdrive is his crush)
 
     ABILITY_NAMES = {
         "Goner"         : "Soul Flare",
@@ -68,6 +68,7 @@ class Juggernaut(FinalBoss):
     NO_MIRROR_CAST = "Diffuser"
 
     HIT_BY_COMMAND, NOT_CHARGING = 0x01, 0x15                   # script conditions
+    SET_STATUS, SHELL = 0x0b, 21                                # a script's misc command: a status on himself (its number)
     DEFAULT, ALL_CHARACTERS, RANDOM_CHARACTER = 0x47, 0x43, 0x44    # targets: the attack's own, the party, one of it
 
     def enemies_mod(self, enemies):
@@ -103,8 +104,8 @@ class Juggernaut(FinalBoss):
         blow = ai_instr.RandomAttack(battle, nothing, special)
         blows = [index for index, instruction in enumerate(script.instructions) if instruction == blow]
         assert len(blows) == 3
-        for index, attack in zip(blows, (schiller, grav_bomb, giga_volt)):
-            script.instructions[index] = ai_instr.RandomAttack(battle, attack, special)
+        for index, turn in zip(blows, ((battle, schiller, special), (shrapnel, grav_bomb, special), (battle, giga_volt, special))):
+            script.instructions[index] = ai_instr.RandomAttack(*turn)
 
         # above 53% hp, every other turn: the armors' attacks, and the launcher where kefka has train
         fire, ice, bolt = (name_id[name] for name in self.LASERS)
@@ -122,6 +123,12 @@ class Juggernaut(FinalBoss):
         script.replace(ai_instr.RandomAttack(train, special, revenger), ai_instr.RandomAttack(shrapnel, special, MIRROR_CAST))
         script.replace(ai_instr.RandomAttack(special, special, nothing), ai_instr.RandomAttack(special, launcher, grav_bomb))
         script.replace(ai_instr.RandomAttack(special, nothing, nothing), ai_instr.RandomAttack(special, wave_cannon, giga_volt))
+
+        # soul flare also gives him shell (both times he has it)
+        goners = [index for index, instruction in enumerate(script.instructions) if instruction == ai_instr.Spell(name_id["Goner"])]
+        assert len(goners) == 2
+        for index in reversed(goners):
+            script.insert(index + 1, [ai_instr.Misc(self.SET_STATUS, self.SHELL)])
 
         # below 13% hp: crush twice where kefka has meteor
         instructions = script.instructions
@@ -162,6 +169,7 @@ class Juggernaut(FinalBoss):
         for commands in ((self.MAGIC, self.X_MAGIC), (self.LORE, self.SUMMON)):
             answer += [
                 ai_instr.If(self.HIT_BY_COMMAND, *commands),
+                ai_instr.SetTarget(self.DEFAULT),       # each one's own target: the condition leaves who hit him
                 ai_instr.RandomAttack(*answers),
                 ai_instr.EndIf(),
             ]

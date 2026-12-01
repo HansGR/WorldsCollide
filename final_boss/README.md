@@ -314,7 +314,7 @@ CzarDragon, a boss the game has an enemy for and never uses. His sprite is the o
 
 TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a formation's 128 pixels wide), without his shadow, low on the screen, and in chrome: his purple body in a dark cerulean chrome, his wheels and claws in bright chrome, and the red mark on his nose as it was.
 
-**Stats:** final Kefka's, with +0 levels, 1.5x speed, 2x magic power (16: his spells do about 1.8x, measured: to a magic defense of 100, Shrapnel 3700-4100 and Giga Volt 3400 on one character, WaveCannon 1850 and Diffuser 1000 on each of four), 1.8x defense (211: a blow does 0.32x what it does to final Kefka) and 0.75x magic defense (101: a spell does 1.28x). Weak to bolt and water, as TunnelArmr is. Image, Clear, Reflect, Safe, Shell and Regen can be set on him, by the party or by his own MirrorCast (Fenrir, Phantom, Carbunkl, ZoneSeek, Kirin), where final Kefka is protected from every status. He can be sapped too: the game blocks Regen and Seizure together or not at all. Since he can be made clear, the seed has the vanish/doom fix whether `-fvd` is set or not: a spell that kills does not get past his protection.
+**Stats:** final Kefka's, with +0 levels, 1.75x speed, 2x magic power (16: his spells do about 1.8x, measured: to a magic defense of 100, Shrapnel 3700-4100 and Giga Volt 3400 on one character, WaveCannon 1850 and Diffuser 1000 on each of four), 1.8x defense (211: a blow does 0.32x what it does to final Kefka) and 0.75x magic defense (101: a spell does 1.28x). Weak to bolt and water, as TunnelArmr is. Image, Clear, Reflect, Safe, Shell and Regen can be set on him, by the party or by his own MirrorCast (Fenrir, Phantom, Carbunkl, ZoneSeek, Kirin), where final Kefka is protected from every status. He can be sapped too: the game blocks Regen and Seizure together or not at all. Since he can be made clear, the seed has the vanish/doom fix whether `-fvd` is set or not: a spell that kills does not get past his protection.
 
 ### Battle program
 
@@ -323,26 +323,26 @@ TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a 
 
 **Below 13% HP** (if he is charging up from the list below when his HP gets here, he does that one first):
 1. "MagiTek engine going critical!", and he charges up
-2. Soul Flare
+2. Soul Flare, and he gets Shell
 3. Crush, then Crush (each on one of the party at random)
 
 **At 53% HP and below:**
 1. "MagiTek engine going critical!", and he charges up
-2. Soul Flare
+2. Soul Flare, and he gets Shell
 3. Drill / Flare Star / MirrorCast, then Drill / WaveCannon / Giga Volt
 4. Shrapnel / Drill / MirrorCast, then Drill / Launcher / Grav Bomb
 
 **Above 53% HP:**
 1. Battle / Schiller / Drill
 2. Atomic Ray / Launcher / Drill
-3. Battle / Grav Bomb / Drill
+3. Shrapnel / Grav Bomb / Drill
 4. Shrapnel / Launcher / Drill
 5. Battle / Giga Volt / Drill
 6. Diffuser / WaveCannon / Drill
 7. Launcher
 
 **When he is hit:**
-- By Magic, X-Magic, a Lore or an Esper, at any HP and also while he charges up: Launcher / Shrapnel / Crush, every time. Nothing else below is done for that hit. (It was not given while he charged up or in the turn after Soul Flare, as final Kefka's answers are not: at 53% HP and below that was half of the time, and below 13% two thirds.)
+- By Magic, X-Magic, a Lore or an Esper, at any HP and also while he charges up: TekBarrier / TekBarrier / Crush, every time. Nothing else below is done for that hit. (It was not given while he charged up or in the turn after Soul Flare, as final Kefka's answers are not: at 53% HP and below that was half of the time, and below 13% two thirds.)
 - Below 17% HP, when damaged (not while he charges up or in the turns after Soul Flare): nothing / Battle / Blaster
 - Below 49% HP, when damaged (the same): nothing / Battle / Crush
 
@@ -358,6 +358,7 @@ TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a 
 - **Atomic Ray** (fire, the whole party), **Shrapnel** (no element) and **Diffuser** (bolt, the whole party) are the armors' attacks, where final Kefka has Fire 3, Ice 3 and Bolt 3. At 53% HP and below, **Flare Star** (Io's: fire, the whole party, 80 x the target's level shared among those it hits) and Shrapnel are where he has Train.
 - **Where final Kefka does nothing** he has more of the armors' attacks: Schiller (blinds the whole party), Grav Bomb (half of the HP one character has; it misses one protected from instant death), Giga Volt and WaveCannon (bolt, the whole party: Giga Volt can be for one or for all, and as he casts it it is for all). No turn of his lists is nothing.
 - **Blaster** (Io's), where final Kefka has Ultima when he is hit below 17% HP: death for each of the party it hits, with a hit rate of 70 against magic block, rolled for each. It misses one protected from instant death. It killed 2 of 4, then 1 of the 2 left, in a test.
+- **TekBarrier** (the armors'), 2 times in 3 when he is hit by magic: Safe and Reflect on himself. While he has Reflect the party's spells bounce back at the party (those that can be reflected), and a spell that bounces does not hit him, so he does not answer it. Both wear off. **Shell** after each Soul Flare is set by his script (`Misc(0x0b, 21)`), with nothing shown.
 - **Crush** is HyperDrive, renamed, shown and sounding as Ultimaro's Yeti Punch is: a white burst on its target (the blow of Umaro's special, which is also that of Io's Crush). Below 13% HP he does it twice in a turn, where final Kefka has Meteor.
 
 
