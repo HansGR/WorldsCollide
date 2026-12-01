@@ -27,6 +27,7 @@ Every boss is final Kefka's enemy made over: his HP (62000), level (71) and stat
 - **When hit** entries are counters. Unless a section says otherwise they are skipped while the boss charges up and in the turn after the charged attack.
 - Battle is the boss's plain attack. His *special* is a blow at 4x Battle, lowered by defense like any blow.
 - When a boss dies he gets the final death animation and every other enemy goes with him.
+- **Sketch** lines name what sketching the boss does (both of the two outcomes): his strongest attack that damages him. How hard it hits depends on the sketcher: the game uses the sketcher's level, and with `-scis` their vigor or magic power too.
 - With `-sfb` and ability scaling (`-ase`, `-asr`), the game's own spells in a program are scaled as final Kefka's are. Attacks made for a boss are not.
 
 **Keep the programs current.** When a script changes, change it here: this file should always match the game. Write amounts as decimals or fractions (1.2x, 1/3) and every turn as its three choices.
@@ -40,7 +41,7 @@ Umaro at 2x size.
 - **Stats:** +5 levels, 1.2x speed.
 - **Elements:** absorbs ice and fire, nullifies bolt, weak to poison (he cannot be poisoned, but Poison and Bio do double damage).
 - **Statuses:** Safe, Shell, Haste, Regen, Slow and Seizure can be set on him, so the party can slow or sap him and Dispel removes his cherry buffs.
-- **Sketch:** Yeti Punch (9999 to him).
+- **Sketch:** Yeti Punch.
 
 ### Battle program
 
@@ -87,7 +88,7 @@ Ultros at 2x size.
 
 - **Stats:** +5 levels, 0.9x magic defense (122), 65535 HP.
 - **Elements:** absorbs water.
-- **Sketch:** Tentacle, his special (9999 to him).
+- **Sketch:** Tentacle, his special.
 
 ### Battle program
 
@@ -138,7 +139,7 @@ Dadaluma at 1.21x size, in purple, with two ChromeFists he calls in.
 - **Stats:** 1.2x speed, 0.8x battle power.
 - **Elements:** weak to fire and poison (he cannot be poisoned).
 - **Statuses:** Slow, Haste, Image and Reflect can be set on him.
-- **Sketch:** Tiger Claw, his special (9999 to him).
+- **Sketch:** Tiger Claw, his special.
 
 ### Battle program
 
@@ -200,7 +201,7 @@ Pug at 3x size, crowned, drawn from a later release's sprite.
 
 - **Stats:** 1.15x speed, 1.2x battle power, 65535 HP.
 - **Elements:** absorbs water until his first WallChange.
-- **Sketch:** Cleaver (9999 to him).
+- **Sketch:** Cleaver.
 
 ### Battle program
 
@@ -256,7 +257,7 @@ The game's unused boss, with the sprite a later release gave him.
 
 - **Stats:** 1.2x speed, 0.9x defense (105), 1.2x magic defense (162), 1.15x magic power (9).
 - **Elements:** half damage from fire, ice and bolt; absorbs wind. Unlike Kefka he takes poison damage.
-- **Sketch:** Ultima (about 4100 to him).
+- **Sketch:** Ultima.
 
 ### Battle program
 
@@ -302,7 +303,7 @@ TunnelArmr at 1.33x size, in chrome.
 - **Stats:** 1.75x speed (126), 2x magic power (16), 1.8x defense (211), 0.75x magic defense (101).
 - **Elements:** weak to bolt and water.
 - **Statuses:** Image, Clear, Reflect, Safe, Shell, Regen and Seizure can be set on him, by the party or by his own TekBarrier and MirrorCast. Because he can be made Clear, the vanish/doom fix is on for his seeds whether `-fvd` is set or not.
-- **Sketch:** Flare Star (5680 to him).
+- **Sketch:** Flare Star.
 
 ### Battle program
 
@@ -354,7 +355,7 @@ Nerapa at 1.75x size, drawn from a later release's sprite. Death on a clock: her
 
 - **Elements:** absorbs fire; weak to ice and pearl.
 - **Stages:** at 60% and 25% HP, where the others' are 53% and 13%.
-- **Sketch:** Demon Whip, her special (9999 to her).
+- **Sketch:** Demon Whip, her special.
 
 ### Battle program
 
@@ -402,7 +403,7 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 - **Stats:** 1.5x defense, 1.5x magic defense.
 - **Elements:** absorbs fire and bolt; nullifies pearl; weak to earth, water, wind and poison.
 - **Statuses:** permanent Reflect. He does not float, so Quake hits him, his own included.
-- **Sketch:** Quake (about 6050 to him; it hits the party as well).
+- **Sketch:** Quake, which he is weak to. It hits the party as well.
 
 ### Battle program
 
