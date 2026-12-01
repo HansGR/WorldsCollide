@@ -14,6 +14,7 @@ class Juggernaut(FinalBoss):
     NAME = "Juggernaut"
     SKETCH = "Flare Star"              # sketched: flare star
     DEFENSE, MAGIC_DEFENSE, SPEED = 1.8, 0.75, 1.5      # of final kefka's
+    MAGIC = 2.0                             # his magic power (final kefka's is 8): his spells do about 1.75x
 
     TUNNEL_ARMOR = "TunnelArmr"
     # drill, where kefka has havoc wing (his special: 4x his battle, which defense lowers): an attack
@@ -78,6 +79,7 @@ class Juggernaut(FinalBoss):
         # battle: drill has the power that is this part of it
         self.drill_power = max(1, round(((4 * juggernaut.vigor + self.MONSTER_VIGOR) * self.DRILL_BATTLE_POWER - self.MONSTER_VIGOR) / 4))
         juggernaut.speed = min(round(juggernaut.speed * self.SPEED), 2 ** 8 - 1)
+        juggernaut.magic = min(round(juggernaut.magic * self.MAGIC), 2 ** 8 - 1)
         juggernaut.defense = min(round(juggernaut.defense * self.DEFENSE), 2 ** 8 - 1)
         juggernaut.magic_defense = min(round(juggernaut.magic_defense * self.MAGIC_DEFENSE), 2 ** 8 - 1)
         juggernaut.weak_elements |= self.BOLT | self.WATER
