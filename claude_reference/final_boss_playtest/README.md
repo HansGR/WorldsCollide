@@ -17,7 +17,7 @@ python3 <here>/uc_playtest_seed.py -i vanilla.smc -o final_boss_playtest_<boss>.
 ```
 
 `flags_playtest.txt` is the testing seed's flags (a level 45 party of Terra, Locke, Celes and
-Edgar, with weapons, armor and items from `-si`). The script adds what the flags have no room for:
+Edgar, with weapons, armor and items from `-si`, and all 54 spells learned: the first objective, `-oa 31.54.54.0.0`, is "learn 54 spells" with no condition, so it is done as the game starts). The script adds what the flags have no room for:
 all 27 espers (`-stesp` takes 21 at the most) and `EXTRA_ITEMS`, some 50 more kinds of items (`-si`
 takes 30): the relics (Hero Rings, Earrings, Safety Bits, Ribbons, Memento Rings, Economizers, Gem
 Boxes, Offerings, Genji Gloves, Marvel Shoes and so on) and the best helmets, shields and weapons.
