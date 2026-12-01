@@ -39,7 +39,7 @@ class Juggernaut(FinalBoss):
 
     # hit by magic: one of these, at any hp
     MAGIC, X_MAGIC, LORE, SUMMON = 0x02, 0x17, 0x0c, 0x19       # commands
-    MAGIC_ANSWERS = ["TekBarrier", "TekBarrier", "HyperDrive"]  # (safe and reflect on himself; hyperdrive is his crush)
+    MAGIC_ANSWERS = ["TekBarrier", "HyperDrive"]    # safe and reflect on himself if he has no reflect, or else his crush
 
     ABILITY_NAMES = {
         "Goner"         : "Soul Flare",
@@ -68,6 +68,7 @@ class Juggernaut(FinalBoss):
     NO_MIRROR_CAST = "Diffuser"
 
     HIT_BY_COMMAND, NOT_CHARGING = 0x01, 0x15                   # script conditions
+    LACKS_STATUS, SELF, REFLECT = 0x09, 0x36, 23                # a script condition, its target and the status's number
     SET_STATUS, SHELL = 0x0b, 21                                # a script's misc command: a status on himself (its number)
     DEFAULT, ALL_CHARACTERS, RANDOM_CHARACTER = 0x47, 0x43, 0x44    # targets: the attack's own, the party, one of it
 
@@ -164,13 +165,20 @@ class Juggernaut(FinalBoss):
         # kefka's own answers are not given: at 53% hp and below that is half of the time or more
         instructions = script.instructions
         counters = instructions.index(ai_instr.EndIf(), instructions.index(ai_instr.EndMainLoop()))
-        answers = [name_id[name] for name in self.MAGIC_ANSWERS]
+        barrier, crush_answer = (name_id[name] for name in self.MAGIC_ANSWERS)
         answer = []
         for commands in ((self.MAGIC, self.X_MAGIC), (self.LORE, self.SUMMON)):
             answer += [
+                # without reflect: tekbarrier (it can be reflected itself: with reflect it would bounce to the party)
                 ai_instr.If(self.HIT_BY_COMMAND, *commands),
-                ai_instr.SetTarget(self.DEFAULT),       # each one's own target: the condition leaves who hit him
-                ai_instr.RandomAttack(*answers),
+                ai_instr.If(self.LACKS_STATUS, self.SELF, self.REFLECT),
+                ai_instr.SetTarget(self.DEFAULT),       # its own target: the conditions leave others
+                ai_instr.Spell(barrier),
+                ai_instr.EndIf(),
+                # with it: crush
+                ai_instr.If(self.HIT_BY_COMMAND, *commands),
+                ai_instr.SetTarget(self.DEFAULT),
+                ai_instr.Spell(crush_answer),
                 ai_instr.EndIf(),
             ]
         script.insert(counters + 1, answer)

@@ -342,7 +342,7 @@ TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a 
 7. Launcher
 
 **When he is hit:**
-- By Magic, X-Magic, a Lore or an Esper, at any HP and also while he charges up: TekBarrier / TekBarrier / Crush, every time. Nothing else below is done for that hit. (It was not given while he charged up or in the turn after Soul Flare, as final Kefka's answers are not: at 53% HP and below that was half of the time, and below 13% two thirds.)
+- By Magic, X-Magic, a Lore or an Esper, at any HP and also while he charges up: TekBarrier if he does not have Reflect, or else Crush. Every time. Nothing else below is done for that hit. (It was not given while he charged up or in the turn after Soul Flare, as final Kefka's answers are not: at 53% HP and below that was half of the time, and below 13% two thirds.)
 - Below 17% HP, when damaged (not while he charges up or in the turns after Soul Flare): nothing / Battle / Blaster
 - Below 49% HP, when damaged (the same): nothing / Battle / Crush
 
@@ -358,7 +358,7 @@ TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a 
 - **Atomic Ray** (fire, the whole party), **Shrapnel** (no element) and **Diffuser** (bolt, the whole party) are the armors' attacks, where final Kefka has Fire 3, Ice 3 and Bolt 3. At 53% HP and below, **Flare Star** (Io's: fire, the whole party, 80 x the target's level shared among those it hits) and Shrapnel are where he has Train.
 - **Where final Kefka does nothing** he has more of the armors' attacks: Schiller (blinds the whole party), Grav Bomb (half of the HP one character has; it misses one protected from instant death), Giga Volt and WaveCannon (bolt, the whole party: Giga Volt can be for one or for all, and as he casts it it is for all). No turn of his lists is nothing.
 - **Blaster** (Io's), where final Kefka has Ultima when he is hit below 17% HP: death for each of the party it hits, with a hit rate of 70 against magic block, rolled for each. It misses one protected from instant death. It killed 2 of 4, then 1 of the 2 left, in a test.
-- **TekBarrier** (the armors'), 2 times in 3 when he is hit by magic: Safe and Reflect on himself. While he has Reflect the party's spells bounce back at the party (those that can be reflected), and a spell that bounces does not hit him, so he does not answer it. Both wear off. **Shell** after each Soul Flare is set by his script (`Misc(0x0b, 21)`), with nothing shown.
+- **TekBarrier** (the armors'), when he is hit by magic without Reflect: Safe and Reflect on himself. (It can be reflected itself: cast with Reflect it bounced to one of the party, so with Reflect he does Crush.) While he has Reflect the party's spells bounce back at the party (those that can be reflected), and a spell that bounces does not hit him, so he does not answer it. Both wear off. **Shell** after each Soul Flare is set by his script (`Misc(0x0b, 21)`), with nothing shown.
 - **Crush** is HyperDrive, renamed, shown and sounding as Ultimaro's Yeti Punch is: a white burst on its target (the blow of Umaro's special, which is also that of Io's Crush). Below 13% HP he does it twice in a turn, where final Kefka has Meteor.
 
 
