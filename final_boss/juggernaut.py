@@ -13,7 +13,7 @@ class Juggernaut(FinalBoss):
     #   Revenger    (mirrorcast in its place: he casts the esper that one of the party has equipped)
     NAME = "Juggernaut"
     SKETCH = "Flare Star"              # sketched: flare star
-    DEFENSE, MAGIC_DEFENSE = 1.8, 0.75      # of final kefka's
+    DEFENSE, MAGIC_DEFENSE, SPEED = 1.8, 0.75, 1.5      # of final kefka's
 
     TUNNEL_ARMOR = "TunnelArmr"
     # drill, where kefka has havoc wing (his special: 4x his battle, which defense lowers): an attack
@@ -46,7 +46,7 @@ class Juggernaut(FinalBoss):
         "Revenger"      : "MirrorCast",     # (what his mirrorcast is named by: he does not use the attack)
     }
     GONER_TEXT = "MagiTek engine going critical!<wait 60 frames><end>"
-    SOUL_FLARE_POWER = 120                   # 12x rasp's
+    SOUL_FLARE_POWER = 180                   # 18x rasp's
     SOUL_FLARE_EFFECT = 0x47                 # a special effect that does nothing
     POWER_BYTE = 6                          # in an attack's data
 
@@ -77,6 +77,7 @@ class Juggernaut(FinalBoss):
         # a blow's damage goes with (4 x power + vigor), and the enemy's "vigor" here is the power of his
         # battle: drill has the power that is this part of it
         self.drill_power = max(1, round(((4 * juggernaut.vigor + self.MONSTER_VIGOR) * self.DRILL_BATTLE_POWER - self.MONSTER_VIGOR) / 4))
+        juggernaut.speed = min(round(juggernaut.speed * self.SPEED), 2 ** 8 - 1)
         juggernaut.defense = min(round(juggernaut.defense * self.DEFENSE), 2 ** 8 - 1)
         juggernaut.magic_defense = min(round(juggernaut.magic_defense * self.MAGIC_DEFENSE), 2 ** 8 - 1)
         juggernaut.weak_elements |= self.BOLT | self.WATER
@@ -103,10 +104,10 @@ class Juggernaut(FinalBoss):
         for index, attack in zip(blows, (schiller, grav_bomb, giga_volt)):
             script.instructions[index] = ai_instr.RandomAttack(battle, attack, special)
 
-        # above 53% hp, every other turn: the armors' attacks, and missile where kefka has train
+        # above 53% hp, every other turn: the armors' attacks, and the launcher where kefka has train
         fire, ice, bolt = (name_id[name] for name in self.LASERS)
-        script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special), ai_instr.RandomAttack(fire, missile, special))
-        script.replace(ai_instr.RandomAttack(name_id["Ice 3"], train, special), ai_instr.RandomAttack(ice, missile, special))
+        script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special), ai_instr.RandomAttack(fire, launcher, special))
+        script.replace(ai_instr.RandomAttack(name_id["Ice 3"], train, special), ai_instr.RandomAttack(ice, launcher, special))
         script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special), ai_instr.RandomAttack(bolt, wave_cannon, special))
 
         # at 53% hp and below, the turns after goner (soul flare): mirrorcast for revenger, flare
@@ -150,7 +151,8 @@ class Juggernaut(FinalBoss):
                         setattr(instruction, attack, drill)
 
         # hit by a spell (magic, x-magic, a lore or an esper): he answers, before what else he does
-        # when he is hit and after what he does when he dies. not while he charges up, as kefka's
+        # when he is hit and after what he does when he dies. also while he charges up, when
+        # kefka's own answers are not given: at 53% hp and below that is half of the time or more
         instructions = script.instructions
         counters = instructions.index(ai_instr.EndIf(), instructions.index(ai_instr.EndMainLoop()))
         answers = [name_id[name] for name in self.MAGIC_ANSWERS]
@@ -158,7 +160,6 @@ class Juggernaut(FinalBoss):
         for commands in ((self.MAGIC, self.X_MAGIC), (self.LORE, self.SUMMON)):
             answer += [
                 ai_instr.If(self.HIT_BY_COMMAND, *commands),
-                ai_instr.If(self.NOT_CHARGING, 0x00, 0x00),
                 ai_instr.RandomAttack(*answers),
                 ai_instr.EndIf(),
             ]

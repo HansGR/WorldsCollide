@@ -314,7 +314,7 @@ CzarDragon, a boss the game has an enemy for and never uses. His sprite is the o
 
 TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a formation's 128 pixels wide), without his shadow, low on the screen, and in chrome: his purple body in a dark cerulean chrome, his wheels and claws in bright chrome, and the red mark on his nose as it was.
 
-**Stats:** final Kefka's, with +0 levels, 1.8x defense (211: a blow does 0.32x what it does to final Kefka) and 0.75x magic defense (101: a spell does 1.28x). Weak to bolt and water, as TunnelArmr is. Image, Clear, Reflect, Safe, Shell and Regen can be set on him, by the party or by his own MirrorCast (Fenrir, Phantom, Carbunkl, ZoneSeek, Kirin), where final Kefka is protected from every status. He can be sapped too: the game blocks Regen and Seizure together or not at all. Since he can be made clear, the seed has the vanish/doom fix whether `-fvd` is set or not: a spell that kills does not get past his protection.
+**Stats:** final Kefka's, with +0 levels, 1.5x speed, 1.8x defense (211: a blow does 0.32x what it does to final Kefka) and 0.75x magic defense (101: a spell does 1.28x). Weak to bolt and water, as TunnelArmr is. Image, Clear, Reflect, Safe, Shell and Regen can be set on him, by the party or by his own MirrorCast (Fenrir, Phantom, Carbunkl, ZoneSeek, Kirin), where final Kefka is protected from every status. He can be sapped too: the game blocks Regen and Seizure together or not at all. Since he can be made clear, the seed has the vanish/doom fix whether `-fvd` is set or not: a spell that kills does not get past his protection.
 
 ### Battle program
 
@@ -334,15 +334,15 @@ TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a 
 
 **Above 53% HP:**
 1. Battle / Schiller / Drill
-2. Atomic Ray / Missile / Drill
+2. Atomic Ray / Launcher / Drill
 3. Battle / Grav Bomb / Drill
-4. Shrapnel / Missile / Drill
+4. Shrapnel / Launcher / Drill
 5. Battle / Giga Volt / Drill
 6. Diffuser / WaveCannon / Drill
 7. Launcher
 
 **When he is hit:**
-- By Magic, X-Magic, a Lore or an Esper, at any HP (not while he charges up): Missile / Diffuser / Atomic Ray. Nothing else below is done for that hit.
+- By Magic, X-Magic, a Lore or an Esper, at any HP and also while he charges up: Missile / Diffuser / Atomic Ray, every time. Nothing else below is done for that hit. (It was not given while he charged up or in the turn after Soul Flare, as final Kefka's answers are not: at 53% HP and below that was half of the time, and below 13% two thirds.)
 - Below 17% HP, when damaged (not while he charges up or in the turns after Soul Flare): nothing / Battle / Blaster
 - Below 49% HP, when damaged (the same): nothing / Battle / Crush
 
@@ -351,10 +351,10 @@ TunnelArmr at 1.33x the size of his sprite (127x79 pixels, the most that fits a 
 ### Attacks
 
 - **Drill** is where final Kefka has Havoc Wing (his special, 4x his Battle, which defense lowers: 9999 to a defense of 150). It is an attack of its own (in the place of Confusion, which nothing uses): a blow on one character with half the power of his Battle, whatever the defense: 3300 to 3650, measured the same at a defense of 0 and of 150 (his Battle does about 2900 to a defense of 150). As a blow it is dodged, an Image takes it, it misses the vanished, and the back row and Safe halve it. It has the looks of TunnelArmr's Drill.
-- **Soul Flare** is Goner with a power of 120 (12x Rasp's; Goner's is 220), and it takes from each one's MP half of what it takes from their HP, which is no more than twice the MP they have: one with 300 MP loses 600 HP and 300 MP, and one with 0 MP loses nothing (`mp_damage_mod` with `mp_cap` and `hp_twice`). What it would do without that limit is about 1000 to a magic defense of 100: one with 600 MP lost 1052 HP and 526 MP. He charges up before it, and in the place of Kefka's laughing head the red logo on his nose glows and gives off rays up and to the right (`graphics/juggernaut_logo.py`).
+- **Soul Flare** is Goner with a power of 180 (18x Rasp's; Goner's is 220), and it takes from each one's MP half of what it takes from their HP, which is no more than twice the MP they have: one with 300 MP loses 600 HP and 300 MP, and one with 0 MP loses nothing (`mp_damage_mod` with `mp_cap` and `hp_twice`). What it would do without that limit is about 1500 to a magic defense of 100: one with 700 MP lost 1400 HP and 700 MP. He charges up before it, and in the place of Kefka's laughing head the red logo on his nose glows and gives off rays up and to the right (`graphics/juggernaut_logo.py`).
 - **MirrorCast**, in the place of Revenger: he casts the esper that one of the party has equipped. A character of the party is chosen at random, and the next ones are tried if that one is dead or gone, has no esper, or has Ragnarok (which changes its target into an item). With none to cast it is Diffuser. It is named MirrorCast at the top of the screen (as the Magicite item names itself and not its esper), and the esper is shown as it is to a party attacked from behind: on his side. The party stays where it is while his esper is there (a summon hides the party; its colors still flicker dark as the esper comes and goes). It is his: it hits the party with his level and magic power, and one that heals or protects does so for him: Fenrir's Image, Phantom's Clear, Carbunkl's Reflect, ZoneSeek's Shell and Kirin's Regen take. With Golem he has a wall of his own: it has 9999 HP, and while it has any a physical attack takes its damage from the wall and not from his HP, the damage the wall took is shown on him (as for a character, it is worked out with a defense of 192 in place of his own), and Golem's hand comes up in front of him to take a Fight (`golem_mod`; the game's wall is the party's, whoever calls it). Odin and Raiden kill and Shoat turns to stone whoever is not protected. With Palidor he is carried off, and he lands on one of the party in a later turn (`carried_jump_mod`). (`MIRROR_CAST` in `data/enemy_script_custom_commands.py`. The espers that attack are kept from hitting characters by a flag of their data, which does not hold for him.)
 - **Launcher**, where final Kefka has Fallen One: several strikes on the party that each take half of what HP the one hit has left (one hit twice has 1/4 left, three times 1/8). It does not kill, and it misses one protected from instant death.
-- **Missile** takes 1/4 of the HP its target has left, and saps: in the turns above 53% HP where final Kefka has Train, and when he is hit by magic.
+- **Missile** takes 1/4 of the HP its target has left, and saps: one of the three when he is hit by magic. In the turns above 53% HP where final Kefka has Train he has the Launcher.
 - **Atomic Ray** (fire, the whole party), **Shrapnel** (no element) and **Diffuser** (bolt, the whole party) are the armors' attacks, where final Kefka has Fire 3, Ice 3 and Bolt 3. At 53% HP and below, **Flare Star** (Io's: fire, the whole party, 80 x the target's level shared among those it hits) and Shrapnel are where he has Train.
 - **Where final Kefka does nothing** he has more of the armors' attacks: Schiller (blinds the whole party), Grav Bomb (half of the HP one character has; it misses one protected from instant death), Giga Volt and WaveCannon (bolt, the whole party: Giga Volt can be for one or for all, and as he casts it it is for all). No turn of his lists is nothing.
 - **Blaster** (Io's), where final Kefka has Ultima when he is hit below 17% HP: death for each of the party it hits, with a hit rate of 70 against magic block, rolled for each. It misses one protected from instant death. It killed 2 of 4, then 1 of the 2 left, in a test.
