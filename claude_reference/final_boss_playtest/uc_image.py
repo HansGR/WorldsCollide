@@ -14,6 +14,9 @@ h, nav = boot(home, patched, {"battle": [0x4d, 0x65, 0x40 | 0x36] + IDLE})
 start(h, "battle")
 h.run(500)
 w = h.core.wram
+if os.environ.get('EXPSET'):
+    for c in range(16):
+        w[0x1611 + 37 * c:0x1611 + 37 * c + 3] = int(os.environ['EXPSET']).to_bytes(3, 'little')
 KIND = {"i": (0, 4), "c": (0x10, 0), "b": (0x10, 4), "n": (0, 0)}
 LAYOUT = os.environ.get("WANT", "nnnn")
 WANT = {s: KIND[LAYOUT[s]] for s in range(4)}
@@ -42,6 +45,9 @@ for frame in range(0, int(frames), 2):
     if b6 != last and b6 in NAMES: print(frame, "attack", NAMES[b6])
     last = b6
     boss = h.core.read_u16(0x3bf4 + 8)
+    bst = bytes(w[0x3ef8 + 8:0x3ef8 + 10]).hex() + ' ' + bytes(w[0x3ee4 + 8:0x3ee4 + 10]).hex()
+    if bst != globals().get('pbst'): print(frame, ' boss status', bst)
+    pbst = bst
     if boss > boss0 and not os.environ.get('HPPCT'): print(frame, " boss healed", boss - boss0, "[b6 %s]" % NAMES.get(b6, hex(b6)))
     for slot in range(4):
         a, b = w[0x3ee4 + 2 * slot], w[0x3ee5 + 2 * slot]
