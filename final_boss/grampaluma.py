@@ -77,7 +77,8 @@ class Grampaluma(FinalBoss):
     FLAGS, HEALED, THROWN, JUMPED = 0x01, 0, 1, 2       # a variable and three of its bits
     HIT_COUNT, MAGIC_HIT_COUNT = 0x03, 0x02
 
-    SELF, RANDOM_CHARACTER = 0x36, 0x44     # targets
+    SELF, RANDOM_CHARACTER, DEFAULT = 0x36, 0x44, 0x47      # targets (the last: the attack's own)
+    SHADOW_EDGE = 0x67                      # an attack value for a script: he throws a shadow edge (scripts_mod)
     USE, THROW = 0x00, 0x01
     FIGHT, MAGIC, X_MAGIC = 0x00, 0x02, 0x17    # commands
     JUMP_COMMAND = 0x16
@@ -95,6 +96,8 @@ class Grampaluma(FinalBoss):
         assert grampaluma.status_immunities.poison and not grampaluma.absorb_elements & self.POISON
         # for time warp: an enemy protected from slow or haste is protected from both
         grampaluma.status_immunities.haste = 0
+        grampaluma.status_immunities.reflect = 0        # (his own rflect, when he is hit below 17% hp)
+        grampaluma.status_immunities.image = 0          # (his own shadow edge)
         grampaluma.status_immunities.slow = 0
 
         self.eye_gouge_looks, self.throat_jab_looks = (enemies.get_enemy(name) for name in (self.EYE_GOUGE_LOOKS, self.THROAT_JAB_LOOKS))
@@ -184,11 +187,14 @@ class Grampaluma(FinalBoss):
         instructions = script.instructions
 
         # his attacks. a script can choose JUMP and THROW (a mithril knife) as it does its attacks
+        # and a shadow edge, with an attack value of its own
         from data.enemy_script_custom_commands import JUMP, THROW
         JUMP_COMMAND, THROW_COMMAND = 0x16, 0x08
+        SHADOW_EDGE = self.SHADOW_EDGE
         scripts.enemy_script_custom_commands.command_attacks_mod({
-            JUMP    : (JUMP_COMMAND, 0),
-            THROW   : (THROW_COMMAND, item_id["MithrilKnife"]),
+            JUMP        : (JUMP_COMMAND, 0),
+            THROW       : (THROW_COMMAND, item_id["MithrilKnife"]),
+            SHADOW_EDGE : (THROW_COMMAND, item_id["Shadow Edge"]),
         })
         special, train, revenger, nothing = (name_id[name] for name in ["Special", "Train", "Revenger", "Nothing"])
         sweep, eye_gouge, throat_jab, fight = name_id[self.SWEEP], name_id["HyperDrive"], name_id[self.THROAT_JAB], name_id["Battle"]
@@ -216,6 +222,20 @@ class Grampaluma(FinalBoss):
                        ai_instr.RandomAttack(fight, special, JUMP))
         script.replace(ai_instr.RandomAttack(special, special, nothing),
                        ai_instr.RandomAttack(THROW, sweep, fight))
+
+        # below 13% hp, where final kefka has meteor: a mithril knife for one of the party at
+        # random, then one of a jump, another knife or a shadow edge (which gives him an image)
+        meteor = instructions.index(ai_instr.Spell(name_id["Meteor"]))
+        assert isinstance(instructions[meteor - 1], ai_instr.SetTarget)
+        instructions[meteor - 1:meteor + 1] = [
+            ai_instr.SetTarget(self.RANDOM_CHARACTER), ai_instr.Spell(THROW),
+            ai_instr.SetTarget(self.DEFAULT), ai_instr.RandomAttack(JUMP, THROW, SHADOW_EDGE),     # (the edge is for himself)
+        ]
+
+        # hit below 17% hp: a shadow edge or rflect (each for himself: the target named there is
+        # each attack's own) or time warp, where final kefka has nothing, battle or ultima
+        script.replace(ai_instr.RandomAttack(nothing, fight, name_id["Ultima"]),
+                       ai_instr.RandomAttack(SHADOW_EDGE, revenger, name_id["Rflect"]))
 
         # hit below 49% hp: time warp where final kefka has hyperdrive
         script.replace(ai_instr.RandomAttack(nothing, fight, name_id["HyperDrive"]),

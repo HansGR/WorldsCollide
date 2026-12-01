@@ -45,6 +45,7 @@ class UncleUlty(FinalBoss):
     TSUNAMI_NAME = "Tsunami"
     TSUNAMI_POWER = 100                     # cleansweep has 50, el nino 61
     TSUNAMI_EFFECT = 0x46                   # a special effect that does nothing in the game (gumbo's muddle has 0x45)
+    ATTACKER = 0x47                         # target: who hit him last
     IMP_BYTE, IMP, SLOW_BYTE, SLOW = 0, 0x20, 2, 0x04      # statuses (byte, bit)
     POWER_BYTE, EFFECT_BYTE = 6, 9          # in an attack's data
 
@@ -86,6 +87,12 @@ class UncleUlty(FinalBoss):
 
         # tsunami where final kefka has fallen one, at the start of his turns above 53% hp
         script.replace(ai_instr.Spell(name_id["Fallen One"]), ai_instr.Spell(name_id[self.TSUNAMI]))
+        # and below 13% hp, where he has meteor
+        script.replace(ai_instr.Spell(name_id["Meteor"]), ai_instr.Spell(name_id[self.TSUNAMI]))
+        # hit below 17% hp: ink blast twice, on who hit him, where final kefka has nothing, battle or ultima
+        ink_blast = ai_instr.Spell(name_id["HyperDrive"])
+        script.replace(ai_instr.RandomAttack(nothing, name_id["Battle"], name_id["Ultima"]),
+                       [ink_blast, ai_instr.SetTarget(self.ATTACKER), ink_blast])
 
         # seize, entwine and discard: blocks above his turns, read every turn. each ends on a
         # condition that is never true, after what it does: the turn goes on with what follows

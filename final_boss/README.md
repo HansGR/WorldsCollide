@@ -56,7 +56,7 @@ Umaro at 2x the size of his sprite (with the shadow under his feet removed).
 7. Surge / Battle / Yeti Punch
 
 **When he is hit** (not while he charges up or in the turns after U'ghaaaa):
-- Below 17% HP, when damaged: nothing / Battle / Ultima
+- Below 17% HP, when damaged: nothing / Battle / Ice Age
 - Below 49% HP, when damaged: nothing / Battle / Yeti Blast
 
 **When he dies:** the final death, and every enemy goes with him.
@@ -88,7 +88,7 @@ Ultros at 2x the size of his sprite, without his shadow, and low enough on the s
 **Below 13% HP** (if he is charging up from the list below when his HP gets here, he does that one first):
 1. "Gwee-hee-hee...", "It's my special recipe!", and he charges up as a shrimp appears
 2. Gumbo
-3. Meteor
+3. Tsunami
 
 **At 53% HP and below:**
 1. "Gwee-hee-hee...", "It's my special recipe!", and he charges up as a shrimp appears
@@ -106,7 +106,7 @@ Ultros at 2x the size of his sprite, without his shadow, and low enough on the s
 7. CleanSweep / nothing / Tentacle
 
 **When he is hit** (not while he charges up or in the turns after Gumbo):
-- Below 17% HP, when damaged: nothing / Battle / Ultima
+- Below 17% HP, when damaged: Ink Blast, then Ink Blast (each on one of the party)
 - Below 49% HP, when damaged: nothing / Battle / Ink Blast
 
 **When he dies:** the final death, and every enemy goes with him.
@@ -142,7 +142,7 @@ Dadaluma, in purple pants (the strong reds, oranges and yellows of his palette i
 **Below 13% HP** (if he is charging up from the list below when his HP gets here, he does that one first):
 1. "Friends! Lovely to see you.", and he charges up
 2. Chi Shock
-3. Meteor
+3. MithrilKnife, then Jump / MithrilKnife / Shadow Edge
 
 **At 53% HP and below:**
 1. "Friends! Lovely to see you.", and he charges up
@@ -161,7 +161,7 @@ Dadaluma, in purple pants (the strong reds, oranges and yellows of his palette i
 **When he is hit:**
 - By Fight: one more hit counted for the Wing Edge (and then what follows)
 - By Magic or X-Magic: one more hit counted for the MithrilKnife and the jump (and then what follows)
-- Below 17% HP, when damaged (not while he charges up or in the turns after Chi Shock): nothing / Battle / Ultima
+- Below 17% HP, when damaged (not while he charges up or in the turns after Chi Shock): Shadow Edge / Time Warp / Rflect
 - Below 49% HP, when damaged (the same): nothing / Battle / Time Warp
 
 **When he dies:** the final death, and every enemy goes with him.
@@ -177,7 +177,7 @@ The heal usually takes him back above 53% HP (an X-Potion is 9999 HP to him): he
 - **Chi Shock** is Goner, and also saps everyone it hits. He charges up before it as final Kefka does, without the laughing head (it is replaced by an empty picture).
 - **Time Warp** is Revenger remade: Slow 2 on the whole party (hit rate 150, which Reflect and Runic do not stop), and Haste for every enemy in the battle, whether it hits or not. An enemy protected from Slow or Haste is protected from both, so he and the ChromeFists are protected from neither.
 - **Sweep**, Dadaluma's special, is an attack of its own (in the place of Confusion, which nothing in the game uses): an attack on one character, which saps. It is magic with no element, which is not reflected and can not be dodged: it goes through an Image (which stays), hits a vanished character (who is then no longer vanished, as with any magic), and is lowered by magic defense and Shell where the others are by defense and Safe. Its power is 0.67x Tentacle's: about 1750 to a magic defense of 100 (measured), a little under 2/3 of an Eye Gouge or Throat Jab at that defense. It is there to interrupt, not for its damage. It looks and sounds like Dadaluma's own Sweep: the blow his special attack is shown with (`attack_special_animation_mod`). It also interrupts the character it hits: what they had chosen to do and not yet done is dropped, their wait to act starts over (the bar goes back to empty and fills again), and if they were choosing what to do their menu closes and goes to the next one who is ready. They are not otherwise hindered. It is what the game does to a character when Control over them ends (C2/0783).
-- **MithrilKnife** is thrown at a character. **Jump** is Ultimaro's (2 to 4 landings).
+- **MithrilKnife** is thrown at a character. **Shadow Edge** is thrown too, and as in the party's hands it is for the thrower: it gives him an Image (a blow misses him, and 1 time in 4 the Image is gone). **Rflect** is the spell, on himself: spells bounce off him for a while. Final Kefka is protected from both statuses; he is not. **Jump** is Ultimaro's (2 to 4 landings).
 - He has no Train, HyperDrive or Fallen One, and no turn of his lists is nothing. Above 53% HP the six turns have Battle 3 times, Eye Gouge 3, Throat Jab 3, Sweep 4, Tiger Claw 4 and the MithrilKnife once.
 
 ### ChromeFists
@@ -204,9 +204,9 @@ He walks up to the party as the Pugs do. Every turn of the lists below ends with
 - "......", his lantern lights up and shines, and Grudge Ray at once
 
 **Below 13% HP** (3 steps):
-1. Meteor / Stab / Life Mine
-2. Stab / Lullaby / Meteor, then Stab / Battle / Battle
-3. Meteor / Life Mine / Stab
+1. Stab, then Stab / Train / Stop
+2. Stab, then Stab / Train / Stop
+3. Stab, then Stab / Train / Stop
 
 **At 53% HP and below** (4 steps):
 1. Stab / Life Mine / Lullaby, then Stab / Battle / Battle
@@ -226,7 +226,7 @@ After a Cleaver the list of his HP starts again at its first turn. When his HP c
 
 **When he is hit:**
 - When an attack with an element (a spell, or a weapon with one) damages him: WallChange. Nothing else below is done for that hit. An attack with no element, or one that does him no damage (he takes none from 7 of the 8 elements after a WallChange, and absorbs one), does not.
-- Below 17% HP, when damaged: nothing / Battle / Ultima
+- Below 17% HP, when damaged: Life Mine, then nothing / Life Mine / Lullaby
 - Below 49% HP, when damaged: nothing / Battle / Life Mine
 - At 49% HP and above, when damaged: nothing / Battle / Battle. Final Kefka does nothing when hit there.
 
@@ -486,4 +486,4 @@ AtmaWeapon's sprite as it is (128x128 pixels) in colors of his own (`graphics/at
 
 ## Open decisions
 
-- **Meteor and Ultima** (2026-11-30, to come back to): they make sense for CzarDragon's last stage, and not for every boss. Who still has them from final Kefka's script: Meteor as the last turn below 13% HP for Uncle Ulty, Grampaluma and CzarDragon (keeping), and in King Pug's three turns there; Ultima as one of three when damaged below 17% HP for Ultimaro, Uncle Ulty, Grampaluma, King Pug and CzarDragon (keeping). Juggernaut has Crush twice and Blaster in their places, Negarapa Flare Star and X-Zone; Atmorpheus never had them. To decide: what replaces each, whether the last stage should stay as dangerous (both hit the whole party whatever the defenses), and whether the "nothing" in those counters goes too.
+- None. (Meteor and Ultima, 2026-12-01: only CzarDragon keeps final Kefka's Meteor below 13% HP and Ultima when hit below 17%. In their places: Ultimaro N. Cross / Jump / Jump and Ice Age; Uncle Ulty Tsunami and Ink Blast twice; Grampaluma a MithrilKnife then Jump / MithrilKnife / Shadow Edge, and Shadow Edge / Time Warp / Rflect; King Pug Stab then Stab / Train / Stop, and Life Mine then nothing / Life Mine / Lullaby; Juggernaut Crush twice and Blaster; Negarapa Flare Star and X-Zone. Atmorpheus never had them.)

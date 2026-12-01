@@ -76,6 +76,9 @@ class Ultimaro(FinalBoss):
 
         # below 13% hp, after u'ghaaaa: n. cross or a jump, where final kefka has meteor
         script.replace(ai_instr.Spell(name_id["Meteor"]), ai_instr.RandomAttack(name_id["N. Cross"], JUMP, JUMP))
+        # hit below 17% hp: ice age where final kefka has ultima
+        script.replace(ai_instr.RandomAttack(nothing, battle, name_id["Ultima"]),
+                       ai_instr.RandomAttack(nothing, battle, name_id[self.ICE_AGE]))
 
         # the green cherry does for him what it does for umaro (whose script says "power 100 times
         # up" and sets these four on him): safe, shell, haste and regen, each time he eats one

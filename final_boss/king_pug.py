@@ -134,9 +134,7 @@ class KingPug(FinalBoss):
             + cleaver_after(self.STEPS_FIRST_PHASE)
             # below 13% hp
             + [last_phase]
-            + walk((meteor, special, life_mine),
-                   [(special, lullaby, meteor), (special, battle, battle)],
-                   (meteor, life_mine, special))
+            + walk(*[[special, (special, train, stop)]] * self.STEPS_LAST_PHASE)
             + [ai_instr.EndIf()]
             # at 53% hp and below
             + [second_phase]
@@ -166,6 +164,11 @@ class KingPug(FinalBoss):
         # hit below 49% hp: life mine for hyperdrive (master pug answers with step mine)
         script.replace(ai_instr.RandomAttack(nothing, battle, name_id["HyperDrive"]),
                        ai_instr.RandomAttack(nothing, battle, life_mine))
+
+        # hit below 17% hp: life mine, then one of three, where final kefka has nothing, battle or ultima
+        script.replace(ai_instr.RandomAttack(nothing, battle, name_id["Ultima"]),
+                       [ai_instr.Spell(life_mine), ai_instr.SetTarget(self.ATTACKER),
+                        ai_instr.RandomAttack(nothing, life_mine, lullaby)])
 
         # hit at any other hp: battle (final kefka does nothing when hit above 49% hp). the last of
         # what he does when he is hit, under the same conditions as kefka's own
