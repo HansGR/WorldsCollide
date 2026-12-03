@@ -23,7 +23,7 @@ WANT = {s: KIND[LAYOUT[s]] for s in range(4)}
 NAMES = {int(n.split("=")[0]): n.split("=")[1] for n in sys.argv[6:]}
 last = None; dead = set()
 for frame in range(0, int(frames), 2):
-    if frame % 40 == 0: h.press("A", hold = 2, wait = 0)
+    if frame % 40 == 0 and not os.environ.get('NOATTACK'): h.press("A", hold = 2, wait = 0)
     hp0 = {}; mp0 = {}
     if os.environ.get('HPPCT'): h.core.write_u16(0x3bf4 + 8, h.core.read_u16(0x3c1c + 8) * int(os.environ['HPPCT']) // 100)
     for slot in range(4):
@@ -47,7 +47,7 @@ for frame in range(0, int(frames), 2):
         ids = [int(v) for v in os.environ['SHOTAT'].split(',')]
         if b6 in ids and b6 != last: shot_until = frame + int(os.environ.get('SHOTLEN', 90)); shot_name = b6
         if frame < globals().get('shot_until', -1):
-            if frame % 6 == 0: h.screenshot('%s/a%03d_%05d.png' % (os.environ['SHOTDIR'], shot_name, frame))
+            if frame % int(os.environ.get('SHOTEVERY', 6)) == 0: h.screenshot('%s/a%03d_%05d.png' % (os.environ['SHOTDIR'], shot_name, frame))
             snd = (w[0x1300], w[0x1301], w[0x1302])
             if snd != globals().get('psnd'): print(frame, '  sound request %02x %02x %02x' % snd)
             psnd = snd
