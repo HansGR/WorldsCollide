@@ -38,6 +38,7 @@ class Negarapa(FinalBoss):
     CHARACTERS = [0x48, 0x49, 0x4a, 0x4b]   # targets: each of the party (condemned is for one)
     ATTACKER = 0x47                         # target: who hit her last
     NOT_CHARGING, HIT = 0x15, 0x05          # script conditions
+    HEAD, CHARGING_VARIABLE = 0x0a, 0x00    # the animation of the laughing head; the script variable with the "charging" bits
     COUNTERS = ["Special", "Battle", "Nothing"]
     # calmness: the special attack of sleep (kefka's last tier): a blow that does no damage and
     # kills, dodged as a blow is and stopped by protection from death. an attack of her own, in
@@ -144,6 +145,19 @@ class Negarapa(FinalBoss):
         assert len(said) == 2
         for index in reversed(said):
             script.insert(index + 1, [ai_instr.Message(self.GONER_TEXT_2_ID)])
+
+        # no turn of charging up: the skull appears and last rites follows in the same turn, and
+        # she is never "charging" (which is when her counters are skipped, as final kefka's are from
+        # the head to the turn after goner): she answers every hit
+        instructions = script.instructions
+        end = instructions.index(ai_instr.EndMainLoop())
+        heads = [index for index in range(end) if instructions[index] == ai_instr.Animate(self.HEAD, 0x01, 0x00)]
+        assert len(heads) == 2 and all(instructions[index + 1] == ai_instr.EndTurn() for index in heads)
+        charging = [index for index in range(end) if isinstance(instructions[index], ai_instr.Bits)
+                    and instructions[index]()[2] == self.CHARGING_VARIABLE]
+        assert len(charging) == 6
+        for index in sorted(charging + [index + 1 for index in heads], reverse = True):
+            del instructions[index]
 
         # hit: below 17% hp two of hers, where final kefka has nothing, battle or ultima. at any other hp one of
         # her counters on who hit her: in the place of his below 49% hp, and (the last of what she

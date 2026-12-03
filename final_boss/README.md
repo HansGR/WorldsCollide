@@ -362,15 +362,13 @@ Nerapa at 1.75x size, drawn from a later release's sprite. Death on a clock: her
 **First turn:** Condemned on each of the party.
 
 **Below 25% HP:**
-1. "Mwa-ha-ha... You think...", "...I'm going to let you escape?", and she charges up
-2. Last Rites
-3. Flare Star
+1. "Mwa-ha-ha... You think...", "...I'm going to let you escape?", the skull, and Last Rites
+2. Flare Star
 
 **At 60% HP and below:**
-1. "Mwa-ha-ha... You think...", "...I'm going to let you escape?", and she charges up
-2. Last Rites
-3. Quartr / Fire 3 / X-Zone, then Demon Whip / Doom / nothing
-4. Merton / Quartr / Battle, then Flare / nothing / nothing
+1. "Mwa-ha-ha... You think...", "...I'm going to let you escape?", the skull, and Last Rites
+2. Quartr / Fire 3 / X-Zone, then Demon Whip / Doom / nothing
+3. Merton / Quartr / Battle, then Flare / nothing / nothing
 
 **Above 60% HP:**
 1. Fire 3 / S. Cross / Demon Whip
@@ -380,14 +378,14 @@ Nerapa at 1.75x size, drawn from a later release's sprite. Death on a clock: her
 5. S. Cross / Demi / Demon Whip
 6. Battle / Doom / nothing
 
-**When hit:**
+**When hit** (always: she never charges up):
 - Below 17% HP, when damaged: Doom / Calmness / Demon Whip, then Doom / Demon Whip / Battle
 - At any other HP: Demon Whip / Battle / nothing
 
 ### Attacks
 
 - **Condemned**: a count over the character's head; Doom is cast on them when it reaches 0. In her battle it starts at **8 + (0 to 10) + stamina / 4**: 20 on average, 12 to 22 for Strago (stamina 19) and 19 to 29 for Umaro (46). A count is about 2 seconds, and Haste and Slow change its pace. A character who dies and is raised is no longer condemned.
-- **Last Rites**: Goner; it also sets Condemned on anyone it hits who is not condemned. A skull appears as she charges up.
+- **Last Rites**: Goner; it also sets Condemned on anyone it hits who is not condemned. A skull appears just before it; there is no turn of charging up.
 - **Demon Whip**: her special, shown as a red lash.
 - **Calmness**: the blow of Sleep (Kefka's last tier): no damage, it kills. Physical: it rolls against evasion and Image and misses Clear; protection from instant death stops it.
 - **Demi** takes 1/2 of the target's current HP; **Quartr** takes 3/4 from the whole party. Neither kills.
@@ -520,6 +518,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-03**
 
+- Negarapa: no charge-up turn before Last Rites (the skull, then Last Rites at once), and her counters are never switched off.
 - Negarapa: stronger counters. Below 17% HP: Doom / Calmness / Demon Whip, then Doom / Demon Whip / Battle (was nothing / Battle / X-Zone, which missed too often). Otherwise Demon Whip in place of Shimsham.
 - King Pug: Grudge Ray's Stop and Slow go by the party's levels (two highest stopped, the next slowed) in place of a roll.
 
