@@ -4145,3 +4145,7 @@ What decides whether an attack hits, from its data bytes (`data/ability_data.py`
 ### King Pug's Grudge Ray by level (2026-12-03)
 
 Grudge Ray's per-target special effect (0x45) no longer rolls: it ranks the living characters (`$3018,X` AND `$3A74`) by battle level (`$3B18,X`, ties to the earlier slot) and stops ranks below `min(2, living - 1)`, slows the rank equal to it, and leaves the rest. The per-strike effect and the hit-rate constant are gone; the code is all in F0 behind a 4-byte C2 stub. Test: `uc_grudge.py` with `LEVELS=40,50,45,30` and `GONE=1,2` (slots written dead before the opener); needs the plain emulator seed (`-s uc4 ... -fb kingpug`, without the playtest flags, or the boot script times out).
+
+### Negarapa's Calmness (2026-12-03)
+
+"Calmness" is not an attack id: it is the special of Sleep (enemy 351, special byte `0x47` = no damage + status 7, Death; graphic 21, a column of white lines). A monster's special byte (`$322D,X`, read at C2/3302): bit 6 zeroes the power and sets `$11A7` bit 0, bit 7 sets "can't be dodged", and the low six bits are a status number below 0x20, damage steps 0x20–0x2F, drain 0x30/0x31. Negarapa has her own copy in the Confusion slot: Tentacle's data, one target, power 0, flags4 |= 0x01, status byte 1 = 0x80, dodgeable at hit rate 100, miss-if-death-protected, shown through `attack_special_animation_mod` with Sleep's graphic. Verified in the emulator: kills, spares the death-protected, blow seen.
