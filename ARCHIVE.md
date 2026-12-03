@@ -4153,3 +4153,7 @@ Grudge Ray's per-target special effect (0x45) no longer rolls: it ranks the livi
 ### Negarapa without a charge-up (2026-12-03)
 
 Final Kefka's Goner blocks are: texts, `F9 01 00 00` (set "charging", bit 0 of variable 0; the 53% block also bit 1), `FA 0A` (head), `FD` (the charge turn), Goner, `FD`, …, `F9 02 00 0x` (clear). The counter blocks test `FC 15 00 00`, so counters were off from the head until the clear: in the last phase (charge / Goner / attack, cleared only after the attack) two turns of three. Negarapa's script deletes the six `F9 .. 00 ..` instructions and the `FD` after each head: text, skull and Last Rites happen in one turn and the counters are never off. `uc_image.py` got `NOATTACK=1` (the party does nothing, so her own turns are not buried under counters); in its logs `b6` 0xbb is a Demon Whip / Battle blow and text ids (140, 18) and the head (10) can be given to `SHOTAT` to capture what precedes an attack.
+
+### Last Rites and death protection (2026-12-03)
+
+Last Rites (Negarapa's Goner) used to carry Condemned in its attack data, which also condemned characters protected from instant death (`$3AA1,Y` bit 0x04); their count ended in a Doom that missed. Condemned now comes from a per-target special effect (0x46): skip if protected, otherwise OR `0x01 AND $331D,Y` into `$3DD5,Y` (second status byte: not-immune, to-set). The Condemned attack itself (139) already has miss-if-death-protected. Test: `uc_lastrites.py` (slots 0 and 1 protected → only 2 and 3 condemned).
