@@ -38,7 +38,15 @@ class Negarapa(FinalBoss):
     CHARACTERS = [0x48, 0x49, 0x4a, 0x4b]   # targets: each of the party (condemned is for one)
     ATTACKER = 0x47                         # target: who hit her last
     NOT_CHARGING, HIT = 0x15, 0x05          # script conditions
-    COUNTERS = ["Shimsham", "Battle", "Nothing"]
+    COUNTERS = ["Special", "Battle", "Nothing"]
+    # calmness: the special attack of sleep (kefka's last tier): a blow that does no damage and
+    # kills, dodged as a blow is and stopped by protection from death. an attack of her own, in
+    # the place of one nothing of hers uses, shown as sleep's is
+    CALMNESS, CALMNESS_NAME, CALMNESS_SOURCE, SLEEP = "Confusion", "Calmness", "Tentacle", "Sleep"
+    ONE_TARGET = 0x41                       # an attack's targets
+    FLAGS1_BYTE, FLAGS3_BYTE, POWER_BYTE, FLAGS4_BYTE, HIT_RATE_BYTE, STATUS_1_BYTE = 2, 4, 6, 7, 8, 10
+    MISS_IF_DEATH_PROTECTED, NOT_DODGED, NO_DAMAGE, DEATH = 0x02, 0x20, 0x01, 0x80
+    BLOW_HIT_RATE = 100                     # the hit rate of the enemies' own blows
     # where condemned counts from, in her battle: this, plus 0 to 10, plus the target's stamina / 4.
     # 20 on average: the 14 characters' stamina is 19 (strago) to 46 (umaro), 30.5 on average,
     # and a quarter of it (rounded down) 7.2, so it starts from 20 - 5 - 7
@@ -60,6 +68,7 @@ class Negarapa(FinalBoss):
 
     def enemies_mod(self, enemies):
         self.nerapa = enemies.get_enemy(self.NERAPA)
+        self.sleep = enemies.get_enemy(self.SLEEP)
         negarapa = self.enemy(enemies)
         negarapa.name = self.NAME
         negarapa.special_name = self.SPECIAL_NAME
@@ -136,12 +145,14 @@ class Negarapa(FinalBoss):
         for index in reversed(said):
             script.insert(index + 1, [ai_instr.Message(self.GONER_TEXT_2_ID)])
 
-        # hit: below 17% hp final kefka's own (nothing, battle or ultima). at any other hp one of
+        # hit: below 17% hp two of hers, where final kefka has nothing, battle or ultima. at any other hp one of
         # her counters on who hit her: in the place of his below 49% hp, and (the last of what she
         # does when she is hit, under the same conditions as kefka's own) above that, where he
         # does nothing
+        calmness = name_id[self.CALMNESS]
         script.replace(ai_instr.RandomAttack(nothing, battle, name_id["Ultima"]),
-                       ai_instr.RandomAttack(nothing, battle, x_zone))
+                       [ai_instr.RandomAttack(doom, calmness, special), ai_instr.SetTarget(self.ATTACKER),
+                        ai_instr.RandomAttack(doom, special, battle)])
         counter = ai_instr.RandomAttack(*(name_id[name] for name in self.COUNTERS))
         script.replace(ai_instr.RandomAttack(nothing, battle, name_id["HyperDrive"]), counter)
         script.insert(len(script.instructions) - 1, [
@@ -164,6 +175,18 @@ class Negarapa(FinalBoss):
         status = ABILITY_DATA_START + name_id["Goner"] * AbilityData.DATA_SIZE + self.STATUS_2_BYTE
         data.rom.set_bytes(status, [data.rom.get_bytes(status, 1)[0] | self.CONDEMNED_STATUS])
 
+        # calmness
+        calmness = self.new_attack_mod(data, name_id[self.CALMNESS], name_id[self.CALMNESS_SOURCE], self.CALMNESS_NAME)
+        def flags(byte, on = 0, off = 0):
+            data.rom.set_bytes(calmness + byte, [(data.rom.get_bytes(calmness + byte, 1)[0] | on) & ~off & 0xff])
+        data.rom.set_bytes(calmness, [self.ONE_TARGET])
+        flags(self.FLAGS1_BYTE, on = self.MISS_IF_DEATH_PROTECTED)
+        flags(self.FLAGS3_BYTE, off = self.NOT_DODGED)
+        flags(self.FLAGS4_BYTE, on = self.NO_DAMAGE)
+        flags(self.STATUS_1_BYTE, on = self.DEATH)
+        data.rom.set_bytes(calmness + self.POWER_BYTE, [0])
+        data.rom.set_bytes(calmness + self.HIT_RATE_BYTE, [self.BLOW_HIT_RATE])
+
     def battle_mod(self):
         self.giant_sprite_mod(self.nerapa, pixels = negarapa_sprite.pixels(), palette = negarapa_sprite.palette(),
                               scale = self.SCALE, lower = self.LOWER, right = self.RIGHT)
@@ -179,6 +202,10 @@ class Negarapa(FinalBoss):
         Reserve(graphic, graphic + self.SPECIAL_GRAPHIC_SIZE - 1, "demon whip graphic").write(self.WHIP)
         special = self.SPECIAL_ATTACK_GRAPHICS + self.enemy_id
         Reserve(special, special, "final kefka special attack graphic").write(self.WHIP_GRAPHIC)
+
+        # calmness is shown as sleep's special attack is
+        from data.spell_names import name_id
+        self.attack_special_animation_mod(name_id[self.CALMNESS], self.sleep)
 
         # she charges up before last rites as final kefka does before goner, and his laughing head
         # is a skull with skin hanging off it: his head in other colors, with a few details

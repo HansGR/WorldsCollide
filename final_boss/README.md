@@ -381,18 +381,19 @@ Nerapa at 1.75x size, drawn from a later release's sprite. Death on a clock: her
 6. Battle / Doom / nothing
 
 **When hit:**
-- Below 17% HP, when damaged: nothing / Battle / X-Zone
-- At any other HP: Shimsham / Battle / nothing
+- Below 17% HP, when damaged: Doom / Calmness / Demon Whip, then Doom / Demon Whip / Battle
+- At any other HP: Demon Whip / Battle / nothing
 
 ### Attacks
 
 - **Condemned**: a count over the character's head; Doom is cast on them when it reaches 0. In her battle it starts at **8 + (0 to 10) + stamina / 4**: 20 on average, 12 to 22 for Strago (stamina 19) and 19 to 29 for Umaro (46). A count is about 2 seconds, and Haste and Slow change its pace. A character who dies and is raised is no longer condemned.
 - **Last Rites**: Goner; it also sets Condemned on anyone it hits who is not condemned. A skull appears as she charges up.
 - **Demon Whip**: her special, shown as a red lash.
-- **Demi** and **Shimsham** take 1/2 of the target's current HP; **Quartr** takes 3/4 from the whole party. None of them kills.
+- **Calmness**: the blow of Sleep (Kefka's last tier): no damage, it kills. Physical: it rolls against evasion and Image and misses Clear; protection from instant death stops it.
+- **Demi** takes 1/2 of the target's current HP; **Quartr** takes 3/4 from the whole party. Neither kills.
 - **Doom**, **X-Zone** (whole party) and **Roulette** (whoever its cursor stops on; she is protected) kill anyone not protected from instant death.
 - **S. Cross**: fire on the whole party. **Merton**: fire and wind on both sides; it heals her. **Flare Star**: as CzarDragon's. **Flare**: one character, ignores magic defense.
-- **How she is fought:** a Safety Bit or Memento Ring stops Doom, X-Zone, Roulette, the fractional attacks and the Doom that Condemned ends in. With two relics each a party cannot protect everyone and keep everything else, so one protected character with Life spells keeps raising the rest.
+- **How she is fought:** a Safety Bit or Memento Ring stops Doom, Calmness, X-Zone, Roulette, the fractional attacks and the Doom that Condemned ends in. With two relics each a party cannot protect everyone and keep everything else, so one protected character with Life spells keeps raising the rest.
 
 ---
 
@@ -519,6 +520,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-03**
 
+- Negarapa: stronger counters. Below 17% HP: Doom / Calmness / Demon Whip, then Doom / Demon Whip / Battle (was nothing / Battle / X-Zone, which missed too often). Otherwise Demon Whip in place of Shimsham.
 - King Pug: Grudge Ray's Stop and Slow go by the party's levels (two highest stopped, the next slowed) in place of a roll.
 
 **2026-12-01**
