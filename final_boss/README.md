@@ -242,7 +242,7 @@ After a Cleaver his list starts again at its first turn. When his HP crosses int
 
 - **Cleaver** (new): 9999 to one character, whatever the defenses. It cannot be dodged and goes through Image; as a blow it misses a character with Clear.
 - **Stab**: his special.
-- **Grudge Ray**: Goner in green and gold. It stops up to two of those it hits (hit rate 65 against magic block) and slows the rest.
+- **Grudge Ray**: Goner in green and gold, and a grudge by level: of the living characters, the two highest levels are stopped and the next is slowed; a fourth is left alone. The lowest is never stopped (two characters: stop and slow; one: slow). Ties go to the earlier party slot. No roll; only protection from the status prevents it.
 - **Life Mine** (new): the target's experience / 85 to one character, whatever the defenses: 803 at level 30, 1931 at 40, 2762 at 45, 3802 at 50, 6606 at 60, 9999 from 69. It passes a character's unboosted HP at about level 50.
 - **WallChange**: he becomes weak to one random element, absorbs one and takes nothing from the other six.
 - **Weakness spell**: the spell Master Pug casts for his current weakness (fire: Ice 3, ice: Fire 3, bolt: W Wind, poison: Pearl, wind: Bolt 3, pearl: Bio, earth: CleanSweep, water: Quake). Battle before his first WallChange.
@@ -516,6 +516,10 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-03**
+
+- King Pug: Grudge Ray's Stop and Slow go by the party's levels (two highest stopped, the next slowed) in place of a roll.
 
 **2026-12-01**
 
