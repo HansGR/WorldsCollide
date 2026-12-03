@@ -385,7 +385,7 @@ Nerapa at 1.75x size, drawn from a later release's sprite. Death on a clock: her
 ### Attacks
 
 - **Condemned**: a count over the character's head; Doom is cast on them when it reaches 0. In her battle it starts at **8 + (0 to 10) + stamina / 4**: 20 on average, 12 to 22 for Strago (stamina 19) and 19 to 29 for Umaro (46). A count is about 2 seconds, and Haste and Slow change its pace. A character who dies and is raised is no longer condemned.
-- **Last Rites**: Goner; it also sets Condemned on anyone it hits who is not condemned. A skull appears just before it; there is no turn of charging up.
+- **Last Rites**: Goner; it also sets Condemned on anyone it hits who is not condemned and not protected from instant death. A skull appears just before it; there is no turn of charging up.
 - **Demon Whip**: her special, shown as a red lash.
 - **Calmness**: the blow of Sleep (Kefka's last tier): no damage, it kills. Physical: it rolls against evasion and Image and misses Clear; protection from instant death stops it.
 - **Demi** takes 1/2 of the target's current HP; **Quartr** takes 3/4 from the whole party. Neither kills.
@@ -518,6 +518,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-03**
 
+- Negarapa: Last Rites no longer condemns a character protected from instant death (the count ended in a Doom that missed).
 - Negarapa: no charge-up turn before Last Rites (the skull, then Last Rites at once), and her counters are never switched off.
 - Negarapa: stronger counters. Below 17% HP: Doom / Calmness / Demon Whip, then Doom / Demon Whip / Battle (was nothing / Battle / X-Zone, which missed too often). Otherwise Demon Whip in place of Shimsham.
 - King Pug: Grudge Ray's Stop and Slow go by the party's levels (two highest stopped, the next slowed) in place of a roll.

@@ -66,6 +66,7 @@ class Negarapa(FinalBoss):
     WHIP = [0x41, 0x41, 0x00, 0x00, 0x35, 0x00, 0x5b, 0x00]
 
     STATUS_2_BYTE, CONDEMNED_STATUS = 11, 0x01      # in an attack's data
+    EFFECT_BYTE, LAST_RITES_EFFECT = 9, 0x46        # a special effect nothing has
 
     def enemies_mod(self, enemies):
         self.nerapa = enemies.get_enemy(self.NERAPA)
@@ -186,8 +187,11 @@ class Negarapa(FinalBoss):
         data.dialogs.set_single_line_battle_text(self.GONER_TEXT_2_ID, self.GONER_TEXT_2)
 
         # last rites: goner also sets condemned on those it hits
-        status = ABILITY_DATA_START + name_id["Goner"] * AbilityData.DATA_SIZE + self.STATUS_2_BYTE
-        data.rom.set_bytes(status, [data.rom.get_bytes(status, 1)[0] | self.CONDEMNED_STATUS])
+        # (by its special effect, last_rites_mod: not on one who is protected from instant death,
+        # whose count would end in a doom that misses)
+        effect = ABILITY_DATA_START + name_id["Goner"] * AbilityData.DATA_SIZE + self.EFFECT_BYTE
+        assert data.rom.get_bytes(effect, 1)[0] == 0xff, "the attack has a special effect"
+        data.rom.set_bytes(effect, [self.LAST_RITES_EFFECT])
 
         # calmness
         calmness = self.new_attack_mod(data, name_id[self.CALMNESS], name_id[self.CALMNESS_SOURCE], self.CALMNESS_NAME)
@@ -208,6 +212,7 @@ class Negarapa(FinalBoss):
         # the party is condemned when she dies, more often than not
         self.no_counters_in_final_death_mod()
         self.condemned_count_mod()
+        self.last_rites_mod()
 
         # demon whip
         used = Read(self.SPECIAL_ATTACK_GRAPHICS, self.SPECIAL_ATTACK_GRAPHICS + self.ENEMIES - 1)
@@ -224,6 +229,37 @@ class Negarapa(FinalBoss):
         # she charges up before last rites as final kefka does before goner, and his laughing head
         # is a skull with skin hanging off it: his head in other colors, with a few details
         self.goner_sprite_mod(skull.pixels(), skull.palette(), self.SKULL_MOVE)
+
+    def last_rites_mod(self):
+        # last rites' special effect, for each target hit: condemned, unless the target is
+        # protected from instant death (as the condemned attack itself misses them) or from the status
+        # y = the target. 8 bit a, x and y
+        from memory.space import Bank, Write
+        import instruction.asm as asm
+        TARGET_EFFECTS = 0x23dcd
+        NOTHING = 0x388c
+        relic_effects, death_protection = 0x3aa1, 0x04
+        vulnerable, status_to_set = 0x331d, 0x3dd5      # the second status byte: not protected from, to set
+
+        pointer = TARGET_EFFECTS + self.LAST_RITES_EFFECT * 2
+        assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
+        condemn = Write(Bank.F0, [
+            asm.LDA(relic_effects, asm.ABS_Y),
+            asm.AND(death_protection, asm.IMM8),
+            asm.BNE("DONE"),
+            asm.LDA(self.CONDEMNED_STATUS, asm.IMM8),
+            asm.AND(vulnerable, asm.ABS_Y),
+            asm.ORA(status_to_set, asm.ABS_Y),
+            asm.STA(status_to_set, asm.ABS_Y),
+            "DONE",
+            asm.RTL(),
+        ], "negarapa: last rites condemns")
+        space = Write(Bank.C2, [
+            asm.JSL(condemn.start_address_snes),
+            asm.RTS(),
+        ], "negarapa: last rites condemns call")
+        Reserve(pointer, pointer + 1, "negarapa: last rites effect pointer").write(
+            list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     def condemned_count_mod(self):
         # where condemned counts from. the game's is 81 - (the attacker's level + a number below
