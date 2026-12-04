@@ -4161,3 +4161,7 @@ Last Rites (Negarapa's Goner) used to carry Condemned in its attack data, which 
 ### -sal and the starting party (2026-12-04)
 
 `-sal` averaged every recruit, the starting party included (each start character is recruited in turn by `RecruitCharacter`, whose C0 routine calls the average-level routine first). With `-stlr` the second and third starting characters were pulled up to the first's level whenever theirs was lower. Fix (`bugfix/sal-starting-party`, branched from ff6wc `dev` 92c5c32, merged into `final-boss`): `field.RecruitStartingCharacter(c)` passes `c | 0x80` (`c0.STARTING_CHARACTER`), and `c0.recruit_character` skips the averaging on that bit and masks it off. Later recruits are averaged as before. The change moves C0 allocations, so the default-flag checksum for `-s fbtest` on `final-boss` is now `c42108fa02b5`. Test: `claude_reference/final_boss_playtest/uc_levels.py` (levels at game start, then after recruiting Terra by opcode). Upstream is public and can be fetched read-only: `git fetch https://github.com/ff6wc/WorldsCollide dev:refs/remotes/upstream/dev`.
+
+### Ultimaro's poison (2026-12-04)
+
+Ultimaro is no longer protected from Poison (`status_immunities.poison = 0`), and each U'ghaaaa is followed in his script by `FB 0C 02`: the script's misc command 0x0C takes a status off the monster itself (0x0B sets one), status number 2 = Poison. Seen in the emulator (`uc_poison.py`): poison written on him stays until the first U'ghaaaa and is gone after it.
