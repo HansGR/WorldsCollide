@@ -39,6 +39,7 @@ class Ultimaro(FinalBoss):
     ICE_AGE_NAME = "Ice Age"
     GONER_TEXT_ID = 140
     SET_STATUS = 0x0b           # a script's misc command: set a status on himself
+    REMOVE_STATUS, POISON_STATUS = 0x0c, 2      # misc command: take a status off himself; the status's number
     CHERRY_STATUSES = [22, 21, 19, 17]      # safe, shell, haste, regen (the status's number: 16 to 23 are the third byte's)
     CHERRY_STATUS_NAMES = ["safe", "shell", "haste", "regen"]
     ICE_AGE_EFFECT = 0x45       # a special effect that does nothing in the game
@@ -62,7 +63,8 @@ class Ultimaro(FinalBoss):
         # final kefka is protected from every status: he is not from the green cherry's, nor from
         # slow and seizure (the game takes one of haste and slow, or of regen and seizure, being
         # blocked for both)
-        for status in self.CHERRY_STATUS_NAMES + ["slow", "seizure"]:
+        # and he can be poisoned (poison is his weakness): u'ghaaaa cures him of it
+        for status in self.CHERRY_STATUS_NAMES + ["slow", "seizure", "poison"]:
             setattr(ultimaro.status_immunities, status, 0)
 
     def scripts_mod(self, scripts):
@@ -93,6 +95,14 @@ class Ultimaro(FinalBoss):
         assert len(said) == 2
         for index in reversed(said):
             script.insert(index + 1, [ai_instr.Misc(self.SET_STATUS, status) for status in self.CHERRY_STATUSES])
+
+        # u'ghaaaa takes poison off him: with each one, in his turns
+        instructions = script.instructions
+        end = instructions.index(ai_instr.EndMainLoop())
+        goners = [index for index in range(end) if instructions[index] == ai_instr.Spell(name_id["Goner"])]
+        assert len(goners) == 2
+        for index in reversed(goners):
+            script.insert(index + 1, [ai_instr.Misc(self.REMOVE_STATUS, self.POISON_STATUS)])
 
         # above 53% hp, every other turn
         script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special),

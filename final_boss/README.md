@@ -39,8 +39,8 @@ Every boss is final Kefka's enemy made over: his HP (62000), level (71) and stat
 Umaro at 2x size.
 
 - **Stats:** +5 levels, 1.2x speed.
-- **Elements:** absorbs ice and fire, nullifies bolt, weak to poison (he cannot be poisoned, but Poison and Bio do double damage).
-- **Statuses:** Safe, Shell, Haste, Regen, Slow and Seizure can be set on him, so the party can slow or sap him and Dispel removes his cherry buffs.
+- **Elements:** absorbs ice and fire, nullifies bolt, weak to poison (Poison and Bio do double damage).
+- **Statuses:** Safe, Shell, Haste, Regen, Slow, Seizure and Poison can be set on him, so the party can slow, sap or poison him and Dispel removes his cherry buffs. Each U'ghaaaa cures his poison.
 - **Sketch:** Yeti Punch.
 
 ### Battle program
@@ -74,7 +74,7 @@ Umaro at 2x size.
 - **Ice Age** (new): ice on the whole party at Ice 3's power, with Absolute 0's animation. It freezes one target, a second 1/2 of the time and a third 1/4 of the time, never all four, chosen among those not protected.
 - **Yeti Punch**: his special, shown as Umaro's.
 - **Yeti Blast**: HyperDrive, in white.
-- **U'ghaaaa**: Goner, in blue. A green cherry appears as he charges up.
+- **U'ghaaaa**: Goner, in blue. A green cherry appears as he charges up. It takes Poison off him.
 - **Enrager**: Bserk on the whole party at a hit rate of 75; not stopped by Reflect or Runic.
 - **Jump**: he lands 2 to 4 times, as with a Dragon Horn.
 - **N. Cross**: the game's; freezes, no damage.
@@ -515,6 +515,11 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-04**
+
+- Ultimaro can be poisoned; each U'ghaaaa cures him.
+- `-sal` no longer raises the starting party's levels (merged from `bugfix/sal-starting-party`).
 
 **2026-12-03**
 
