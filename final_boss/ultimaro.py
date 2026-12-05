@@ -44,7 +44,7 @@ class Ultimaro(FinalBoss):
     CHERRY_STATUS_NAMES = ["safe", "shell", "haste", "regen"]
     ICE_AGE_EFFECT = 0x45       # a special effect that does nothing in the game
     FROZEN_BYTE, FROZEN = 3, 0x02
-    FREEZE_SECOND, FREEZE_THIRD = 64, 128   # of 256: the chance ice age freezes the second and the third it takes
+    FREEZE_SECOND, FREEZE_THIRD = 85, 171   # of 256 (1 in 3, 2 in 3): the chance ice age freezes the second and the third it takes
     POWER_BYTE, EFFECT_BYTE = 6, 9      # in an attack's data
 
     def enemies_mod(self, enemies):
@@ -176,7 +176,7 @@ class Ultimaro(FinalBoss):
         # ice age freezes after its damage is dealt, among the characters who are still alive
         # (frozen ones chosen before the damage, some of whom it then killed, left every survivor
         # frozen). they are taken in a random order: the first is spared, the second is frozen 1
-        # time in 4, the third 1 time in 2 and the fourth always. so one alone is never frozen, and
+        # time in 3, the third 2 times in 3 and the fourth always. so one alone is never frozen, and
         # there is always one who is not. protection from the status still prevents it.
         #
         # where a strike's damage is applied to its targets' hp (C2/3470: jsr $62ef), and before
