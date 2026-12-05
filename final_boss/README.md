@@ -71,7 +71,7 @@ Umaro at 2x size.
 
 ### Attacks
 
-- **Ice Age** (new): ice on the whole party at Ice 3's power, with Absolute 0's animation. It freezes one target, a second 1/2 of the time and a third 1/4 of the time, never all four, chosen among those not protected.
+- **Ice Age** (new): ice on the whole party at Ice 3's power, with Absolute 0's animation. After its damage, the characters still alive are taken in a random order: the first is never frozen, the second is frozen 1/4 of the time, the third 1/2 of the time and the fourth always. So a lone survivor is never frozen and there is always one who is not. Protection from Freeze still prevents it.
 - **Yeti Punch**: his special, shown as Umaro's.
 - **Yeti Blast**: HyperDrive, in white.
 - **U'ghaaaa**: Goner, in blue. A green cherry appears as he charges up. It takes Poison off him.
@@ -515,6 +515,10 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-05**
+
+- Ultimaro: Ice Age chooses whom to freeze after its damage, among the survivors, and always leaves one unfrozen (it used to choose before the damage, so characters it killed counted and every survivor could be frozen).
 
 **2026-12-04**
 

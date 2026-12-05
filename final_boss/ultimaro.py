@@ -33,8 +33,8 @@ class Ultimaro(FinalBoss):
     ENRAGER_HIT_RATE = 75       # half of bserk's
 
     # ice age, where final kefka has fallen one: the power of ice 3 on the whole party with the
-    # looks of absolute 0, and it freezes one of those it hits, a second 1 time in 2, then a
-    # third 1 time in 2 (1 time in 4 of all): never all four
+    # looks of absolute 0, and after its damage it freezes some of those still alive, never all
+    # of them (ice_age_freeze_mod)
     ICE_AGE = "Confusion"       # an attack no script, sketch, control or rage uses
     ICE_AGE_NAME = "Ice Age"
     GONER_TEXT_ID = 140
@@ -44,6 +44,7 @@ class Ultimaro(FinalBoss):
     CHERRY_STATUS_NAMES = ["safe", "shell", "haste", "regen"]
     ICE_AGE_EFFECT = 0x45       # a special effect that does nothing in the game
     FROZEN_BYTE, FROZEN = 3, 0x02
+    FREEZE_SECOND, FREEZE_THIRD = 64, 128   # of 256: the chance ice age freezes the second and the third it takes
     POWER_BYTE, EFFECT_BYTE = 6, 9      # in an attack's data
 
     def enemies_mod(self, enemies):
@@ -172,93 +173,144 @@ class Ultimaro(FinalBoss):
         ))
 
     def ice_age_freeze_mod(self):
-        # ice age's special effect, once each time it is used: one of the party it is about to
-        # hit, picked at random, is frozen; 1 time in 2 a second one, and then 1 time in 2 a
-        # third, among those who are not protected from it
-        # $a4: the characters it hits (a bit each). 8 bit a, x and y
-        STRIKE_EFFECTS, TARGET_EFFECTS = 0x242e1, 0x23dcd
-        NOTHING_FOR_STRIKE, NOTHING = 0x3e8a, 0x388c
-        RANDOM = 0x4b5a                     # a = 0 to 255 (x as it was)
-        RANDOM_BIT = 0x522a                 # a (16 bit) = one of its set bits, at random
-        TARGET_OF_BIT = 0x51f9              # y = the target of the bit in a (16 bit)
-        CHARACTERS = 0x000f
+        # ice age freezes after its damage is dealt, among the characters who are still alive
+        # (frozen ones chosen before the damage, some of whom it then killed, left every survivor
+        # frozen). they are taken in a random order: the first is spared, the second is frozen 1
+        # time in 4, the third 1 time in 2 and the fourth always. so one alone is never frozen, and
+        # there is always one who is not. protection from the status still prevents it.
+        #
+        # where a strike's damage is applied to its targets' hp (C2/3470: jsr $62ef), and before
+        # the statuses to set are: for the attack with ice age's special effect (which has no
+        # effect of its own: it marks the attack). 16 bit a, 8 bit x and y there
+        APPLY_DAMAGE_CALL, APPLY_DAMAGE = 0x23470, 0x62ef
+        RANDOM_TABLE = 0xc0fd00             # the battle's random numbers, and its index in them
+        random_index, attack_effect = 0xbe, 0x11a9      # (the effect's number, doubled)
+        character_bit, alive_characters, hp = 0x3018, 0x3a74, 0x3bf4
+        vulnerable, status_to_set = VULNERABLE[self.FROZEN_BYTE], 0x3de9
+        candidates, taken = 0xee, 0xef      # kept, and restored: those not yet taken (a bit each), how many were
+        LAST_CHARACTER = 6
+        CMP_STACK, SBC_STACK = 0xc3, 0xe3   # cmp n,s / sbc n,s
 
-        targets, vulnerable, status_to_set = 0xa4, VULNERABLE[self.FROZEN_BYTE], 0x3de9
-        COUNT, CANDIDATES = 3, 1            # on the stack: how many are still to freeze, and who may be (2 bytes)
-        EOR_STACK, EOR_IMMEDIATE, AND_STACK = 0x43, 0x49, 0x23      # eor n,s / eor #n / and n,s
-        LAST_CHARACTER, character_bit = 6, 0x3018
+        assert Read(APPLY_DAMAGE_CALL, APPLY_DAMAGE_CALL + 2) == [0x20] + list(APPLY_DAMAGE.to_bytes(2, "little"))
 
-        pointer = STRIKE_EFFECTS + self.ICE_AGE_EFFECT * 2
-        assert Read(pointer, pointer + 1) == list(NOTHING_FOR_STRIKE.to_bytes(2, "little")), "the effect is in use"
-        pointer_for_target = TARGET_EFFECTS + self.ICE_AGE_EFFECT * 2
-        assert Read(pointer_for_target, pointer_for_target + 1) == list(NOTHING.to_bytes(2, "little"))
+        def random():
+            return [
+                asm.INC(random_index, asm.DIR),
+                asm.LDX(random_index, asm.DIR),
+                asm.LDA(RANDOM_TABLE, asm.LNG_X),
+            ]
 
         src = [
             asm.PHP(),
             asm.AXY8(),
-            asm.LDX(0x01, asm.IMM8),
-            asm.JSR(RANDOM, asm.ABS),
-            asm.CMP(0x80, asm.IMM8),
-            asm.BGE("PICK"),
-            asm.INX(),
-            asm.JSR(RANDOM, asm.ABS),
-            asm.CMP(0x80, asm.IMM8),
-            asm.BGE("PICK"),
-            asm.INX(),
-            "PICK",
+            asm.LDA(attack_effect, asm.ABS),
+            asm.CMP(self.ICE_AGE_EFFECT * 2, asm.IMM8),
+            asm.BEQ("ICE_AGE"),
+            asm.PLP(),
+            asm.RTL(),
+            "ICE_AGE",
             asm.PHX(),
-            asm.A16(),
-            asm.LDA(targets, asm.DIR),
-            asm.AND(CHARACTERS, asm.IMM16),
+            asm.PHY(),
+            asm.LDA(candidates, asm.DIR),
+            asm.PHA(),
+            asm.LDA(taken, asm.DIR),
             asm.PHA(),
 
-            # one who is protected from it is not one who may be
-            asm.A8(),
+            # the characters in the battle who have hp left
+            asm.STZ(candidates, asm.DIR),
+            asm.STZ(taken, asm.DIR),
             asm.LDY(LAST_CHARACTER, asm.IMM8),
             "CHARACTER",
-            asm.LDA(vulnerable, asm.ABS_Y),
-            asm.AND(self.FROZEN, asm.IMM8),
-            asm.BNE("VULNERABLE"),
             asm.LDA(character_bit, asm.ABS_Y),
-            EOR_IMMEDIATE, 0xff,
-            AND_STACK, CANDIDATES,
-            asm.STA(CANDIDATES, asm.S),
-            "VULNERABLE",
+            asm.AND(alive_characters, asm.ABS),
+            asm.BEQ("NOT_ONE"),
+            asm.LDA(hp, asm.ABS_Y),
+            asm.ORA(hp + 1, asm.ABS_Y),
+            asm.BEQ("NOT_ONE"),
+            asm.LDA(character_bit, asm.ABS_Y),
+            asm.TSB(candidates, asm.DIR),
+            "NOT_ONE",
             asm.DEY(),
             asm.DEY(),
             asm.BPL("CHARACTER"),
 
             "NEXT",
-            asm.A16(),
-            asm.LDA(CANDIDATES, asm.S),
+            asm.LDX(0x00, asm.IMM8),            # x = how many are left
+            asm.LDA(candidates, asm.DIR),
+            "COUNT",
+            asm.BEQ("COUNTED"),
+            asm.LSR(),
+            asm.BCC("COUNT"),
+            asm.INX(),
+            asm.BRA("COUNT"),
+            "COUNTED",
+            asm.CPX(0x00, asm.IMM8),
             asm.BEQ("DONE"),
-            asm.JSR(RANDOM_BIT, asm.ABS),
-            asm.PHA(),
-            EOR_STACK, CANDIDATES + 2,          # no longer one who may be
-            asm.STA(CANDIDATES + 2, asm.S),
-            asm.PLA(),
-            asm.JSR(TARGET_OF_BIT, asm.ABS),
-            asm.A8(),
+            asm.PHX(),
+        ] + random() + [
+            "MODULO",                           # one of them, at random: a = 0 to (how many) - 1
+            CMP_STACK, 0x01,
+            asm.BLT("CHOSEN"),
+            SBC_STACK, 0x01,
+            asm.BRA("MODULO"),
+            "CHOSEN",
+            asm.PLX(),
+            asm.TAX(),
+            asm.LDY(0x00, asm.IMM8),
+            "FIND",
+            asm.LDA(character_bit, asm.ABS_Y),
+            asm.BIT(candidates, asm.DIR),
+            asm.BEQ("NOT_THIS"),
+            asm.DEX(),
+            asm.BMI("FOUND"),
+            "NOT_THIS",
+            asm.INY(),
+            asm.INY(),
+            asm.BRA("FIND"),
+            "FOUND",
+            asm.TRB(candidates, asm.DIR),
+
+            asm.INC(taken, asm.DIR),            # the first, second, third or fourth taken
+            asm.LDA(taken, asm.DIR),
+            asm.CMP(0x02, asm.IMM8),
+            asm.BLT("NEXT"),                    # the first: spared
+            asm.CMP(0x04, asm.IMM8),
+            asm.BGE("FREEZE"),                  # the fourth: always
+        ] + random() + [
+            asm.LDX(taken, asm.DIR),
+            asm.CPX(0x03, asm.IMM8),
+            asm.BEQ("THIRD"),
+            asm.CMP(self.FREEZE_SECOND, asm.IMM8),
+            asm.BGE("NEXT"),
+            asm.BRA("FREEZE"),
+            "THIRD",
+            asm.CMP(self.FREEZE_THIRD, asm.IMM8),
+            asm.BGE("NEXT"),
+            "FREEZE",
             asm.LDA(vulnerable, asm.ABS_Y),
             asm.AND(self.FROZEN, asm.IMM8),
             asm.ORA(status_to_set, asm.ABS_Y),
             asm.STA(status_to_set, asm.ABS_Y),
-            asm.LDA(COUNT, asm.S),
-            asm.DEC(),
-            asm.STA(COUNT, asm.S),
-            asm.BNE("NEXT"),
+            asm.BRA("NEXT"),
 
             "DONE",
-            asm.A16(),
             asm.PLA(),
-            asm.A8(),
+            asm.STA(taken, asm.DIR),
             asm.PLA(),
+            asm.STA(candidates, asm.DIR),
+            asm.PLY(),
+            asm.PLX(),
             asm.PLP(),
-            asm.RTS(),
+            asm.RTL(),
         ]
-        space = Write(Bank.C2, src, "final boss: ice age freezes")
-        Reserve(pointer, pointer + 1, "final boss: ice age freezes pointer").write(
-            list((space.start_address & 0xffff).to_bytes(2, "little")))
+        freeze = Write(Bank.F0, src, "ultimaro: ice age freezes the living after its damage")
+        space = Write(Bank.C2, [
+            asm.JSR(APPLY_DAMAGE, asm.ABS),
+            asm.JSL(freeze.start_address_snes),
+            asm.RTS(),
+        ], "ultimaro: ice age freezes call")
+        Reserve(APPLY_DAMAGE_CALL, APPLY_DAMAGE_CALL + 2, "ultimaro: ice age freezes after damage").write(
+            asm.JSR(space.start_address, asm.ABS))
 
     def special_attack_mod(self, umaro):
         # ultimaro's special attack (yeti punch: final kefka's havoc wing, and still that
