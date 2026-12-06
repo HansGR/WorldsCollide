@@ -270,6 +270,7 @@ class KingPug(FinalBoss):
 
     def grudge_ray_statuses_mod(self):
         # grudge ray's special effect: a grudge for all that the party has killed, by their levels.
+        # each one it hits loses level / 100 of the hp they have (it cannot kill), and
         # of the characters in the battle and alive, the two of the highest levels are stopped and
         # the next is slow; the fourth is left alone. the last in line is never stopped: of two,
         # the higher is stopped and the lower slow, and one alone is slow. (of equal levels, the
@@ -287,7 +288,56 @@ class KingPug(FinalBoss):
         assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
 
         # (bank c2 has little room)
-        choose = Write(Bank.F0, [
+        # its damage: the hp the target has left x its level / 100, whatever its defenses (as the
+        # cleaver's is set). never all of it. with the console's own multiplier and divider, as
+        # the battle's routines do: hp / 100 = q, remainder r; damage = q x level + r x level / 100
+        # (by long addresses: the battle's data bank is 7e, where these addresses are ram)
+        MULTIPLICAND, MULTIPLIER, PRODUCT = 0x4202, 0x4203, 0x4216
+        DIVIDEND, DIVISOR, QUOTIENT, REMAINDER = 0x4204, 0x4206, 0x4214, 0x4216
+        hp, damage_modifiers, damage = 0x3bf4, 0x3414, 0x11b0
+        def wait():                             # 16 cycles for a division (8 for a product)
+            return [asm.NOP() for _ in range(8)]
+        fraction = [
+            asm.A16(),
+            asm.LDA(hp, asm.ABS_Y),
+            asm.STA(DIVIDEND, asm.LNG),
+            asm.A8(),
+            asm.LDA(100, asm.IMM8),
+            asm.STA(DIVISOR, asm.LNG),
+        ] + wait() + [
+            asm.LDA(REMAINDER, asm.LNG),
+            asm.PHA(),
+            asm.LDA(QUOTIENT, asm.LNG),
+            asm.STA(MULTIPLICAND, asm.LNG),
+            asm.LDA(level, asm.ABS_Y),
+            asm.STA(MULTIPLIER, asm.LNG),
+        ] + wait() + [
+            asm.A16(),
+            asm.LDA(PRODUCT, asm.LNG),
+            asm.STA(damage, asm.ABS),
+            asm.A8(),
+            asm.PLA(),
+            asm.STA(MULTIPLICAND, asm.LNG),
+            asm.LDA(level, asm.ABS_Y),
+            asm.STA(MULTIPLIER, asm.LNG),
+        ] + wait() + [
+            asm.A16(),
+            asm.LDA(PRODUCT, asm.LNG),
+            asm.STA(DIVIDEND, asm.LNG),
+            asm.A8(),
+            asm.LDA(100, asm.IMM8),
+            asm.STA(DIVISOR, asm.LNG),
+        ] + wait() + [
+            asm.A16(),
+            asm.LDA(QUOTIENT, asm.LNG),
+            asm.CLC(),
+            asm.ADC(damage, asm.ABS),
+            asm.STA(damage, asm.ABS),
+            asm.A8(),
+            asm.STZ(damage_modifiers, asm.ABS),
+        ]
+
+        choose = Write(Bank.F0, fraction + [
             asm.PHX(),
             asm.LDA(target, asm.DIR),
             asm.PHA(),

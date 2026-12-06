@@ -11,7 +11,7 @@ class Atmorpheus(FinalBoss):
     #   Havoc Wing  Pierce: 2000 damage, whatever the defenses
     #   HyperDrive  Breach: 3000 damage, whatever the defenses
     #   Goner       Empower: half of each of the party's most hp and poison, and he gains 6666 hp and regen
-    #   Fallen One  (he does not have it: he starts with meteo and two blow fish)
+    #   Fallen One  (he does not have it: his first attack is meteo and two blow fish, once)
     NAME = "Atmorpheus"
     SKETCH = "Quake"                   # sketched: quake, which he is weak to (and which hits the party too)
     ATMA_WEAPON = "AtmaWeapon"
@@ -38,6 +38,7 @@ class Atmorpheus(FinalBoss):
 
     RANDOM_CHARACTER, DEFAULT, ATTACKER = 0x44, 0x47, 0x47      # targets: one of the party at random; the attack's own, or who hit him last
     OPENING_BLOW_FISH = 2
+    BIT_CLEAR, SET_BIT, OWN_VARIABLE, OPENED_BIT = 0x15, 0x01, 0x24, 1     # script condition and command; final kefka's script uses bit 0
     NOT_CHARGING, HIT = 0x15, 0x05          # script conditions
 
     def enemies_mod(self, enemies):
@@ -101,12 +102,18 @@ class Atmorpheus(FinalBoss):
                     (breach, w_wind, flare), (pearl_wind, revenger, pierce))
         )
 
-        # his first turn (where the battle's first turn is known, once): meteo, and two blow fish,
-        # each for one of the party at random (it can be the same one twice)
+        # his opening move, once: meteo, and two blow fish, each for one of the party at random
+        # (it can be the same one twice). not as he appears (which is before the party can act:
+        # they come to him from three fights, and it can kill) but in his next turn, after a wait
+        # of his: a block of its own after the first turn's, done once (a bit of his variable
+        # that the first turn's block uses)
         opener = [ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(meteo)]
         for _ in range(self.OPENING_BLOW_FISH):
             opener += [ai_instr.SetTarget(self.RANDOM_CHARACTER), ai_instr.Spell(blow_fish)]
-        script.insert(first_turn, opener + [ai_instr.EndTurn()])
+        script.insert(first_turn + 1, [
+            ai_instr.If(self.BIT_CLEAR, self.OWN_VARIABLE, self.OPENED_BIT),
+            ai_instr.Bits(self.SET_BIT, self.OWN_VARIABLE, self.OPENED_BIT),
+        ] + opener + [ai_instr.EndTurn(), ai_instr.EndIf()])
 
         # hit: one of three on who hit him, by the same phases. the game's are below 17% and below
         # 49% hp: they get the phases' conditions, and above 53% is the last of what he does when
