@@ -14,6 +14,7 @@
 | `negarapa` | [Negarapa](#negarapa): a giant Nerapa: Condemned, instant death and HP fractions |
 | `atmorpheus` | [Atmorpheus](#atmorpheus): big brother of AtmaWeapon, high defenses, self-healing, many weaknesses |
 | `random` | One of the above, at random. The spoiler log names it |
+| `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never the random one |
 
 Every boss is final Kefka's enemy made over: his HP (62000), level (71), stats and elements (he nullifies poison) unless a section says otherwise. Like him, every boss is protected from instant death, so fractional attacks miss him too. Only CzarDragon keeps Kefka's Fallen One, Meteor and Ultima.
 
@@ -445,6 +446,72 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 
 ---
 
+# Extended catalog
+
+Final bosses that can be asked for by name and are never chosen by `-fb random`. They are designs from the community, built to their authors' specifications; the rules of thumb the main roster follows (openers, who keeps Meteor and Ultima) are theirs to keep or not.
+
+## Dark Unicorn
+
+`-fb darkunicorn`. A recolor of the Unicorn esper as a later release drew it. Little raw damage: chaos through statuses, row and level changes, and the party's own attacks turned on it. Shown in battle as "Dk Unicorn" (an enemy's name is 10 letters).
+
+- **Stats:** +5 levels.
+- **Elements:** none: no weakness, and unlike Kefka it takes poison damage.
+- **Statuses:** Poison, Seizure, Slow, Regen, Haste, Safe, Shell, Reflect, Image, Clear and Float can be set on it. It does not float until Dk.Marvels. The vanish/doom fix is on for its seeds whether `-fvd` is set or not.
+- **Sketch:** Delta Hit.
+
+### Battle program
+
+**First turn:** it appears Clear, sapped, slow and with Reflect (so it is not seen coming down). Then Rippler on a random character, Revenger on the whole party, and Dischord on a random character. Rippler trades statuses: that character takes its four and it takes theirs, so after the opener it usually has none of them.
+
+**Below 13% HP, once: Doom Aegis.** "The body defies destruction," "yet the soul lies bare..." It gains Safe, Shell and Reflect, and from then on:
+- it takes no damage from anything. What an attack would have dealt to it is dealt to the attacker instead (added to anything the attacker was already taking, 9999 at most), and 0 is shown on it;
+- it is no longer protected from Zombie, Petrify, Death (so anything that kills outright works) or Muddle, and it can be controlled.
+
+So it is killed by taking it from above 13% HP to nothing in one go, or after the Aegis by death, petrify or zombie.
+
+**Below 13% HP, after Doom Aegis:**
+1. ChokeSmoke, then Impale / Quasar / Frenzy
+2. ChokeSmoke, then Frenzy / Delta Hit / Stone
+3. Disaster, then Frenzy
+4. X-Zone
+5. Ultima
+
+**At 53% HP and below:**
+1. Stampede
+2. L.3 Muddle, then Meteo / Meteor / Quartr
+3. Dk.Marvels, then ChokeSmoke
+4. Stampede / Meteo / (R.Polarity, then L.5 Doom)
+5. Doom, then Delta Hit
+
+**Above 53% HP:**
+1. R.Polarity, then Impale / Battle / nothing
+2. Dk.Marvels, then Meteor / Battle / Dischord
+3. Doom, then Dischord / R.Polarity / Battle. While it has Reflect it casts the Doom on itself, which sends it to one of the party.
+4. Delta Hit, then Dk.Marvels / Impale / Lifeshaver
+
+Turns 4 and 5 of the middle list, once begun, are finished even if its HP has left that stage.
+
+**When hit:**
+- Below 13% HP: nothing (Doom Aegis is its answer).
+- At 53% HP and below: by Magic, X-Magic, a Lore or an Esper, Mute / Doom / Dischord; by anything else, Revenger / Impale / Dischord.
+- Above 53% HP: by Magic, X-Magic, a Lore or an Esper, Dischord / Doom / nothing; by anything else, Impale / Battle / Frenzy.
+
+### Attacks
+
+- **Impale** (new): a blow on one character at 4x Battle, as a monster's special. Dodgeable, taken by Image, misses Clear. 1/4 of the time it makes a zombie of its target, unless protected.
+- **Frenzy** (new): a blow on one character at 4x Battle that is not dodged and goes through Image (as a blow it still misses Clear). It berserks.
+- **Dk.Marvels** (new, "Dark Marvels"; an attack's name is 10 letters): Regen, Haste, Safe, Shell, Float, Reflect and Clear on itself. Regen and Haste end its Sap and Slow, and its Poison is cured. Its own Reflect does not bounce it.
+- **Stampede**: Goner's animation with no charge-up. 666 to each character whatever their defenses, with Reflect, Clear, Slow and Sap. Every dead character rises as a zombie, unless protected.
+- **Rippler**, **Revenger**, **Dischord** (halves a character's level), **R.Polarity** (swaps the party's rows), **Delta Hit** (petrifies), **L.3 Muddle**, **L.5 Doom**, **ChokeSmoke** (a dead character rises as a zombie), **Stone**, **Disaster**, **Lifeshaver**, **Quasar**, **Meteo**, **Meteor**, **Quartr**, **Mute**, **Doom**, **X-Zone** and **Ultima** are the game's own.
+
+### Where it departs from its design
+
+- The design asks for the ATB to pause and the Goner charge-up's screen shake during Doom Aegis. Neither is there: the two lines are shown and the Aegis goes up.
+- "Physical" and "magical" counters are told apart by the command it was hit with: Magic, X-Magic, Lore and espers are magical, everything else is physical.
+- The starting statuses are set by its script as it appears, not in its data: a monster's own Sap, Slow and Reflect are permanent in this game, and Dk.Marvels could not have taken them off.
+
+---
+
 # For developers
 
 ## How a final boss is made
@@ -464,7 +531,7 @@ Every final boss is final Kefka's enemy (298), in his formation, running his bat
 **To add a boss:**
 
 1. Write its class in a module of its own. `czar_dragon.py` is the shortest example.
-2. Add its name and class to `_FINAL_BOSSES` in `final_boss/__init__.py`, at the end. The name is the `-fb` value.
+2. Add its name and class to `_FINAL_BOSSES` in `final_boss/__init__.py`, at the end. The name is the `-fb` value. A boss for the extended catalog goes in `_EXTENDED_BOSSES` instead: it is never the random one, so adding it changes no existing seed.
 3. Add `-fb <name>` to `EXTRA_FLAGS` in `tests/rom_smoke.py`.
 4. Write its section above.
 
@@ -521,6 +588,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- Extended catalog added (bosses asked for by name, never `-fb random`), with its first boss: Dark Unicorn.
 - README fact check against the built ROMs. Corrected: W Wind does not hit Atmorpheus (fractional, and he is protected); Crush's damage (written before Juggernaut's magic power doubled); Terror's (before CzarDragon's 1.15x); the ChromeFists' statuses; Ink Blast also saps. Added: Kefka's poison immunity as the default, Train, Revenger, Atmorpheus's Seizure.
 - King Pug: Grudge Ray takes (2 x level / 100) of current HP, never the last HP.
 

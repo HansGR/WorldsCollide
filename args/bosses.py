@@ -37,7 +37,7 @@ def parse(parser):
     bosses.add_argument("-bmkl", "--boss-marshal-keep-lobos", action = "store_true",
                         help = "Don't replace the Marshal's Lobos with randomized enemies")
     bosses.add_argument("-fb", "--final-boss", default = final_boss.KEFKA, type = str.lower,
-                        choices = final_boss.NAMES + [final_boss.RANDOM], metavar = "VALUE",
+                        choices = final_boss.ALL_NAMES + [final_boss.RANDOM], metavar = "VALUE",
                         help = "The final boss, at the end of the final battle: %(choices)s. Default: %(default)s")
     bosses.add_argument("-oops", default = None, nargs = "?", const = "random", type = str,
                         help = "Oops, all <boss>! Replace all bosses with the specified boss enemy ID or name, or \"random\".")

@@ -46,6 +46,10 @@ def _atmorpheus():
     from final_boss.atmorpheus import Atmorpheus
     return Atmorpheus
 
+def _dark_unicorn():
+    from final_boss.dark_unicorn import DarkUnicorn
+    return DarkUnicorn
+
 # name (the -fb value) : its class, imported when it is chosen
 _FINAL_BOSSES = {
     KEFKA       : _kefka,
@@ -59,6 +63,13 @@ _FINAL_BOSSES = {
     "atmorpheus": _atmorpheus,
 }
 NAMES = list(_FINAL_BOSSES)
+
+# the extended catalog: final bosses that can be asked for by name and are never the random one
+_EXTENDED_BOSSES = {
+    "darkunicorn": _dark_unicorn,
+}
+EXTENDED_NAMES = list(_EXTENDED_BOSSES)
+ALL_NAMES = NAMES + EXTENDED_NAMES
 
 # the attacks only final kefka has, which the other final bosses change
 OWN_ABILITIES = ("HyperDrive", "Goner")
@@ -84,5 +95,5 @@ def get():
         if name == RANDOM:
             import random
             name = random.choice(NAMES)
-        _final_boss = _FINAL_BOSSES[name]()()
+        _final_boss = {**_FINAL_BOSSES, **_EXTENDED_BOSSES}[name]()()
     return _final_boss

@@ -24,10 +24,13 @@ class TestFinalBosses(unittest.TestCase):
         # the names are -fb values: lower case, and none is the value for a random one
         self.assertEqual(len(set(final_boss.NAMES)), len(final_boss.NAMES))
         self.assertNotIn(final_boss.RANDOM, final_boss.NAMES)
-        self.assertTrue(all(name == name.lower() and " " not in name for name in final_boss.NAMES))
+        self.assertTrue(all(name == name.lower() and " " not in name for name in final_boss.ALL_NAMES))
+        # the extended catalog is asked for by name: never the random one
+        self.assertEqual(len(set(final_boss.ALL_NAMES)), len(final_boss.ALL_NAMES))
+        self.assertFalse(set(final_boss.EXTENDED_NAMES) & set(final_boss.NAMES))
 
     def test_every_final_boss_is_one(self):
-        for name, load in final_boss._FINAL_BOSSES.items():
+        for name, load in {**final_boss._FINAL_BOSSES, **final_boss._EXTENDED_BOSSES}.items():
             with self.subTest(name = name):
                 final_boss_class = load()
                 self.assertTrue(issubclass(final_boss_class, FinalBoss))
