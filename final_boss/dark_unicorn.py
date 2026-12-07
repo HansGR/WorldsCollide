@@ -12,7 +12,7 @@ class DarkUnicorn(FinalBoss):
     # levels more, no elements. it starts clear, sapped, slow and with reflect.
     #
     # three stages, by its hp as final kefka's are (above 53%, 53% and below, below 13%). in the
-    # last, after doom aegis, it takes no damage from anything (what would have been dealt to it
+    # last, after deathaegis, it takes no damage from anything (what would have been dealt to it
     # is dealt to the attacker) and is no longer protected from zombie, petrify, death and muddle,
     # nor from control: it is killed by one of those, or by taking it from above 13% to nothing
     #
@@ -35,7 +35,7 @@ class DarkUnicorn(FinalBoss):
     BLOW_SOURCE, DARK_MARVELS_SOURCE = "Tentacle", "TekBarrier"
     FRENZY_LOOKS = "Umaro"                  # the special attack frenzy is shown as (impale: as final kefka's own)
 
-    # what is said before doom aegis: two texts (a line holds some 32 letters), the second in the
+    # what is said before deathaegis: two texts (a line holds some 32 letters), the second in the
     # place of one of vargas's that the randomizer never shows
     AEGIS_TEXT = "The body defies destruction,<wait 60 frames><end>"
     AEGIS_TEXT_2, AEGIS_TEXT_ID, AEGIS_TEXT_2_ID = "yet the soul lies bare...<wait 60 frames><end>", 140, 0x12
@@ -49,9 +49,9 @@ class DarkUnicorn(FinalBoss):
     POISON_STATUS, SHELL_STATUS, SAFE_STATUS, REFLECT_STATUS = 2, 21, 22, 23       # a status's number
     STARTING_STATUSES = [4, 14, 18, 23]     # clear, seizure, slow, reflect
     # script variables (0 and 0x24 are final kefka's): which turn of a stage comes next, for the
-    # turns that are blocks of their own (those with more than one way to go); doom aegis is up
+    # turns that are blocks of their own (those with more than one way to go); deathaegis is up
     SECOND_STAGE_TURN, FIRST_STAGE_TURN, AEGIS = 1, 2, 3
-    AEGIS_ANIMATION = 0x12                  # a script's animation: none of the game's (king pug's are 0x10 and 0x11)
+    AEGIS_ANIMATION, AEGIS_DOWN_ANIMATION = 0x12, 0x13      # a script's animations: none of the game's (king pug's are 0x10 and 0x11)
     ONE_IN_THREE, ONE_IN_TWO = 85, 128      # of 256
 
     # attack data
@@ -129,7 +129,7 @@ class DarkUnicorn(FinalBoss):
         # next time it is reached). a turn with more than one way to go is blocks of its own, by
         # the number of the turn that comes next in its stage
         turns = [
-            # doom aegis is up: the last stage's turns
+            # deathaegis is up: the last stage's turns
             below(self.LAST_STAGE), turn(self.AEGIS, 1),
             party, Spell(choke_smoke), Rand(impale, quasar, frenzy), EndTurn(),
             party, Spell(choke_smoke), Rand(frenzy, delta_hit, stone), EndTurn(),
@@ -137,12 +137,17 @@ class DarkUnicorn(FinalBoss):
             party, Spell(x_zone), EndTurn(),
             party, Spell(ultima), EndIf(),
 
-            # doom aegis, once (the animation is what raises it: battle_mod)
+            # deathaegis, once (the animation is what raises it: battle_mod)
             below(self.LAST_STAGE),
             Message(self.AEGIS_TEXT_ID), Message(self.AEGIS_TEXT_2_ID),
             ai_instr.Animate(self.AEGIS_ANIMATION, 0x01, 0x00),
             Misc(self.SET_STATUS, self.SAFE_STATUS), Misc(self.SET_STATUS, self.SHELL_STATUS),
             Misc(self.SET_STATUS, self.REFLECT_STATUS), EndIf(),
+
+            # the aegis is up and its hp are not in the last stage (the two blocks above are not
+            # its turn): it was healed out of it, and the aegis is lowered. this is not its turn:
+            # a condition that is never true sends the script on to the blocks below
+            turn(self.AEGIS, 1), ai_instr.Animate(self.AEGIS_DOWN_ANIMATION, 0x01, 0x00), If(CHANCE, 0, 0), EndIf(),
 
             # the second stage's fifth turn, and its fourth: one of three
             turn(self.SECOND_STAGE_TURN, 2), next_turn(self.SECOND_STAGE_TURN, 0),
@@ -172,7 +177,7 @@ class DarkUnicorn(FinalBoss):
             *dark_marvels(), Rand(meteor, battle, dischord), next_turn(self.FIRST_STAGE_TURN, 1),
         ]
 
-        # hit: nothing in the last stage (doom aegis is its answer). before it, one of three by
+        # hit: nothing in the last stage (deathaegis is its answer). before it, one of three by
         # what it was hit with: magic (a spell, a lore or an esper), or anything else
         def counters(magical, physical, stage = None):
             hit = [below(stage)] if stage else []
@@ -251,7 +256,7 @@ class DarkUnicorn(FinalBoss):
         self.chance_condition_mod()
         self.blows_mod()
         self.stampede_mod()
-        self.doom_aegis_mod()
+        self.death_aegis_mod()
         self.attack_special_animation_mod({
             name_id[self.IMPALE]    : self.impale_looks,
             name_id[self.FRENZY]    : self.frenzy_looks,
@@ -332,8 +337,8 @@ class DarkUnicorn(FinalBoss):
             asm.BPL("CHARACTER"),
         ], "stampede")
 
-    def doom_aegis_mod(self):
-        # doom aegis. it is raised by an animation its script asks for (as king pug's steps are:
+    def death_aegis_mod(self):
+        # deathaegis. it is raised by an animation its script asks for (as king pug's steps are:
         # carried out in its turn, after what was said has been shown), which shows nothing:
         #   - the script's variable AEGIS is 1 (its turns are the last stage's, and see below)
         #   - it is no longer protected from zombie, petrify, death and muddle (nor from what
@@ -359,41 +364,68 @@ class DarkUnicorn(FinalBoss):
         eye = (MONSTER_PALETTE * 16 + dark_unicorn_sprite.EYE_COLOR) * 2
         eye_colors = [PALETTES + eye, PALETTES_KEPT + eye]
 
+        # it is lowered by another animation, which its script asks for when the aegis is up and
+        # its hp are no longer in the last stage (it was healed): all of the above is undone
+        red, green, blue = dark_unicorn_sprite.palette()[dark_unicorn_sprite.EYE_COLOR]
+        eye_color = red | (green << 5) | (blue << 10)
+
+        def protection(lowered):
+            # (the bits of what it is not protected from are set with the aegis up)
+            change = (lambda bits: asm.AND(~bits & 0xff, asm.IMM8)) if lowered else (lambda bits: asm.ORA(bits, asm.IMM8))
+            undo = (lambda bits: asm.ORA(bits, asm.IMM8)) if lowered else (lambda bits: asm.AND(~bits & 0xff, asm.IMM8))
+            return [
+                asm.LDA(vulnerable_1, asm.ABS),
+                change(self.ZOMBIE | self.PETRIFY),     # (death itself is never blocked: its protection is the relic effect below)
+                asm.STA(vulnerable_1, asm.ABS),
+                asm.LDA(vulnerable_2, asm.ABS),
+                change(self.MUDDLE),
+                asm.STA(vulnerable_2, asm.ABS),
+                asm.LDA(relic_effects, asm.ABS),
+                undo(death_protection),
+                asm.STA(relic_effects, asm.ABS),
+                asm.LDA(monster_flags, asm.ABS),
+                undo(no_control),
+                asm.STA(monster_flags, asm.ABS),
+            ]
+
         src = [
             asm.LDA(kind, asm.DIR),
             asm.CMP(self.AEGIS_ANIMATION, asm.IMM8),
-            asm.BNE("NOT_THIS"),
+            asm.BEQ("RAISE"),
+            asm.CMP(self.AEGIS_DOWN_ANIMATION, asm.IMM8),
+            asm.BEQ("LOWER"),
+            Read(ANIMATE_START, ANIMATE_END),
+            asm.RTL(),
+
+            "RAISE",
             asm.LDA(0x01, asm.IMM8),
             asm.STA(aegis, asm.ABS),
             asm.STA(shaking, asm.ABS),
-        ] + [asm.STZ(address + byte, asm.ABS) for address in eye_colors for byte in range(2)] + [
-            asm.LDA(vulnerable_1, asm.ABS),
-            asm.ORA(self.ZOMBIE | self.PETRIFY | self.DEATH, asm.IMM8),
-            asm.STA(vulnerable_1, asm.ABS),
-            asm.LDA(vulnerable_2, asm.ABS),
-            asm.ORA(self.MUDDLE, asm.IMM8),
-            asm.STA(vulnerable_2, asm.ABS),
-            asm.LDA(relic_effects, asm.ABS),
-            asm.AND(~death_protection & 0xff, asm.IMM8),
-            asm.STA(relic_effects, asm.ABS),
-            asm.LDA(monster_flags, asm.ABS),
-            asm.AND(~no_control & 0xff, asm.IMM8),
-            asm.STA(monster_flags, asm.ABS),
+        ] + [asm.STZ(address + byte, asm.ABS) for address in eye_colors for byte in range(2)] + protection(False) + [
+            asm.BRA("DONE"),
+
+            "LOWER",
+            asm.STZ(aegis, asm.ABS),
+            asm.STZ(shaking, asm.ABS),
+            asm.A16(),
+            asm.LDA(eye_color, asm.IMM16),
+        ] + [asm.STA(address, asm.ABS) for address in eye_colors] + [
+            asm.A8(),
+        ] + protection(True) + [
+
+            "DONE",
             asm.PLA(),                          # nothing more of this animation: back to who asked for
             asm.PLA(),                          # it, not to where this was called from
             asm.PLA(),
             asm.JMP(RETURN, asm.LNG),
-            "NOT_THIS",
-            Read(ANIMATE_START, ANIMATE_END),
-            asm.RTL(),
         ]
-        raise_aegis = Write(Bank.F0, src, "dark unicorn: doom aegis is raised")
+        raise_aegis = Write(Bank.F0, src, "dark unicorn: deathaegis is raised")
         hook = Reserve(ANIMATE_START, ANIMATE_END, "script animation: the kind", asm.NOP())
         hook.write(
             asm.JSL(raise_aegis.start_address_snes),
         )
 
-        # with doom aegis up, the damage of an attack is not dealt to it but to the attacker:
+        # with deathaegis up, the damage of an attack is not dealt to it but to the attacker:
         # where a strike's damage is applied (C2/62EF, for every entity that has some: a word each,
         # 0xffff for none), before it is. the damage it would have taken is added to the
         # attacker's, 9999 at the most, and its own is 0 (which is shown). when it is the
@@ -438,6 +470,6 @@ class DarkUnicorn(FinalBoss):
             "DONE",
             asm.RTL(),
         ]
-        reverse = Write(Bank.F0, src, "dark unicorn: doom aegis turns damage on the attacker")
-        Reserve(APPLY_START, APPLY_END, "dark unicorn: doom aegis hook").write(
+        reverse = Write(Bank.F0, src, "dark unicorn: deathaegis turns damage on the attacker")
+        Reserve(APPLY_START, APPLY_END, "dark unicorn: deathaegis hook").write(
             asm.JSL(reverse.start_address_snes))

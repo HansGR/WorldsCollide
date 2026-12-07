@@ -463,13 +463,15 @@ Final bosses that can be asked for by name and are never chosen by `-fb random`.
 
 **First turn:** it appears Clear, sapped, slow and with Reflect (so it is not seen coming down). Then Rippler on a random character, Revenger on the whole party, and Dischord on a random character. Rippler trades statuses: that character takes its four and it takes theirs, so after the opener it usually has none of them.
 
-**Below 13% HP, once: Doom Aegis.** "The body defies destruction," "yet the soul lies bare..." It gains Safe, Shell and Reflect, its eye turns black, and the battlefield starts to shake as it does while Kefka charges up for Goner. Neither stops before the battle does. From then on:
+**Below 13% HP, once: DeathAegis.** "The body defies destruction," "yet the soul lies bare..." It gains Safe, Shell and Reflect, its eye turns black, and the battlefield starts to shake as it does while Kefka charges up for Goner. Neither stops before the battle does. From then on:
 - it takes no damage from anything. What an attack would have dealt to it is dealt to the attacker instead (added to anything the attacker was already taking, 9999 at most), and 0 is shown on it;
 - it is no longer protected from Zombie, Petrify, Death (so anything that kills outright works) or Muddle, and it can be controlled.
 
 So it is killed by taking it from above 13% HP to nothing in one go, or after the Aegis by death, petrify or zombie.
 
-**Below 13% HP, after Doom Aegis:**
+**Healed back to 13% HP or more:** at its next turn DeathAegis ends, without costing it the turn. It takes damage again and is protected again from Zombie, Petrify, Death, Muddle and control; its eye is red and the shaking stops. It keeps the Safe, Shell and Reflect it gained. If its HP falls below 13% again, DeathAegis is raised again.
+
+**Below 13% HP, after DeathAegis:**
 1. ChokeSmoke, then Impale / Quasar / Frenzy
 2. ChokeSmoke, then Frenzy / Delta Hit / Stone
 3. Disaster, then Frenzy
@@ -492,7 +494,7 @@ So it is killed by taking it from above 13% HP to nothing in one go, or after th
 Turns 4 and 5 of the middle list, once begun, are finished even if its HP has left that stage.
 
 **When hit:**
-- Below 13% HP: nothing (Doom Aegis is its answer).
+- Below 13% HP: nothing (DeathAegis is its answer).
 - At 53% HP and below: by Magic, X-Magic, a Lore or an Esper, Mute / Doom / Dischord; by anything else, Revenger / Impale / Dischord.
 - Above 53% HP: by Magic, X-Magic, a Lore or an Esper, Dischord / Doom / nothing; by anything else, Impale / Battle / Frenzy.
 
@@ -506,7 +508,7 @@ Turns 4 and 5 of the middle list, once begun, are finished even if its HP has le
 
 ### Where it departs from its design
 
-- The design asks for the ATB to pause during Doom Aegis. It does not: the two lines are shown and the Aegis goes up.
+- The design asks for the ATB to pause during DeathAegis. It does not: the two lines are shown and the Aegis goes up.
 - "Physical" and "magical" counters are told apart by the command it was hit with: Magic, X-Magic, Lore and espers are magical, everything else is physical.
 - The starting statuses are set by its script as it appears, not in its data: a monster's own Sap, Slow and Reflect are permanent in this game, and Dk.Marvels could not have taken them off.
 
@@ -588,7 +590,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
-- Extended catalog added (bosses asked for by name, never `-fb random`), with its first boss: Dark Unicorn.
+- Extended catalog added (bosses asked for by name, never `-fb random`), with its first boss: Dark Unicorn. Its Aegis is DeathAegis, and healing it out of the last stage ends it.
 - README fact check against the built ROMs. Corrected: W Wind does not hit Atmorpheus (fractional, and he is protected); Crush's damage (written before Juggernaut's magic power doubled); Terror's (before CzarDragon's 1.15x); the ChromeFists' statuses; Ink Blast also saps. Added: Kefka's poison immunity as the default, Train, Revenger, Atmorpheus's Seizure.
 - King Pug: Grudge Ray takes (2 x level / 100) of current HP, never the last HP.
 
