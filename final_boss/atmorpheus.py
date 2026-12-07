@@ -47,6 +47,7 @@ class Atmorpheus(FinalBoss):
     CHARGE_TEXT = "Vast cosmic energy focused!<wait 60 frames><end>"
     CHARGE_TEXT_ID = 140                    # the text before goner, which becomes his (atmaweapon's is "Vast energy focused")
     GLOW, RELEASE = 0x0c, 0x0b              # a script's animations: atmaweapon's glow as it charges up, and its end
+    SPARED = 0x0a                           # a script condition of his own (spared_condition_mod)
     HALF_WAIT = 0x14                        # a script's animation of his own: the wait after this turn is half (half_wait_mod)
     CLEAR_BIT, CHARGING_VARIABLE, CHARGING_BIT = 0x02, 0x00, 0     # (final kefka's "charging": NOT_CHARGING tests it)
     POISON_STATUS, REGEN_STATUS = 0x04, 0x02            # in status bytes 1 and 3
@@ -162,12 +163,16 @@ class Atmorpheus(FinalBoss):
         # the party can act: they come to him from three fights) but in his next turn, after a
         # wait of his: a block of its own after the first turn's, done once (a bit of his
         # variable that the first turn's block uses)
-        opener = [ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(quake),
-                  ai_instr.SetTarget(self.ALL_CHARACTERS), ai_instr.Spell(aftershock)]
-        script.insert(first_turn + 1, [
-            ai_instr.If(self.BIT_CLEAR, self.OWN_VARIABLE, self.OPENED_BIT),
-            ai_instr.Bits(self.SET_BIT, self.OWN_VARIABLE, self.OPENED_BIT),
-        ] + opener + [ai_instr.EndTurn(), ai_instr.EndIf()])
+        # the blow fish only if there is someone for it (spared_condition_mod): with no one, it
+        # would still be named and shown, on no one. so the opening move is two blocks, the first
+        # for when someone is spared
+        opener = [ai_instr.Bits(self.SET_BIT, self.OWN_VARIABLE, self.OPENED_BIT),
+                  ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(quake)]
+        after = [ai_instr.SetTarget(self.ALL_CHARACTERS), ai_instr.Spell(aftershock)]
+        not_opened = ai_instr.If(self.BIT_CLEAR, self.OWN_VARIABLE, self.OPENED_BIT)
+        script.insert(first_turn + 1,
+            [not_opened, ai_instr.If(self.SPARED, 0x00, 0x00)] + opener + after + [ai_instr.EndTurn(), ai_instr.EndIf()]
+            + [not_opened] + opener + [ai_instr.EndTurn(), ai_instr.EndIf()])
 
         # hit: one of three on who hit him, by the same phases. the game's are below 17% and below
         # 49% hp: they get the phases' conditions, and above 53% is the last of what he does when
@@ -232,6 +237,49 @@ class Atmorpheus(FinalBoss):
         data.rom.set_bytes(ANIMATIONS + name_id["Goner"] * ANIMATION_SIZE, looks)
 
         self.effect_mod()
+
+    def spared_condition_mod(self):
+        # a script condition the game does not have: ai_instr.If(SPARED, 0, 0) is true when his
+        # quake will not harm one of the living party: one who floats, or absorbs or nullifies
+        # earth (those the aftershock is for: effect_mod has the same test).
+        # in the place of condition 0x0a, which the game does not use (as chance_condition_mod
+        # is, which he does not have). 8 bit a, x and y
+        CONDITIONS = 0x21d55                # pointers
+        UNUSED_CONDITION = 0x1d2c           # rts
+        LAST_CHARACTER = 6
+        entity_bit, alive = 0x3018, 0x3a74
+        status_4, absorbed, nullified = 0x3ef9, 0x3bcc, 0x3bcd
+
+        pointer = CONDITIONS + self.SPARED * 2
+        assert Read(pointer, pointer + 1) == list(UNUSED_CONDITION.to_bytes(2, "little"))
+        src = [
+            asm.PHX(),
+            asm.LDX(LAST_CHARACTER, asm.IMM8),
+            "CHARACTER",
+            asm.LDA(entity_bit, asm.ABS_X),
+            asm.BIT(alive, asm.ABS),
+            asm.BEQ("NEXT"),
+            asm.LDA(status_4, asm.ABS_X),
+            asm.BMI("TRUE"),                        # (float)
+            asm.LDA(absorbed, asm.ABS_X),
+            asm.ORA(nullified, asm.ABS_X),
+            asm.AND(self.EARTH_ELEMENT, asm.IMM8),
+            asm.BNE("TRUE"),
+            "NEXT",
+            asm.DEX(),
+            asm.DEX(),
+            asm.BPL("CHARACTER"),
+            asm.PLX(),
+            asm.CLC(),
+            asm.RTS(),
+            "TRUE",
+            asm.PLX(),
+            asm.SEC(),
+            asm.RTS(),
+        ]
+        space = Write(Bank.C2, src, "final boss: atmorpheus's spared script condition")
+        Reserve(pointer, pointer + 1, "spared script condition pointer").write(
+            list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     def effect_mod(self):
         # the special effect of his own attacks, which tells them apart by their power.
@@ -350,6 +398,7 @@ class Atmorpheus(FinalBoss):
         self.half_damage_mod(self.HALF)
         # the recoil of ravage and despoil can kill him in the middle of his own counterattack
         self.death_in_own_counter_mod()
+        self.spared_condition_mod()
         if not self.hard_mode:
             self.half_wait_mod(self.HALF_WAIT)
         self.giant_sprite_mod(self.atma_weapon, scale = self.SCALE,

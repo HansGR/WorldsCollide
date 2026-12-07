@@ -412,7 +412,7 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 
 ### Battle program
 
-**Opening move** (once, on his first turn after he appears, so the party acts first): Quake, which hits him too, then Blow Fish on each character the Quake did not harm (one who floats, or who absorbs or nullifies earth). If it harmed everyone the Blow Fish hits no one.
+**Opening move** (once, on his first turn after he appears, so the party acts first): Quake, which hits him too, then Blow Fish on each character the Quake did not harm (one who floats, or who absorbs or nullifies earth). If the Quake harms everyone there is no Blow Fish at all.
 
 **Below 13% HP:**
 1. "Vast cosmic energy focused!", and he charges up, glowing white. The wait after this turn is half his usual one
@@ -609,6 +609,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- Atmorpheus: when his opening Quake harms the whole party, the Blow Fish after it is not used (it was named and shown, on no one).
 - With `-fb`, the 100000 GP hint in the Fanatics' Tower names the final boss (`event/fanatics_tower.py`; a boss's `HINT_NAME` and `HINT_PRONOUN`).
 - `-fbhm`, the final boss's hard mode. Atmorpheus's is his earlier fight: Empower first in both lower lists, not charged up, counters never off.
 - Atmorpheus: Empower is the third turn of the list for 53% and below (was the first), the charge is half a turn, and its text is "Vast cosmic energy focused!".
