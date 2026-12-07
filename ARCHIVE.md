@@ -3668,7 +3668,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 150.
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207f`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207g`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4248,3 +4248,5 @@ Atmorpheus killed by Ravage/Despoil recoil got the final death on his own turn b
 What Hans remembered as AtmaWeapon's "Full Power" is not an attack: it is the charge-up in his script before Flare Star. Text 0x65 ("Vast energy focused"), Shell, Safe and Haste on himself (`FB 0B 15/16/13`), `FA 0C` (he glows white, and stays so), two turns of nothing with the glow renewed, then `FA 0B` (the glow is let go) and Flare Star; his counter tests a bit so that he does not answer while charging. Atma (381) uses the same two animations before Ultima. Both animation kinds work on a giant custom sprite.
 
 Atmorpheus's Empower now does the same for one turn: text 0x65, Kefka's charging bit (variable 0, bit 0, which his counters already test), `FA 0C`, `FD`, then `FA 0B`, Empower, and the bit cleared. The bit is cleared only once Empower's animation has been shown (commands are carried out in order), so counters stay off through it. The list above 53% starts by clearing the bit, because his Regen can lift him out of a stage between the charge and the strike; the glow would stay in that case until his next Empower (not handled). Test: `uc_charge.py` (4 hits while charging: no answer; 4 after: 4 answers).
+
+Hans had meant Mind Blast, not a charge-up: AtmaWeapon's Mind Blast (196; no damage, four strikes at random party members, each setting one random status of its list; special effect 0x28) is the attack right before his charge-up begins. Empower keeps the charge-up and its effects, and is shown with Mind Blast's animation: the 14-byte attack animation record (D0/7FB2 + id x 14) copied over Goner's. It plays and the scene is whole afterwards (looked at in the emulator).
