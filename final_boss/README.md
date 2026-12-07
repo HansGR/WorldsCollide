@@ -426,7 +426,7 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 2. Ravage / Despoil / Merton
 3. Ravage / Revenger / Water Edge
 4. Despoil / W Wind / Flare
-5. Pearl Wind / Revenger / Ravage
+5. Bolt Edge / Revenger / Ravage
 
 **When hit** (always: he never charges up):
 - Below 13% HP: Ravage / Quake / Battle
@@ -439,7 +439,6 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 - **Despoil**: HyperDrive at a flat 3000, whatever the defenses, and 3000 to himself; it saps its target.
 - The recoil of Ravage and Despoil is real damage: he can die of it, and the battle ends as with any kill. So do his own Quakes.
 - **Empower**: Goner with no charge-up. Each of the party loses 1/2 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, which starts with another.
-- **Pearl Wind** (above 53% HP only): heals him by his current HP, up to 9999.
 - **Blow Fish**: 1000, in his opening move only.
 - **Quake** and **Merton** hit everyone on both sides, him too. His own Quake takes about 3200 from him and about 1600 from each of a test party; his own Merton about 950 from him (halved for fire) and about 2000 from each of the party.
 - **W Wind** takes 15/16 of current HP from everyone on both sides who is not protected from instant death. It is not a wind attack and it misses him.
@@ -591,7 +590,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
-- Atmorpheus: half damage from fire (was absorbed), so his own Merton hurts him; 0.9x speed.
+- Atmorpheus: half damage from fire (was absorbed), so his own Merton hurts him; 0.9x speed. Pearl Wind is gone from his last list too (Bolt Edge in its place): his only healing is Empower.
 - Atmorpheus leans into hurting himself. Pierce and Breach are Ravage and Despoil, and deal him what they deal their target. He opens with Quake (then Blow Fish for anyone it did not harm) in place of Meteo and two Blow Fish. Counters are Ravage / Quake / Battle, Ravage / Despoil / Battle and nothing / nothing / Ravage. Pearl Wind left the middle list for Ravage / Despoil / Quake.
 - Extended catalog added (bosses asked for by name, never `-fb random`), with its first boss: Dark Unicorn. Its Aegis is DeathAegis, and healing it out of the last stage ends it.
 - README fact check against the built ROMs. Corrected: W Wind does not hit Atmorpheus (fractional, and he is protected); Crush's damage (written before Juggernaut's magic power doubled); Terror's (before CzarDragon's 1.15x); the ChromeFists' statuses; Ink Blast also saps. Added: Kefka's poison immunity as the default, Train, Revenger, Atmorpheus's Seizure.

@@ -71,10 +71,10 @@ class Atmorpheus(FinalBoss):
         import data.enemy_script_commands as ai_instr
         from data.spell_names import name_id
 
-        (nothing, battle, bolt, revenger, merton, w_wind, flare, pearl_wind, meteo, quake, quartr, quasar, raid,
-         water_edge) = (name_id[name] for name in [
-            "Nothing", "Battle", "Bolt 3", "Revenger", "Merton", "W Wind", "Flare", "Pearl Wind", "Meteo", "Quake", "Quartr",
-            "Quasar", "Raid", "Water Edge"])
+        (nothing, battle, bolt, revenger, merton, w_wind, flare, meteo, quake, quartr, quasar, raid,
+         water_edge, bolt_edge) = (name_id[name] for name in [
+            "Nothing", "Battle", "Bolt 3", "Revenger", "Merton", "W Wind", "Flare", "Meteo", "Quake", "Quartr",
+            "Quasar", "Raid", "Water Edge", "Bolt Edge"])
         aftershock = name_id[self.AFTERSHOCK]
         ravage, despoil, empower = name_id[self.RAVAGE], name_id["HyperDrive"], name_id["Goner"]
         script = scripts.get_script(self.ENEMY)
@@ -82,7 +82,7 @@ class Atmorpheus(FinalBoss):
 
         def turns(*attacks):
             # a turn for each: one attack, or one of three. each names its target as the attack's
-            # own (the party for what harms, him for pearl wind), as final kefka's turns do:
+            # own (the party), as final kefka's turns do:
             # a turn that names none can take him for its target
             out = []
             for attack in attacks:
@@ -109,7 +109,7 @@ class Atmorpheus(FinalBoss):
             + [ai_instr.EndIf()]
             # above 53% hp: five turns
             + turns((bolt, revenger, ravage), (ravage, despoil, merton), (ravage, revenger, water_edge),
-                    (despoil, w_wind, flare), (pearl_wind, revenger, ravage))
+                    (despoil, w_wind, flare), (bolt_edge, revenger, ravage))
         )
 
         # his opening move, once: quake, which hits him too, and then blow fish for each of the
