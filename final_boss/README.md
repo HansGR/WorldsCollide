@@ -582,8 +582,8 @@ Helpers in the formation (Grampaluma): `helpers_mod`, `helpers_layout_mod`, `hel
 
 On branch `door_rando_ruin_rewrite`:
 
-- `claude_reference/final_boss_playtest/`: the playtest seed builder (an airship NPC who starts the fight; a level 45 party with every esper, spell and relic), the testing flags, the pre-commit checks, and emulator scripts that log a fight.
-- `ARCHIVE.md`: engine notes behind all of this: how a script is read each turn, hit determination, moving a monster, special-attack animations, Sketch, Condemned.
+- `claude_reference/final_boss_playtest/`: the playtest seed builder (an airship NPC who starts the fight; a party with every esper, spell and relic), `build_packs.sh` (every boss at levels 35, 40 and 45, zipped as `final_boss_YYMMDDc_lvNN.zip`, the extended catalog apart), the testing flags, the pre-commit checks, and emulator scripts that log a fight or test one mechanic.
+- `ARCHIVE.md`: engine notes behind all of this: how a script is read each turn and what its conditions do to targets, hit determination, element priority, statuses a monster starts with, moving a monster, special-attack animations, Sketch, Condemned, recoil, and the final death. It starts its final boss notes with an index of what is current.
 
 ---
 

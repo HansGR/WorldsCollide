@@ -1,10 +1,13 @@
 """The final boss: who the last tier of the final battle is (-fb).
 
 Every final boss is final Kefka's enemy, in his formation and with his battle script, made over as
-another monster: its looks at twice the size, a name, and whatever of his stats, script and attacks
-it changes. final_boss/final_boss.py has what they share, and each has a module of its own.
+another monster: its looks (giant, where the sprite allows), a name, and whatever of his stats,
+script and attacks it changes. final_boss/final_boss.py has what they share, and each has a module
+of its own. final_boss/README.md has every boss's battle program and how to add one.
 
-To add one: write its class (final_boss/ultimaro.py is the example), and add its name here.
+To add one: write its class (final_boss/czar_dragon.py is the shortest example), and add its name
+here: to _FINAL_BOSSES for the roster -fb random draws from (at the end: the order decides old
+random seeds), or to _EXTENDED_BOSSES for one that is only ever asked for by name.
 """
 
 KEFKA = "kefka"
