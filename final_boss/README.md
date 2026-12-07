@@ -12,7 +12,7 @@
 | `czardragon` | [CzarDragon](#czardragon): the game's unused boss, a mage with all eight elements |
 | `juggernaut` | [Juggernaut](#juggernaut): a giant TunnelArmr, armored, who punishes magic and burns MP |
 | `negarapa` | [Negarapa](#negarapa): a giant Nerapa: Condemned, instant death and HP fractions |
-| `atmorpheus` | [Atmorpheus](#atmorpheus): big brother of AtmaWeapon, high defenses, self-healing, many weaknesses |
+| `atmorpheus` | [Atmorpheus](#atmorpheus): big brother of AtmaWeapon, high defenses, many weaknesses, and attacks that hurt him too |
 | `random` | One of the above, at random. The spoiler log names it |
 | `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never the random one |
 
@@ -408,38 +408,39 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 
 ### Battle program
 
-**Opening move** (once, on his first turn after he appears, so the party acts first): Meteo, then Blow Fish twice, each on a random character.
+**Opening move** (once, on his first turn after he appears, so the party acts first): Quake, which hits him too, then Blow Fish on each character the Quake did not harm (one who floats, or who absorbs or nullifies earth). If it harmed everyone the Blow Fish hits no one.
 
 **Below 13% HP:**
 1. Empower
-2. Breach / Quasar / Flare
+2. Despoil / Quasar / Flare
 3. Meteo / Raid / Quasar
 
 **At 53% HP and below:**
 1. Empower
-2. Meteo / Quake / Breach
+2. Meteo / Quake / Despoil
 3. Merton / Quake / Quartr
-4. Empower / Pearl Wind / Quake
+4. Ravage / Despoil / Quake
 
 **Above 53% HP:**
-1. Bolt 3 / Revenger / Pierce
-2. Pierce / Breach / Merton
-3. Pierce / Revenger / Water Edge
-4. Breach / W Wind / Flare
-5. Pearl Wind / Revenger / Pierce
+1. Bolt 3 / Revenger / Ravage
+2. Ravage / Despoil / Merton
+3. Ravage / Revenger / Water Edge
+4. Despoil / W Wind / Flare
+5. Pearl Wind / Revenger / Ravage
 
 **When hit** (always: he never charges up):
-- Below 13% HP: Breach / GrandTrain / Blow Fish
-- At 53% HP and below: Blow Fish / Pierce / Raid
-- Above 53% HP: Blow Fish / Bolt Edge / nothing
+- Below 13% HP: Ravage / Quake / Battle
+- At 53% HP and below: Ravage / Despoil / Battle
+- Above 53% HP: nothing / nothing / Ravage
 
 ### Attacks
 
-- **Pierce** (new): 2000 to one character, whatever the defenses.
-- **Breach**: HyperDrive at a flat 3000, whatever the defenses; it saps.
+- **Ravage** (new): 2000 to one character, whatever the defenses, and 2000 to himself.
+- **Despoil**: HyperDrive at a flat 3000, whatever the defenses, and 3000 to himself; it saps its target.
+- The recoil of Ravage and Despoil is real damage: he can die of it, and the battle ends as with any kill. So do his own Quakes.
 - **Empower**: Goner with no charge-up. Each of the party loses 1/2 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, which starts with another.
-- **Pearl Wind**: heals him by his current HP, up to 9999.
-- **Blow Fish**: 1000.
+- **Pearl Wind** (above 53% HP only): heals him by his current HP, up to 9999.
+- **Blow Fish**: 1000, in his opening move only.
 - **Quake** and **Merton** hit everyone on both sides, him too. His own Quake took 3306 from him and about 1770 from each of a test party; Merton heals him.
 - **W Wind** takes 15/16 of current HP from everyone on both sides who is not protected from instant death. It is not a wind attack and it misses him.
 - **Revenger**: final Kefka's. It takes Clear, Image, Regen, Haste, Shell, Safe, Reflect, Float and Life 3 off the whole party.
@@ -590,6 +591,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- Atmorpheus leans into hurting himself. Pierce and Breach are Ravage and Despoil, and deal him what they deal their target. He opens with Quake (then Blow Fish for anyone it did not harm) in place of Meteo and two Blow Fish. Counters are Ravage / Quake / Battle, Ravage / Despoil / Battle and nothing / nothing / Ravage. Pearl Wind left the middle list for Ravage / Despoil / Quake.
 - Extended catalog added (bosses asked for by name, never `-fb random`), with its first boss: Dark Unicorn. Its Aegis is DeathAegis, and healing it out of the last stage ends it.
 - README fact check against the built ROMs. Corrected: W Wind does not hit Atmorpheus (fractional, and he is protected); Crush's damage (written before Juggernaut's magic power doubled); Terror's (before CzarDragon's 1.15x); the ChromeFists' statuses; Ink Blast also saps. Added: Kefka's poison immunity as the default, Train, Revenger, Atmorpheus's Seizure.
 - King Pug: Grudge Ray takes (2 x level / 100) of current HP, never the last HP.

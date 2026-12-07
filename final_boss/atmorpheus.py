@@ -8,10 +8,10 @@ class Atmorpheus(FinalBoss):
     # healing of his own, and many weaknesses. he reflects spells, and does not float as final
     # kefka does: his own quake hits him. final kefka's stats with 1.5x the defense and magic defense
     #
-    #   Havoc Wing  Pierce: 2000 damage, whatever the defenses
-    #   HyperDrive  Breach: 3000 damage, whatever the defenses
+    #   Havoc Wing  Ravage: 2000 damage, whatever the defenses, to its target and to himself
+    #   HyperDrive  Despoil: 3000 damage, whatever the defenses, to its target and to himself
     #   Goner       Empower: half of each of the party's most hp and poison, and he gains 6666 hp and regen
-    #   Fallen One  (he does not have it: his first attack is meteo and two blow fish, once)
+    #   Fallen One  (he does not have it: his first attack is quake, once, and blow fish for those it did not harm)
     NAME = "Atmorpheus"
     SKETCH = "Quake"                   # sketched: quake, which he is weak to (and which hits the party too)
     ATMA_WEAPON = "AtmaWeapon"
@@ -23,21 +23,26 @@ class Atmorpheus(FinalBoss):
 
     ABILITY_NAMES = {
         "Goner"         : "Empower",
-        "HyperDrive"    : "Breach",
+        "HyperDrive"    : "Despoil",
     }
-    PIERCE = "Confusion"                    # an attack no script, sketch, control or rage uses: his pierce
-    PIERCE_NAME = "Pierce"
+    RAVAGE = "Confusion"                    # an attack no script, sketch, control or rage uses: his ravage
+    RAVAGE_NAME = "Ravage"
 
     # what his own attacks do is one special effect (one that does nothing in the game), which
     # tells them apart by their power
     EFFECT = 0x45
-    PIERCE_POWER, BREACH_POWER, EMPOWER_POWER = 1, 2, 3
-    PIERCE_DAMAGE, BREACH_DAMAGE, EMPOWER_HEALING = 2000, 3000, 6666
+    RAVAGE_POWER, DESPOIL_POWER, EMPOWER_POWER, AFTERSHOCK_POWER = 1, 2, 3, 4
+    # after his opening quake, blow fish for each of the party it did not harm (one who floats, or
+    # who absorbs or nullifies earth): an attack of his own with that name, in the place of one
+    # nothing uses
+    AFTERSHOCK, AFTERSHOCK_NAME, AFTERSHOCK_DAMAGE = "Clear", "Blow Fish", 1000
+    ALL_TARGETS, ALL_CHARACTERS = 0x6e, 0x43       # an attack's targets (one side); a script's target
+    EARTH_ELEMENT = 0x40
+    RAVAGE_DAMAGE, DESPOIL_DAMAGE, EMPOWER_HEALING = 2000, 3000, 6666
     POISON_STATUS, REGEN_STATUS = 0x04, 0x02            # in status bytes 1 and 3
     NO_DEFENSE_NO_SPLIT = 0x60              # flags 1: as blow fish
 
     RANDOM_CHARACTER, DEFAULT, ATTACKER = 0x44, 0x47, 0x47      # targets: one of the party at random; the attack's own, or who hit him last
-    OPENING_BLOW_FISH = 2
     BIT_CLEAR, SET_BIT, OWN_VARIABLE, OPENED_BIT = 0x15, 0x01, 0x24, 1     # script condition and command; final kefka's script uses bit 0
     NOT_CHARGING, HIT = 0x15, 0x05          # script conditions
 
@@ -45,7 +50,7 @@ class Atmorpheus(FinalBoss):
         self.atma_weapon = enemies.get_enemy(self.ATMA_WEAPON)
         atmorpheus = self.enemy(enemies)
         atmorpheus.name = self.NAME
-        atmorpheus.special_name = self.PIERCE_NAME
+        atmorpheus.special_name = self.RAVAGE_NAME
         atmorpheus.defense = min(round(atmorpheus.defense * self.DEFENSE), 2 ** 8 - 1)
         atmorpheus.magic_defense = min(round(atmorpheus.magic_defense * self.MAGIC_DEFENSE), 2 ** 8 - 1)
         atmorpheus.absorb_elements = self.ABSORBS
@@ -62,11 +67,12 @@ class Atmorpheus(FinalBoss):
         import data.enemy_script_commands as ai_instr
         from data.spell_names import name_id
 
-        (nothing, bolt, revenger, merton, w_wind, flare, pearl_wind, meteo, quake, quartr, quasar, raid,
-         blow_fish, bolt_edge, water_edge, grand_train) = (name_id[name] for name in [
-            "Nothing", "Bolt 3", "Revenger", "Merton", "W Wind", "Flare", "Pearl Wind", "Meteo", "Quake", "Quartr",
-            "Quasar", "Raid", "Blow Fish", "Bolt Edge", "Water Edge", "GrandTrain"])
-        pierce, breach, empower = name_id[self.PIERCE], name_id["HyperDrive"], name_id["Goner"]
+        (nothing, battle, bolt, revenger, merton, w_wind, flare, pearl_wind, meteo, quake, quartr, quasar, raid,
+         water_edge) = (name_id[name] for name in [
+            "Nothing", "Battle", "Bolt 3", "Revenger", "Merton", "W Wind", "Flare", "Pearl Wind", "Meteo", "Quake", "Quartr",
+            "Quasar", "Raid", "Water Edge"])
+        aftershock = name_id[self.AFTERSHOCK]
+        ravage, despoil, empower = name_id[self.RAVAGE], name_id["HyperDrive"], name_id["Goner"]
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions
 
@@ -91,25 +97,24 @@ class Atmorpheus(FinalBoss):
         instructions[first_turn + 1:end] = (
             # below 13% hp: empower with no turn to charge up, then two turns
             [last_phase]
-            + turns(empower, (breach, quasar, flare), (meteo, raid, quasar))
+            + turns(empower, (despoil, quasar, flare), (meteo, raid, quasar))
             + [ai_instr.EndIf()]
             # at 53% hp and below: empower, then three turns
             + [second_phase]
-            + turns(empower, (meteo, quake, breach), (merton, quake, quartr), (empower, pearl_wind, quake))
+            + turns(empower, (meteo, quake, despoil), (merton, quake, quartr), (ravage, despoil, quake))
             + [ai_instr.EndIf()]
             # above 53% hp: five turns
-            + turns((bolt, revenger, pierce), (pierce, breach, merton), (pierce, revenger, water_edge),
-                    (breach, w_wind, flare), (pearl_wind, revenger, pierce))
+            + turns((bolt, revenger, ravage), (ravage, despoil, merton), (ravage, revenger, water_edge),
+                    (despoil, w_wind, flare), (pearl_wind, revenger, ravage))
         )
 
-        # his opening move, once: meteo, and two blow fish, each for one of the party at random
-        # (it can be the same one twice). not as he appears (which is before the party can act:
-        # they come to him from three fights, and it can kill) but in his next turn, after a wait
-        # of his: a block of its own after the first turn's, done once (a bit of his variable
-        # that the first turn's block uses)
-        opener = [ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(meteo)]
-        for _ in range(self.OPENING_BLOW_FISH):
-            opener += [ai_instr.SetTarget(self.RANDOM_CHARACTER), ai_instr.Spell(blow_fish)]
+        # his opening move, once: quake, which hits him too, and then blow fish for each of the
+        # party it did not harm (the aftershock: effect_mod). not as he appears (which is before
+        # the party can act: they come to him from three fights) but in his next turn, after a
+        # wait of his: a block of its own after the first turn's, done once (a bit of his
+        # variable that the first turn's block uses)
+        opener = [ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(quake),
+                  ai_instr.SetTarget(self.ALL_CHARACTERS), ai_instr.Spell(aftershock)]
         script.insert(first_turn + 1, [
             ai_instr.If(self.BIT_CLEAR, self.OWN_VARIABLE, self.OPENED_BIT),
             ai_instr.Bits(self.SET_BIT, self.OWN_VARIABLE, self.OPENED_BIT),
@@ -126,15 +131,15 @@ class Atmorpheus(FinalBoss):
         assert len(hp_conditions) == 2
         instructions[hp_conditions[0]], instructions[hp_conditions[1]] = last_phase, second_phase
         script.replace(ai_instr.RandomAttack(nothing, name_id["Battle"], name_id["Ultima"]),
-                       ai_instr.RandomAttack(breach, grand_train, blow_fish))
+                       ai_instr.RandomAttack(ravage, quake, battle))
         script.replace(ai_instr.RandomAttack(nothing, name_id["Battle"], name_id["HyperDrive"]),
-                       ai_instr.RandomAttack(blow_fish, pierce, raid))
+                       ai_instr.RandomAttack(ravage, despoil, battle))
         script.insert(len(script.instructions) - 1, [
             ai_instr.EndIf(),
             ai_instr.If(self.NOT_CHARGING, 0x00, 0x00),
             ai_instr.If(self.HIT, 0x00, 0x00),
             ai_instr.SetTarget(self.ATTACKER),
-            ai_instr.RandomAttack(blow_fish, bolt_edge, nothing),
+            ai_instr.RandomAttack(nothing, nothing, ravage),
         ])
 
     def data_mod(self, data):
@@ -153,13 +158,19 @@ class Atmorpheus(FinalBoss):
             set_byte(address, POWER, power)
             set_byte(address, EFFECT, self.EFFECT)
 
-        # pierce: a new attack (blow fish, for one of the party), with 2000 damage
-        pierce = self.new_attack_mod(data, name_id[self.PIERCE], name_id["Blow Fish"], self.PIERCE_NAME)
-        set_byte(pierce, MP, 0)
-        own(pierce, self.PIERCE_POWER)
+        # ravage: a new attack (blow fish, for one of the party), with 2000 damage
+        ravage = self.new_attack_mod(data, name_id[self.RAVAGE], name_id["Blow Fish"], self.RAVAGE_NAME)
+        set_byte(ravage, MP, 0)
+        own(ravage, self.RAVAGE_POWER)
 
-        # breach: hyperdrive with 3000 damage
-        own(ABILITY_DATA_START + name_id["HyperDrive"] * AbilityData.DATA_SIZE, self.BREACH_POWER)
+        # despoil: hyperdrive with 3000 damage
+        own(ABILITY_DATA_START + name_id["HyperDrive"] * AbilityData.DATA_SIZE, self.DESPOIL_POWER)
+
+        # the aftershock: blow fish for the whole party (effect_mod leaves out those quake harmed)
+        aftershock = self.new_attack_mod(data, name_id[self.AFTERSHOCK], name_id["Blow Fish"], self.AFTERSHOCK_NAME)
+        set_byte(aftershock, 0, self.ALL_TARGETS)
+        set_byte(aftershock, MP, 0)
+        own(aftershock, self.AFTERSHOCK_POWER)
 
         # empower: goner with half of each target's most hp for damage, and poison
         empower = ABILITY_DATA_START + name_id["Goner"] * AbilityData.DATA_SIZE
@@ -169,18 +180,31 @@ class Atmorpheus(FinalBoss):
         self.effect_mod()
 
     def effect_mod(self):
-        # the special effect of his own attacks, for each target: the damage is set, and nothing
-        # changes it (as blow fish's 1000). pierce 2000, breach 3000, and empower half of the
-        # target's most hp. with empower he also gains 6666 hp, shown as healing is, and regen
-        # y = the target, and the attacker is on the stack (C2/387E pushes x, y and the flags, and
-        # calls this). 8 bit a, x and y
-        ATTACKER = 5
+        # the special effect of his own attacks, which tells them apart by their power.
+        #
+        # for each target: the damage is set, and nothing changes it (as blow fish's 1000).
+        #   ravage 2000 and despoil 3000, and as much to himself (the damage an attacker takes
+        #       from his own attack, as with shock's recoil: he can die of it)
+        #   empower half of the target's most hp. with it he also gains 6666 hp, shown as healing
+        #       is, and regen
+        #   the aftershock 1000
+        # y = the target, and the attacker is on the stack (C2/387E pushes x, y and the flags and
+        # calls bank c2's part of this, which calls this). 8 bit a, x and y
+        #
+        # for each strike, before its targets are gone through: the aftershock is not for those
+        # his quake harmed. one who does not float (quake misses those who do) and neither absorbs
+        # nor nullifies earth is taken out of its targets
+        # (bank c2 has little room: the code is in bank f0)
+        ATTACKER = 8
         TARGET_EFFECTS, STRIKE_EFFECTS = 0x23dcd, 0x242e1
         NOTHING, NOTHING_FOR_STRIKE = 0x388c, 0x3e8a
-        FIRST_ENEMY = 8
+        FIRST_ENEMY, LAST_CHARACTER = 8, 6
+        FLOAT = 0x80                            # of the fourth status byte (tested as the sign)
 
         damage_modifiers, damage, power = 0x3414, 0x11b0, 0x11a6
-        most_hp, healed, status_3_to_set = 0x3c1c, 0x33e4, 0x3de8
+        most_hp, healed, damage_taken, status_3_to_set = 0x3c1c, 0x33e4, 0x33d0, 0x3de8
+        targets, entity_bit = 0xa4, 0x3018
+        status_4, absorbed, nullified = 0x3ef9, 0x3bcc, 0x3bcd
 
         pointer = TARGET_EFFECTS + self.EFFECT * 2
         assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
@@ -189,21 +213,32 @@ class Atmorpheus(FinalBoss):
 
         src = [
             asm.STZ(damage_modifiers, asm.ABS),
+            asm.LDA(ATTACKER, asm.S),
+            asm.TAX(),
             asm.LDA(power, asm.ABS),
             asm.CMP(self.EMPOWER_POWER, asm.IMM8),
             asm.BEQ("EMPOWER"),
-            asm.CMP(self.BREACH_POWER, asm.IMM8),
+            asm.CMP(self.AFTERSHOCK_POWER, asm.IMM8),
+            asm.BEQ("AFTERSHOCK"),
+            asm.CMP(self.DESPOIL_POWER, asm.IMM8),
             asm.A16(),                              # (keeps the zero flag)
-            asm.BEQ("BREACH"),
-            asm.LDA(self.PIERCE_DAMAGE, asm.IMM16),
+            asm.BEQ("DESPOIL"),
+            asm.LDA(self.RAVAGE_DAMAGE, asm.IMM16),
+            asm.BRA("RECOIL"),
+            "DESPOIL",
+            asm.LDA(self.DESPOIL_DAMAGE, asm.IMM16),
+            "RECOIL",
+            asm.CPX(FIRST_ENEMY, asm.IMM8),
+            asm.BLT("SET"),
+            asm.STA(damage_taken, asm.ABS_X),
             asm.BRA("SET"),
-            "BREACH",
-            asm.LDA(self.BREACH_DAMAGE, asm.IMM16),
+
+            "AFTERSHOCK",
+            asm.A16(),
+            asm.LDA(self.AFTERSHOCK_DAMAGE, asm.IMM16),
             asm.BRA("SET"),
 
             "EMPOWER",
-            asm.LDA(ATTACKER, asm.S),
-            asm.TAX(),
             asm.CPX(FIRST_ENEMY, asm.IMM8),
             asm.BLT("HALF"),
             asm.LDA(status_3_to_set, asm.ABS_X),
@@ -219,11 +254,40 @@ class Atmorpheus(FinalBoss):
             "SET",
             asm.STA(damage, asm.ABS),
             asm.A8(),
-            asm.RTS(),
+            asm.RTL(),
         ]
-        space = Write(Bank.C2, src, "final boss: atmorpheus's attacks")
-        Reserve(pointer, pointer + 1, "final boss: atmorpheus's attacks pointer").write(
-            list((space.start_address & 0xffff).to_bytes(2, "little")))
+        for_target = Write(Bank.F0, src, "final boss: atmorpheus's attacks")
+
+        src = [
+            asm.LDA(power, asm.ABS),
+            asm.CMP(self.AFTERSHOCK_POWER, asm.IMM8),
+            asm.BNE("DONE"),
+            asm.LDX(LAST_CHARACTER, asm.IMM8),
+            "CHARACTER",
+            asm.LDA(status_4, asm.ABS_X),
+            asm.BMI("NEXT"),                        # (float)
+            asm.LDA(absorbed, asm.ABS_X),
+            asm.ORA(nullified, asm.ABS_X),
+            asm.AND(self.EARTH_ELEMENT, asm.IMM8),
+            asm.BNE("NEXT"),
+            asm.LDA(entity_bit, asm.ABS_X),
+            asm.TRB(targets, asm.DIR),
+            "NEXT",
+            asm.DEX(),
+            asm.DEX(),
+            asm.BPL("CHARACTER"),
+            "DONE",
+            asm.RTL(),
+        ]
+        for_strike = Write(Bank.F0, src, "final boss: atmorpheus's aftershock")
+
+        for address, code, name in ((pointer, for_target, "attacks"), (pointer_for_strike, for_strike, "aftershock")):
+            space = Write(Bank.C2, [
+                asm.JSL(code.start_address_snes),
+                asm.RTS(),
+            ], f"final boss: atmorpheus's {name} call")
+            Reserve(address, address + 1, f"final boss: atmorpheus's {name} pointer").write(
+                list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     def battle_mod(self):
         import graphics.atmorpheus as atmorpheus_sprite
@@ -232,5 +296,5 @@ class Atmorpheus(FinalBoss):
         self.giant_sprite_mod(self.atma_weapon, scale = self.SCALE,
                               palette = atmorpheus_sprite.palette(self.monster_palette(self.atma_weapon)))
 
-        # pierce looks and sounds like final kefka's special attack (havoc wing)
-        self.attack_special_animation_mod(name_id[self.PIERCE], self.enemy_id)
+        # ravage looks and sounds like final kefka's special attack (havoc wing)
+        self.attack_special_animation_mod(name_id[self.RAVAGE], self.enemy_id)
