@@ -3661,14 +3661,14 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Openers and the three rules for them: "Openers review". Design direction from playtests: "Final bosses, 2026-11-30 and 12-01".
 
 **Superseded statements in the sections below**
-- Atmorpheus's attacks were Pierce and Breach, with Pearl Wind, a Meteo + Blow Fish opener, Blow Fish counters, and fire absorbed: now Ravage and Despoil with recoil, no Pearl Wind, a Quake opener, and fire halved. Empower takes 1/4 of maximum HP (was 1/2; `EMPOWER_HALVINGS`).
+- Atmorpheus's attacks were Pierce and Breach, with Pearl Wind, a Meteo + Blow Fish opener, Blow Fish counters, and fire absorbed: now Ravage and Despoil with recoil, no Pearl Wind, a Quake opener, and fire halved. Empower is charged up for a turn and takes 1/2 of maximum HP (1/4 was tried for a few hours on 2026-12-07; `EMPOWER_HALVINGS`).
 - Dark Unicorn's "Doom Aegis" is DeathAegis; its sprite is the game's Unicorn esper at 2x, not a conversion of the picture (`sprite_tools/convert.py` is for pictures that are *not* a game sprite: compare with the ROM first).
 - King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage.
 - Negarapa has no charge-up and never stops countering; her stages are 60% and 25%.
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 150.
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207e`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207f`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4242,3 +4242,9 @@ Playtest packs are named `final_boss_YYMMDDc_lvNN.zip` (c = a, b, ... through th
 ### Dying in his own counterattack (2026-12-07)
 
 Atmorpheus killed by Ravage/Despoil recoil got the final death on his own turn but not when the attack was a counter: the battle ended in about 300 frames, not 3800. Cause (C2/4BF4): `$33FC` holds "has not run its counter script this batch"; `TRB $33FC / BEQ exit` skips a second run. The catch-all for a dead monster (`$3A56`, queued at C2/4C86) is therefore wasted when he dies *during* his own counter. Fix (`FinalBoss.death_in_own_counter_mod`, used by Atmorpheus): at C2/4BFA, for the final boss's enemy id, a set `$3A56` bit lets the run happen again; the game's own code then clears `$3A56` and restricts the script to FC 12. Quake as a counter was never affected (he is one of its targets, so the death is handled within that attack's own counter pass). Test: `uc_selfkill.py HOME ROM OUT quake|recoil|ravage` (`ATTACK=1` for counters; mode ravage holds him at 1500 HP and makes his Quake heal him so a counter Ravage is what kills). `$B6` shows an attack's id only at the instant it is resolved: HP must be set *before* the attack, not when `$B6` is seen.
+
+### AtmaWeapon's charge-up, and Atmorpheus's charged Empower (2026-12-07)
+
+What Hans remembered as AtmaWeapon's "Full Power" is not an attack: it is the charge-up in his script before Flare Star. Text 0x65 ("Vast energy focused"), Shell, Safe and Haste on himself (`FB 0B 15/16/13`), `FA 0C` (he glows white, and stays so), two turns of nothing with the glow renewed, then `FA 0B` (the glow is let go) and Flare Star; his counter tests a bit so that he does not answer while charging. Atma (381) uses the same two animations before Ultima. Both animation kinds work on a giant custom sprite.
+
+Atmorpheus's Empower now does the same for one turn: text 0x65, Kefka's charging bit (variable 0, bit 0, which his counters already test), `FA 0C`, `FD`, then `FA 0B`, Empower, and the bit cleared. The bit is cleared only once Empower's animation has been shown (commands are carried out in order), so counters stay off through it. The list above 53% starts by clearing the bit, because his Regen can lift him out of a stage between the charge and the strike; the glow would stay in that case until his next Empower (not handled). Test: `uc_charge.py` (4 hits while charging: no answer; 4 after: 4 answers).

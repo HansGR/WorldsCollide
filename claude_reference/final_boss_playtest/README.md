@@ -89,6 +89,7 @@ Each takes `<checkout of this branch> seed.smc` first; the docstring has the res
 |---|---|
 | `uc_death.py` | an ordinary kill and the frames after: **run it for every new boss** to see the final death still plays |
 | `uc_selfkill.py` | Atmorpheus killed by his own Quake, by recoil on his turn, by recoil in a counter |
+| `uc_charge.py` | Atmorpheus's charged Empower: no answers to hits while he charges, answers after |
 | `uc_recoil.py` | what Atmorpheus's attacks do to him and to the party (`FLOAT`, `ATTACK`, `HPPCT`, `HOLD`) |
 | `uc_grudge.py` | King Pug's Grudge Ray: who is stopped or slowed, and the HP lost (`LEVELS`, `HP`, `GONE`) |
 | `uc_iceage.py` | Ultimaro's Ice Age: who is frozen (`WAIT` varies the rolls, `KILLBY` slots die to it) |
