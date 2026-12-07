@@ -3669,7 +3669,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 152 (with `-fb atmorpheus -fbhm`).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207j`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207k`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4265,3 +4265,7 @@ Hans had meant Mind Blast, not a charge-up: AtmaWeapon's Mind Blast (196; no dam
 ### The final boss hint in the Fanatics' Tower (2026-12-07)
 
 The man on the first floor of the Fanatics' Tower (event `CC/51FF`; offer is dialog 2248, the hint 2249; the game takes 60000 then 40000 GP and refunds the first if the second fails) sells who the final boss is when the seed has `-fb`: `FanaticsTower.final_boss_hint_mod()` in `event/fanatics_tower.py` rewrites dialog 2249, and the offer (2248) to "For 100000 GP I'll tell ya a big secret!". The name is the boss's `HINT_NAME` (or `NAME`; Dark Unicorn's enemy name is cut to 10 letters) and `HINT_PRONOUN` (Negarapa is "her"). A random boss that is Kefka (`type(boss) is FinalBoss`) gets Hans's own line. Without `-fb` the dialog is the game's, so the `fbtest` checksum is unchanged. Field dialog text uses `<wait 60 frame>` (TEXT1); battle text uses `<wait 60 frames>` (TEXT3). To read a field dialog back out of a built ROM: pointers at 0xce602 (2 bytes each), relative to 0xd0000 below the index stored at 0xce600 and to 0xe0000 from it on; decode with `data.text.get_string(values, TEXT1)`.
+
+### Atmorpheus: no aftershock when the Quake spared no one (2026-12-07)
+
+An attack whose strike routine removes every target is still named and animated (Hans saw a Blow Fish "on all targets" for no damage after an opening Quake that hit everyone). The fix is in the script, not the engine: `spared_condition_mod()` puts a condition of his own in the unused condition 0x0a (the slot `chance_condition_mod` and `damaged_condition_mod` use for other bosses, so a boss has only one of the three): true when a living character (`$3A74`) floats or absorbs or nullifies earth. A condition failing mid-block skips to the next block in the same turn, so "Quake, then If(SPARED), Blow Fish" would let him act again; the opening move is two whole blocks instead (not opened and spared: Quake + Blow Fish; not opened: Quake). Checked: no float, Quake only; slots 0 and 2 floating, Quake on the others then Blow Fish on those two.
