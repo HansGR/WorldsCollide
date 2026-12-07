@@ -452,7 +452,7 @@ Final bosses that can be asked for by name and are never chosen by `-fb random`.
 
 ## Dark Unicorn
 
-`-fb darkunicorn`. A recolor of the Unicorn esper as a later release drew it. Little raw damage: chaos through statuses, row and level changes, and the party's own attacks turned on it. Shown in battle as "Dk Unicorn" (an enemy's name is 10 letters).
+`-fb darkunicorn`. The Unicorn esper's own sprite at 2x size, recolored: silver, with a violet mane and tail, strands of gold and a red eye. Little raw damage: chaos through statuses, row and level changes, and the party's own attacks turned on it. Shown in battle as "Dk Unicorn" (an enemy's name is 10 letters).
 
 - **Stats:** +5 levels.
 - **Elements:** none: no weakness, and unlike Kefka it takes poison damage.
@@ -463,7 +463,7 @@ Final bosses that can be asked for by name and are never chosen by `-fb random`.
 
 **First turn:** it appears Clear, sapped, slow and with Reflect (so it is not seen coming down). Then Rippler on a random character, Revenger on the whole party, and Dischord on a random character. Rippler trades statuses: that character takes its four and it takes theirs, so after the opener it usually has none of them.
 
-**Below 13% HP, once: Doom Aegis.** "The body defies destruction," "yet the soul lies bare..." It gains Safe, Shell and Reflect, and from then on:
+**Below 13% HP, once: Doom Aegis.** "The body defies destruction," "yet the soul lies bare..." It gains Safe, Shell and Reflect, its eye turns black, and the battlefield starts to shake as it does while Kefka charges up for Goner. Neither stops before the battle does. From then on:
 - it takes no damage from anything. What an attack would have dealt to it is dealt to the attacker instead (added to anything the attacker was already taking, 9999 at most), and 0 is shown on it;
 - it is no longer protected from Zombie, Petrify, Death (so anything that kills outright works) or Muddle, and it can be controlled.
 
@@ -506,7 +506,7 @@ Turns 4 and 5 of the middle list, once begun, are finished even if its HP has le
 
 ### Where it departs from its design
 
-- The design asks for the ATB to pause and the Goner charge-up's screen shake during Doom Aegis. Neither is there: the two lines are shown and the Aegis goes up.
+- The design asks for the ATB to pause during Doom Aegis. It does not: the two lines are shown and the Aegis goes up.
 - "Physical" and "magical" counters are told apart by the command it was hit with: Magic, X-Magic, Lore and espers are magical, everything else is physical.
 - The starting statuses are set by its script as it appears, not in its data: a monster's own Sap, Slow and Reflect are permanent in this game, and Dk.Marvels could not have taken them off.
 

@@ -25,8 +25,6 @@ class DarkUnicorn(FinalBoss):
     SKETCH = "Delta Hit"
     LEVELS = 5
     FIX_VANISH_DOOM = True                  # (clear, without the fix: a spell that kills would not miss it)
-    SCALE = (1, 1)                          # its sprite (graphics/dark_unicorn.py) is 99x101 pixels: as it is
-    LOWER, RIGHT = 20, 14                   # pixels: clear of the boxes at the top, and in the middle of its mold
 
     ABILITY_NAMES = {
         "Goner"         : "Stampede",
@@ -113,6 +111,10 @@ class DarkUnicorn(FinalBoss):
 
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions
+        # before the entrance it is clear, sapped and slow, with reflect: set by its script, as
+        # the statuses in a monster's data cannot be taken off it (and dark marvels takes sap and
+        # slow off, with regen and haste)
+        instructions[1:1] = [Misc(self.SET_STATUS, status) for status in self.STARTING_STATUSES]
         first_turn = instructions.index(EndIf())        # its first turn, as it appears (the entrance, and that it was made)
         main_end = instructions.index(ai_instr.EndMainLoop())
         death_end = instructions.index(EndIf(), main_end)       # what it does when it is hit starts with its death
@@ -188,19 +190,19 @@ class DarkUnicorn(FinalBoss):
 
         # its opener, as it appears and before the party can act: rippler on one of them (they get
         # its clear, sap, slow and reflect, and it what they had), revenger on them all, and dischord on one
-        # before the entrance it is clear, sapped and slow, with reflect: set by its script, as
-        # the statuses in a monster's data cannot be taken off it (and dark marvels takes sap and
-        # slow off, with regen and haste)
-        instructions[1:1] = [Misc(self.SET_STATUS, status) for status in self.STARTING_STATUSES]
-        first_turn += len(self.STARTING_STATUSES)
         opener = [
             Target(self.RANDOM_CHARACTER), Spell(rippler),
             Target(self.ALL_CHARACTERS), Spell(revenger),
             Target(self.RANDOM_CHARACTER), Spell(dischord),
         ]
+        death = instructions[main_end + 1 : death_end + 1]
+        assert len(death) == 4 and isinstance(death[1], ai_instr.Animate)
         instructions[:] = (instructions[:first_turn] + opener + [EndIf()] + turns
-                           + instructions[main_end : death_end + 1] + hit[:-1] + instructions[-1:])
+                           + [instructions[main_end]] + death + hit[:-1] + instructions[-1:])
         assert isinstance(instructions[-1], ai_instr.EndScript)
+        # (what it does when it dies is whole: the final death's animation, and the end of the battle)
+        died = instructions.index(ai_instr.EndMainLoop()) + 1
+        assert instructions[died : died + len(death)] == death
 
     def data_mod(self, data):
         from data.spell_names import name_id
@@ -241,8 +243,11 @@ class DarkUnicorn(FinalBoss):
 
     def battle_mod(self):
         from data.spell_names import name_id
-        self.giant_sprite_mod(self.enemy_id, pixels = dark_unicorn_sprite.pixels(), palette = dark_unicorn_sprite.palette(),
-                              scale = self.SCALE, lower = self.LOWER, right = self.RIGHT)
+        # the unicorn esper's sprite at twice its size, which fills the mold, in its own colors
+        sprite, spec = self.enemy_sprite(dark_unicorn_sprite.UNICORN_GRAPHICS)
+        assert (len(sprite[0]), len(sprite)) == (64, 64)
+        self.giant_sprite_mod(dark_unicorn_sprite.UNICORN_GRAPHICS, pixels = dark_unicorn_sprite.pixels(sprite),
+                              palette = dark_unicorn_sprite.palette())
         self.chance_condition_mod()
         self.blows_mod()
         self.stampede_mod()
@@ -344,12 +349,24 @@ class DarkUnicorn(FinalBoss):
         relic_effects, death_protection = 0x3aa1 + monster, 0x04
         monster_flags, no_control = 0x3c80 + monster, 0x80
 
+        # and from then on the battlefield shakes, as it does while final kefka charges up for
+        # goner (a flag of the battle's animations, which nothing of its last stage clears), and
+        # its eye is black: the color of its eye in the battle's palettes (the one shown and the
+        # one the battle's fades go back to; the first monster's is the ninth palette). both are
+        # done again with each strike of the battle (below), in case an animation undid them
+        shaking = 0x6285
+        PALETTES, PALETTES_KEPT, MONSTER_PALETTE = 0x7c00, 0x7e00, 8
+        eye = (MONSTER_PALETTE * 16 + dark_unicorn_sprite.EYE_COLOR) * 2
+        eye_colors = [PALETTES + eye, PALETTES_KEPT + eye]
+
         src = [
             asm.LDA(kind, asm.DIR),
             asm.CMP(self.AEGIS_ANIMATION, asm.IMM8),
             asm.BNE("NOT_THIS"),
             asm.LDA(0x01, asm.IMM8),
             asm.STA(aegis, asm.ABS),
+            asm.STA(shaking, asm.ABS),
+        ] + [asm.STZ(address + byte, asm.ABS) for address in eye_colors for byte in range(2)] + [
             asm.LDA(vulnerable_1, asm.ABS),
             asm.ORA(self.ZOMBIE | self.PETRIFY | self.DEATH, asm.IMM8),
             asm.STA(vulnerable_1, asm.ABS),
@@ -391,6 +408,11 @@ class DarkUnicorn(FinalBoss):
             asm.LDA(aegis, asm.ABS),
             asm.AND(0x00ff, asm.IMM16),
             asm.BEQ("DONE"),
+        ] + [asm.STZ(address, asm.ABS) for address in eye_colors] + [
+            asm.A8(),
+            asm.LDA(0x01, asm.IMM8),
+            asm.STA(shaking, asm.ABS),
+            asm.A16(),
             asm.LDA(damage_taken + monster, asm.ABS),
             asm.CMP(NONE, asm.IMM16),
             asm.BEQ("DONE"),
