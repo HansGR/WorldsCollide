@@ -298,6 +298,8 @@ class Atmorpheus(FinalBoss):
         from data.spell_names import name_id
 
         self.half_damage_mod(self.HALF)
+        # the recoil of ravage and despoil can kill him in the middle of his own counterattack
+        self.death_in_own_counter_mod()
         self.giant_sprite_mod(self.atma_weapon, scale = self.SCALE,
                               palette = atmorpheus_sprite.palette(self.monster_palette(self.atma_weapon)))
 

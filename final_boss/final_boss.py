@@ -1050,6 +1050,47 @@ class FinalBoss:
             asm.JSR(space.start_address, asm.ABS),
         )
 
+    def death_in_own_counter_mod(self):
+        # for a final boss whose own attack can kill him when he was not its target (a recoil).
+        # the final death is the first thing a final boss's script does "when hit": the game runs
+        # that part of a monster's script once for each batch of counterattacks, and again as a
+        # catch-all for a monster that has died. but when he dies in the middle of his own
+        # counterattack that run is already spent, the catch-all is skipped, and he would be
+        # taken away as an ordinary monster with no final death.
+        #
+        # where a monster's script is run for a counterattack (C2/4BF4) and the game tests that he
+        # has not done so this batch: for the final boss, having died since his last run is
+        # reason enough to run it again (which ends "has died since", so it is once). the script
+        # is then held to what a dead monster may do, as in the game's own catch-all
+        # x = the entity. 16 bit a, 8 bit x and y. returns as the game's test does: a = the
+        # entity's bit, zero flag set to skip the run
+        TEST_START, TEST_END = 0x24bfa, 0x24bff     # lda $3018,x / trb $33fc
+        assert Read(TEST_START, TEST_END) == [0xbd, 0x18, 0x30, 0x1c, 0xfc, 0x33]
+        entity_bit, not_run_this_batch, died_since_run, enemy_ids = 0x3018, 0x33fc, 0x3a56, 0x33a8
+
+        src = [
+            asm.LDA(entity_bit, asm.ABS_X),
+            asm.TRB(not_run_this_batch, asm.ABS),
+            asm.BNE("RUN"),
+            asm.LDA(enemy_ids, asm.ABS_X),
+            asm.CMP(self.enemy_id, asm.IMM16),
+            asm.BNE("SKIP"),
+            asm.LDA(entity_bit, asm.ABS_X),
+            asm.BIT(died_since_run, asm.ABS),
+            asm.BEQ("DONE"),                    # (zero flag set: skipped)
+            "RUN",
+            asm.LDA(entity_bit, asm.ABS_X),     # (zero flag clear)
+            asm.RTL(),
+            "SKIP",
+            asm.LDA(entity_bit, asm.ABS_X),
+            asm.BIT(0x0000, asm.IMM16),         # (zero flag set)
+            "DONE",
+            asm.RTL(),
+        ]
+        run = Write(Bank.F0, src, "final boss: his script is run again when he dies in his own counterattack")
+        Reserve(TEST_START, TEST_END, "final boss: counterattack script run this batch", asm.NOP()).write(
+            asm.JSL(run.start_address_snes))
+
     def no_counters_in_final_death_mod(self):
         # the game's own bug: if any of the party is condemned when the final boss dies, dark bars
         # are over the whole background while he crumbles (the numbers over the condemned are
