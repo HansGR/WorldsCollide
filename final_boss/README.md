@@ -18,7 +18,7 @@
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. Only [Atmorpheus](#hard-mode--fbhm) has one so far; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
-**The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower who sells a hint for 100000 GP tells who the final boss is: "Atop Kefka's Tower waits someone who ain't Kefka… …they call him Atmorpheus." If a random boss turns out to be Kefka: "Atop Kefka's Tower waits… Kefka! Whad'ya expect me to say?" Without `-fb` he sells the game's own hint.
+**The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower who sells a hint for 100000 GP tells who the final boss is: "Atop Kefka's Tower waits someone who ain't Kefka… …they call him Atmorpheus." If a random boss turns out to be Kefka: "Atop Kefka's Tower waits… Kefka! Whad'ya expect me to say?" His offer reads "For 100000 GP I'll tell ya a big secret!" Without `-fb` he offers and sells the game's own hint.
 
 Every boss is final Kefka's enemy made over: his HP (62000), level (71), stats and elements (he nullifies poison) unless a section says otherwise. Like him, every boss is protected from instant death, so fractional attacks miss him too. Only CzarDragon keeps Kefka's Fallen One, Meteor and Ultima.
 

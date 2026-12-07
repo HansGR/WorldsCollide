@@ -39,7 +39,7 @@ class FanaticsTower(Event):
     def final_boss_hint_mod(self):
         # with -fb, what the man on the first floor sells for 100000 gp is who the final boss is (a
         # random one too, which may be kefka), in the style of the hint it replaces
-        HINT_DIALOG = 2249
+        OFFER_DIALOG, HINT_DIALOG = 2248, 2249
         from final_boss.final_boss import FinalBoss
         boss = final_boss.get()
         scoop = "Hooey!!!! <wait 60 frame><line>Right, here's the scoop:<line>"
@@ -49,6 +49,8 @@ class FanaticsTower(Event):
             hint = ("Atop Kefka's Tower waits someone who ain't Kefka…"
                     f"<page>…they call {boss.HINT_PRONOUN} {boss.HINT_NAME or boss.NAME}.<end>")
         self.dialogs.set_text(HINT_DIALOG, scoop + hint)
+        self.dialogs.set_text(OFFER_DIALOG, ("For 100000 GP I'll tell ya a big secret!"
+                                             "<line><choice> (Hand over 100000 GP!)<line><choice> (No way!)<end>"))
 
     def gau_magic_mod(self):
         # normally only the Fight command replaces magic, causing Gau to only have Item.
