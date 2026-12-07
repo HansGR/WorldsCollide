@@ -39,6 +39,8 @@ def parse(parser):
     bosses.add_argument("-fb", "--final-boss", default = final_boss.KEFKA, type = str.lower,
                         choices = final_boss.ALL_NAMES + [final_boss.RANDOM], metavar = "VALUE",
                         help = "The final boss, at the end of the final battle: %(choices)s. Default: %(default)s")
+    bosses.add_argument("-fbhm", "--final-boss-hard-mode", action = "store_true",
+                        help = "The final boss (-fb) in his hard mode, where he has one: a harder version of his fight")
     bosses.add_argument("-oops", default = None, nargs = "?", const = "random", type = str,
                         help = "Oops, all <boss>! Replace all bosses with the specified boss enemy ID or name, or \"random\".")
 
@@ -125,6 +127,8 @@ def flags(args):
         flags += f" -oops {args.oops}"
     if args.final_boss != final_boss.KEFKA:
         flags += f" -fb {args.final_boss}"
+    if args.final_boss_hard_mode:
+        flags += " -fbhm"
 
     return flags
 
@@ -158,7 +162,7 @@ def options(args):
         ("Marshal Keep Lobos", args.boss_marshal_keep_lobos, "boss_marshal_keep_lobos"),
         ("Who's There?", args.who_there, "who_there"),
         ("Oops All Boss ID", oops, "oops"),
-        ("Final Boss", args.final_boss.capitalize(), "final_boss"),
+        ("Final Boss", args.final_boss.capitalize() + (" (Hard)" if args.final_boss_hard_mode else ""), "final_boss"),
     ]
 
 def menu(args):

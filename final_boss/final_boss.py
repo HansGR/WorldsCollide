@@ -43,6 +43,8 @@ class FinalBoss:
     def __init__(self):
         from data.bosses import name_enemy
         self.enemy_id = name_enemy[self.ENEMY]
+        import args
+        self.hard_mode = args.final_boss_hard_mode      # -fbhm: a final boss with a harder version of his fight has it
         self.free_palettes = list(FREE_PALETTES)
         self.free_monster_palettes = [766, 764, 762, 760]   # 4bpp monster palettes (two each): the game's end at 602
 
@@ -1090,6 +1092,39 @@ class FinalBoss:
         run = Write(Bank.F0, src, "final boss: his script is run again when he dies in his own counterattack")
         Reserve(TEST_START, TEST_END, "final boss: counterattack script run this batch", asm.NOP()).write(
             asm.JSL(run.start_address_snes))
+
+    def half_wait_mod(self, kind):
+        # a turn of his can be followed by half his usual wait: an animation his script asks for
+        # in that turn (ai_instr.Animate(kind, 0x01, 0x00), a kind the game does not have), which
+        # shows nothing. a monster's wait counts up from 0 to 0x10000 and stands at 0 while he
+        # acts: its top byte is set to the middle, and it goes on from there when the turn is over
+        # where the battle carries out a script's animation (C2/642D: the kind is in $b6), as king
+        # pug's steps are. he is the first monster. 8 bit a
+        ANIMATE_START, ANIMATE_END = 0x2642d, 0x26433       # rep #$20 / lda $b8 / sta $3a2a
+        RETURN = 0xc262c6                       # an rts of bank c2
+        assert Read(RETURN & 0x3fffff, RETURN & 0x3fffff) == [0x60]
+        animation_kind, wait_top = 0xb6, 0x3219 + 8
+        HALF = 0x80
+
+        src = [
+            asm.LDA(animation_kind, asm.DIR),
+            asm.CMP(kind, asm.IMM8),
+            asm.BNE("NOT_THIS"),
+            asm.LDA(HALF, asm.IMM8),
+            asm.STA(wait_top, asm.ABS),
+            asm.PLA(),                          # nothing more of this animation: back to who asked for
+            asm.PLA(),                          # it, not to where this was called from
+            asm.PLA(),
+            asm.JMP(RETURN, asm.LNG),
+            "NOT_THIS",
+            Read(ANIMATE_START, ANIMATE_END),
+            asm.RTL(),
+        ]
+        half_wait = Write(Bank.F0, src, "final boss: half a wait after a turn")
+        hook = Reserve(ANIMATE_START, ANIMATE_END, "script animation: the kind", asm.NOP())
+        hook.write(
+            asm.JSL(half_wait.start_address_snes),
+        )
 
     def no_counters_in_final_death_mod(self):
         # the game's own bug: if any of the party is condemned when the final boss dies, dark bars

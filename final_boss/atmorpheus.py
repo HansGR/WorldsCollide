@@ -44,8 +44,10 @@ class Atmorpheus(FinalBoss):
     RAVAGE_DAMAGE, DESPOIL_DAMAGE, EMPOWER_HEALING = 2000, 3000, 6666
     EMPOWER_HALVINGS = 1                    # of the target's most hp, for empower's damage: half
     EMPOWER_LOOKS = "Mind Blast"             # the attack whose animation empower has
-    CHARGE_TEXT_ID = 0x65                   # atmaweapon's "Vast energy focused"
+    CHARGE_TEXT = "Vast cosmic energy focused!<wait 60 frames><end>"
+    CHARGE_TEXT_ID = 140                    # the text before goner, which becomes his (atmaweapon's is "Vast energy focused")
     GLOW, RELEASE = 0x0c, 0x0b              # a script's animations: atmaweapon's glow as it charges up, and its end
+    HALF_WAIT = 0x14                        # a script's animation of his own: the wait after this turn is half (half_wait_mod)
     CLEAR_BIT, CHARGING_VARIABLE, CHARGING_BIT = 0x02, 0x00, 0     # (final kefka's "charging": NOT_CHARGING tests it)
     POISON_STATUS, REGEN_STATUS = 0x04, 0x02            # in status bytes 1 and 3
     NO_DEFENSE_NO_SPLIT = 0x60              # flags 1: as blow fish
@@ -103,31 +105,51 @@ class Atmorpheus(FinalBoss):
         assert len(phases) == 2
         last_phase, second_phase = phases
 
-        # empower is charged up for a turn, as atmaweapon charges up for flare star: its text
-        # ("vast energy focused"), and he glows. he does not answer hits while he charges (the bit
-        # final kefka's script has for that, which what he does when he is hit tests), and the
-        # glow is let go as he strikes
+        # empower is charged up, as atmaweapon charges up for flare star: its text (as
+        # atmaweapon's), and he glows. he does not answer hits while he charges (the bit final kefka's
+        # script has for that, which what he does when he is hit tests), and the glow is let go as
+        # he strikes. the charge is half a turn: the wait after it is half his usual one
+        # (half_wait_mod)
         def charged_empower():
             return [
                 ai_instr.Message(self.CHARGE_TEXT_ID),
                 ai_instr.Bits(self.SET_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT),
                 ai_instr.Animate(self.GLOW, 0x01, 0x00),
+                ai_instr.Animate(self.HALF_WAIT, 0x01, 0x00),
                 ai_instr.EndTurn(),
                 ai_instr.Animate(self.RELEASE, 0x01, 0x00),
                 ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(empower),
                 ai_instr.Bits(self.CLEAR_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT),
-                ai_instr.EndTurn(),
             ]
+        # in his hard mode empower is not charged up: its text, he glows, and he strikes in the
+        # same turn (and answers hits all the while)
+        def sudden_empower():
+            return [
+                ai_instr.Message(self.CHARGE_TEXT_ID),       # (the text first: showing it ends the glow)
+                ai_instr.Animate(self.GLOW, 0x01, 0x00),
+                ai_instr.Animate(self.RELEASE, 0x01, 0x00),
+                ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(empower),
+            ]
+        end_turn = [ai_instr.EndTurn()]
+
+        if self.hard_mode:
+            # as he was before he was made easier (2026-12-07): each of his last two stages starts
+            # with empower, so that one which heals him out of the last stage is followed by another
+            last_stage = sudden_empower() + end_turn + turns((despoil, quasar, flare), (meteo, raid, quasar))
+            second_stage = (sudden_empower() + end_turn
+                            + turns((meteo, quake, despoil), (merton, quake, quartr), (ravage, despoil, quake)))
+        else:
+            # empower is the third turn of his second stage, not its first: one that heals him out
+            # of his last stage is not followed at once by another
+            last_stage = charged_empower() + end_turn + turns((despoil, quasar, flare), (meteo, raid, quasar))
+            second_stage = (turns((meteo, quake, despoil), (merton, quake, quartr)) + end_turn
+                            + charged_empower() + end_turn + turns((ravage, despoil, quake)))
 
         instructions[first_turn + 1:end] = (
-            # below 13% hp: empower, charged up, then two turns
-            [last_phase]
-            + charged_empower() + turns((despoil, quasar, flare), (meteo, raid, quasar))
-            + [ai_instr.EndIf()]
-            # at 53% hp and below: empower, charged up, then three turns
-            + [second_phase]
-            + charged_empower() + turns((meteo, quake, despoil), (merton, quake, quartr), (ravage, despoil, quake))
-            + [ai_instr.EndIf()]
+            # below 13% hp
+            [last_phase] + last_stage + [ai_instr.EndIf()]
+            # at 53% hp and below
+            + [second_phase] + second_stage + [ai_instr.EndIf()]
             # above 53% hp: five turns. (he is not charging here: his regen can take him out of
             # a stage between the charge and empower, and he would answer no hits)
             + [ai_instr.Bits(self.CLEAR_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT)]
@@ -175,6 +197,7 @@ class Atmorpheus(FinalBoss):
         FLAGS_1, MP, POWER, EFFECT, STATUS_1 = 2, 5, 6, 9, 10      # in an attack's data
 
         self.rename_abilities(data, self.ABILITY_NAMES)
+        self.goner_text_mod(data, self.CHARGE_TEXT)
 
         def set_byte(address, offset, value):
             data.rom.set_bytes(address + offset, [value])
@@ -327,6 +350,8 @@ class Atmorpheus(FinalBoss):
         self.half_damage_mod(self.HALF)
         # the recoil of ravage and despoil can kill him in the middle of his own counterattack
         self.death_in_own_counter_mod()
+        if not self.hard_mode:
+            self.half_wait_mod(self.HALF_WAIT)
         self.giant_sprite_mod(self.atma_weapon, scale = self.SCALE,
                               palette = atmorpheus_sprite.palette(self.monster_palette(self.atma_weapon)))
 

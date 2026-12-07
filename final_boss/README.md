@@ -16,6 +16,8 @@
 | `random` | One of the above, at random. The spoiler log names it |
 | `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never the random one |
 
+`-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. Only [Atmorpheus](#hard-mode--fbhm) has one so far; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
+
 Every boss is final Kefka's enemy made over: his HP (62000), level (71), stats and elements (he nullifies poison) unless a section says otherwise. Like him, every boss is protected from instant death, so fractional attacks miss him too. Only CzarDragon keeps Kefka's Fallen One, Meteor and Ultima.
 
 ## Reading a battle program
@@ -411,16 +413,16 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 **Opening move** (once, on his first turn after he appears, so the party acts first): Quake, which hits him too, then Blow Fish on each character the Quake did not harm (one who floats, or who absorbs or nullifies earth). If it harmed everyone the Blow Fish hits no one.
 
 **Below 13% HP:**
-1. "Vast energy focused", and he charges up, glowing white
+1. "Vast cosmic energy focused!", and he charges up, glowing white. The wait after this turn is half his usual one
 2. Empower
 3. Despoil / Quasar / Flare
 4. Meteo / Raid / Quasar
 
 **At 53% HP and below:**
-1. "Vast energy focused", and he charges up, glowing white
-2. Empower
-3. Meteo / Quake / Despoil
-4. Merton / Quake / Quartr
+1. Meteo / Quake / Despoil
+2. Merton / Quake / Quartr
+3. "Vast cosmic energy focused!", and he charges up, glowing white. The wait after this turn is half his usual one
+4. Empower
 5. Ravage / Despoil / Quake
 
 **Above 53% HP:**
@@ -435,12 +437,22 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 - At 53% HP and below: Ravage / Despoil / Battle
 - Above 53% HP: nothing / nothing / Ravage
 
+### Hard mode (`-fbhm`)
+
+As he was before he was made easier, except that Empower keeps its text, glow and Mind Blast animation:
+
+- Empower is not charged up: the text, the glow and Empower are one turn, and he answers hits all the while.
+- Both lower lists start with Empower. Below 13% HP: Empower, then Despoil / Quasar / Flare, then Meteo / Raid / Quasar. At 53% HP and below: Empower, then Meteo / Quake / Despoil, Merton / Quake / Quartr, Ravage / Despoil / Quake.
+- So an Empower below 13% HP, which takes him back above it, is followed by another on his next turn.
+
+Everything else (stats, counters, opening move, the list above 53%) is the same.
+
 ### Attacks
 
 - **Ravage** (new): 2000 to one character, whatever the defenses, and 2000 to himself.
 - **Despoil**: HyperDrive at a flat 3000, whatever the defenses, and 3000 to himself; it saps its target.
 - The recoil of Ravage and Despoil is real damage: he can die of it, on his own turn or in a counterattack, and gets the final death either way. So do his own Quakes and Merton.
-- **Empower**: Goner's place in his script, shown as Mind Blast. Charged up for a turn as AtmaWeapon charges up: its text, and he glows white until he strikes. Each of the party loses 1/2 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, which starts by charging up another.
+- **Empower**: Goner's place in his script, shown as Mind Blast. Charged up as AtmaWeapon charges up: a text ("Vast cosmic energy focused!"), and he glows white until he strikes. The charge is half a turn: the wait between it and Empower is half his usual one. Each of the party loses 1/2 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, whose Empower is its third turn: he does not use two in a row by his own healing. (He still can if the party's damage takes him from that list's Empower to below 13%.)
 - **Blow Fish**: 1000, in his opening move only.
 - **Quake** and **Merton** hit everyone on both sides, him too. His own Quake takes about 3200 from him and about 1600 from each of a test party; his own Merton about 950 from him (halved for fire) and about 2000 from each of the party.
 - **W Wind** takes 15/16 of current HP from everyone on both sides who is not protected from instant death. It is not a wind attack and it misses him.
@@ -567,6 +579,8 @@ Attacks:
 - `half_damage_mod(elements)`: half damage from elements, which enemy data has no field for.
 - `jump_mod()`, `jump_animation_mod()`, `carried_jump_mod()`: the Dragon Horn jump, its landings, and the landing after Palidor.
 - `golem_mod(hp)`: Golem's wall for a monster.
+- `half_wait_mod(kind)`: a script animation (`FA kind`) of the boss's own that shows nothing and makes the wait after the turn it is in half his usual one (a charge-up that costs half a turn).
+- `self.hard_mode`: true with `-fbhm`. A boss with a hard mode reads it in his own mods; one without ignores it.
 - `death_in_own_counter_mod()`: for a boss whose own attack can kill him when he is not its target (a recoil): the final death still plays when that happens in his counterattack.
 
 Scripts:
@@ -593,6 +607,8 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- `-fbhm`, the final boss's hard mode. Atmorpheus's is his earlier fight: Empower first in both lower lists, not charged up, counters never off.
+- Atmorpheus: Empower is the third turn of the list for 53% and below (was the first), the charge is half a turn, and its text is "Vast cosmic energy focused!".
 - Atmorpheus: Empower is charged up for a turn (AtmaWeapon's text and glow), during which he does not counter, and is shown with Mind Blast's animation. Its damage is back to 1/2 of maximum HP.
 - Atmorpheus: Empower takes 1/4 of maximum HP (was 1/2): his last stage was too hard.
 - **Fix:** Atmorpheus killed by the recoil of his own counterattack was taken away with no final death. The game runs a monster's "when hit" script once per batch of counters, and his death is part of it; for the final boss, having died is now reason to run it again (`death_in_own_counter_mod`).
