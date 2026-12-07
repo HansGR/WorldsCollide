@@ -10,7 +10,7 @@ class Atmorpheus(FinalBoss):
     #
     #   Havoc Wing  Ravage: 2000 damage, whatever the defenses, to its target and to himself
     #   HyperDrive  Despoil: 3000 damage, whatever the defenses, to its target and to himself
-    #   Goner       Empower: a quarter of each of the party's most hp and poison, and he gains 6666 hp and regen
+    #   Goner       Empower: charged up for a turn; half of each of the party's most hp and poison, and he gains 6666 hp and regen
     #   Fallen One  (he does not have it: his first attack is quake, once, and blow fish for those it did not harm)
     NAME = "Atmorpheus"
     SKETCH = "Quake"                   # sketched: quake, which he is weak to (and which hits the party too)
@@ -42,7 +42,10 @@ class Atmorpheus(FinalBoss):
     ALL_TARGETS, ALL_CHARACTERS = 0x6e, 0x43       # an attack's targets (one side); a script's target
     EARTH_ELEMENT = 0x40
     RAVAGE_DAMAGE, DESPOIL_DAMAGE, EMPOWER_HEALING = 2000, 3000, 6666
-    EMPOWER_HALVINGS = 2                    # of the target's most hp, for empower's damage: a quarter
+    EMPOWER_HALVINGS = 1                    # of the target's most hp, for empower's damage: half
+    CHARGE_TEXT_ID = 0x65                   # atmaweapon's "Vast energy focused"
+    GLOW, RELEASE = 0x0c, 0x0b              # a script's animations: atmaweapon's glow as it charges up, and its end
+    CLEAR_BIT, CHARGING_VARIABLE, CHARGING_BIT = 0x02, 0x00, 0     # (final kefka's "charging": NOT_CHARGING tests it)
     POISON_STATUS, REGEN_STATUS = 0x04, 0x02            # in status bytes 1 and 3
     NO_DEFENSE_NO_SPLIT = 0x60              # flags 1: as blow fish
 
@@ -99,16 +102,34 @@ class Atmorpheus(FinalBoss):
         assert len(phases) == 2
         last_phase, second_phase = phases
 
+        # empower is charged up for a turn, as atmaweapon charges up for flare star: its text
+        # ("vast energy focused"), and he glows. he does not answer hits while he charges (the bit
+        # final kefka's script has for that, which what he does when he is hit tests), and the
+        # glow is let go as he strikes
+        def charged_empower():
+            return [
+                ai_instr.Message(self.CHARGE_TEXT_ID),
+                ai_instr.Bits(self.SET_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT),
+                ai_instr.Animate(self.GLOW, 0x01, 0x00),
+                ai_instr.EndTurn(),
+                ai_instr.Animate(self.RELEASE, 0x01, 0x00),
+                ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(empower),
+                ai_instr.Bits(self.CLEAR_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT),
+                ai_instr.EndTurn(),
+            ]
+
         instructions[first_turn + 1:end] = (
-            # below 13% hp: empower with no turn to charge up, then two turns
+            # below 13% hp: empower, charged up, then two turns
             [last_phase]
-            + turns(empower, (despoil, quasar, flare), (meteo, raid, quasar))
+            + charged_empower() + turns((despoil, quasar, flare), (meteo, raid, quasar))
             + [ai_instr.EndIf()]
-            # at 53% hp and below: empower, then three turns
+            # at 53% hp and below: empower, charged up, then three turns
             + [second_phase]
-            + turns(empower, (meteo, quake, despoil), (merton, quake, quartr), (ravage, despoil, quake))
+            + charged_empower() + turns((meteo, quake, despoil), (merton, quake, quartr), (ravage, despoil, quake))
             + [ai_instr.EndIf()]
-            # above 53% hp: five turns
+            # above 53% hp: five turns. (he is not charging here: his regen can take him out of
+            # a stage between the charge and empower, and he would answer no hits)
+            + [ai_instr.Bits(self.CLEAR_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT)]
             + turns((bolt, revenger, ravage), (ravage, despoil, merton), (ravage, revenger, water_edge),
                     (despoil, w_wind, flare), (bolt_edge, revenger, ravage))
         )
@@ -177,7 +198,7 @@ class Atmorpheus(FinalBoss):
         set_byte(aftershock, MP, 0)
         own(aftershock, self.AFTERSHOCK_POWER)
 
-        # empower: goner with a quarter of each target's most hp for damage, and poison
+        # empower: goner with half of each target's most hp for damage, and poison
         empower = ABILITY_DATA_START + name_id["Goner"] * AbilityData.DATA_SIZE
         own(empower, self.EMPOWER_POWER)
         set_byte(empower, STATUS_1, data.rom.get_bytes(empower + STATUS_1, 1)[0] | self.POISON_STATUS)
@@ -190,7 +211,7 @@ class Atmorpheus(FinalBoss):
         # for each target: the damage is set, and nothing changes it (as blow fish's 1000).
         #   ravage 2000 and despoil 3000, and as much to himself (the damage an attacker takes
         #       from his own attack, as with shock's recoil: he can die of it)
-        #   empower a quarter of the target's most hp (it was half: his last stage was too hard). with it he also gains 6666 hp, shown as healing
+        #   empower half of the target's most hp. with it he also gains 6666 hp, shown as healing
         #       is, and regen
         #   the aftershock 1000
         # y = the target, and the attacker is on the stack (C2/387E pushes x, y and the flags and

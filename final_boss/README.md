@@ -411,15 +411,17 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 **Opening move** (once, on his first turn after he appears, so the party acts first): Quake, which hits him too, then Blow Fish on each character the Quake did not harm (one who floats, or who absorbs or nullifies earth). If it harmed everyone the Blow Fish hits no one.
 
 **Below 13% HP:**
-1. Empower
-2. Despoil / Quasar / Flare
-3. Meteo / Raid / Quasar
+1. "Vast energy focused", and he charges up, glowing white
+2. Empower
+3. Despoil / Quasar / Flare
+4. Meteo / Raid / Quasar
 
 **At 53% HP and below:**
-1. Empower
-2. Meteo / Quake / Despoil
-3. Merton / Quake / Quartr
-4. Ravage / Despoil / Quake
+1. "Vast energy focused", and he charges up, glowing white
+2. Empower
+3. Meteo / Quake / Despoil
+4. Merton / Quake / Quartr
+5. Ravage / Despoil / Quake
 
 **Above 53% HP:**
 1. Bolt 3 / Revenger / Ravage
@@ -428,7 +430,7 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 4. Despoil / W Wind / Flare
 5. Bolt Edge / Revenger / Ravage
 
-**When hit** (always: he never charges up):
+**When hit** (not while he charges up for Empower, nor until Empower has been shown):
 - Below 13% HP: Ravage / Quake / Battle
 - At 53% HP and below: Ravage / Despoil / Battle
 - Above 53% HP: nothing / nothing / Ravage
@@ -438,7 +440,7 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 - **Ravage** (new): 2000 to one character, whatever the defenses, and 2000 to himself.
 - **Despoil**: HyperDrive at a flat 3000, whatever the defenses, and 3000 to himself; it saps its target.
 - The recoil of Ravage and Despoil is real damage: he can die of it, on his own turn or in a counterattack, and gets the final death either way. So do his own Quakes and Merton.
-- **Empower**: Goner with no charge-up. Each of the party loses 1/4 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, which starts with another.
+- **Empower**: Goner, charged up for a turn as AtmaWeapon charges up for Flare Star: its text, and he glows white until he strikes. Each of the party loses 1/2 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, which starts by charging up another.
 - **Blow Fish**: 1000, in his opening move only.
 - **Quake** and **Merton** hit everyone on both sides, him too. His own Quake takes about 3200 from him and about 1600 from each of a test party; his own Merton about 950 from him (halved for fire) and about 2000 from each of the party.
 - **W Wind** takes 15/16 of current HP from everyone on both sides who is not protected from instant death. It is not a wind attack and it misses him.
@@ -591,6 +593,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- Atmorpheus: Empower is charged up for a turn (AtmaWeapon's text and glow), during which he does not counter. Its damage is back to 1/2 of maximum HP.
 - Atmorpheus: Empower takes 1/4 of maximum HP (was 1/2): his last stage was too hard.
 - **Fix:** Atmorpheus killed by the recoil of his own counterattack was taken away with no final death. The game runs a monster's "when hit" script once per batch of counters, and his death is part of it; for the final boss, having died is now reason to run it again (`death_in_own_counter_mod`).
 - Atmorpheus: half damage from fire (was absorbed), so his own Merton hurts him; 0.9x speed. Pearl Wind is gone from his last list too (Bolt Edge in its place): his only healing is Empower.
