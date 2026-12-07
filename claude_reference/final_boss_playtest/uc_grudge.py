@@ -33,5 +33,5 @@ for frame in range(0, 1600, 2):
             if s not in gone: h.core.write_u16(0x3bf4 + 2 * s, 9999)
     if frame > 200:
         for s in range(4): seen[s] |= w[0x3ef8 + 2 * s] & 0x14
-print("hp after", globals().get("snap"), "from", HP, "expected loss", [HP[s] * levels[s] // 100 for s in range(4)] if levels else None)
+print("hp after", globals().get("snap"), "from", HP, "expected loss", [min(HP[s] - 1, HP[s] * 2 * levels[s] // 100) for s in range(4)] if levels else None)
 print("levels", levels, "gone", gone, "alive mask %02x" % w[0x3a74], ["stop" if v & 0x10 else "slow" if v & 0x04 else "-" for v in seen], "stopped:", sum(1 for v in seen if v & 0x10))
