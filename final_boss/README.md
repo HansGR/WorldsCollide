@@ -15,7 +15,7 @@
 | `atmorpheus` | [Atmorpheus](#atmorpheus): big brother of AtmaWeapon, high defenses, self-healing, many weaknesses |
 | `random` | One of the above, at random. The spoiler log names it |
 
-Every boss is final Kefka's enemy made over: his HP (62000), level (71) and stats unless a section says otherwise. Only CzarDragon keeps Kefka's Fallen One, Meteor and Ultima.
+Every boss is final Kefka's enemy made over: his HP (62000), level (71), stats and elements (he nullifies poison) unless a section says otherwise. Like him, every boss is protected from instant death, so fractional attacks miss him too. Only CzarDragon keeps Kefka's Fallen One, Meteor and Ultima.
 
 ## Reading a battle program
 
@@ -23,8 +23,9 @@ Every boss is final Kefka's enemy made over: his HP (62000), level (71) and stat
 - A numbered list is one turn per entry, in order, then again from the first.
 - `A / B / C` is one of the three, 1/3 each (a name written twice is 2/3). "Then" is a second action in the same turn.
 - HP conditions are percentages of full HP. The boss changes list as soon as his HP crosses one, in either direction, and the new list starts at its first entry.
-- **First turn** entries happen as the boss appears, before the party can act. His wait then starts over, so each character gets a turn before his next.
+- **First turn** entries happen as the boss appears, before the party can act. His wait then starts over, so the party has time to act before his next (how many characters do depends on their speed against his).
 - **When hit** entries are counters. Unless a section says otherwise they are skipped while the boss charges up and in the turn after the charged attack.
+- **Train** is final Kefka's: it blinds and mutes the whole party and does no damage. **HyperDrive**, under whatever name a boss gives it, also saps. "nothing" is a turn or a choice with no action.
 - Battle is the boss's plain attack. His *special* is a blow at 4x Battle, lowered by defense like any blow.
 - When a boss dies he gets the final death animation and every other enemy goes with him.
 - **Sketch** lines name what sketching the boss does (both of the two outcomes): his strongest attack that damages him. How hard it hits depends on the sketcher: the game uses the sketcher's level, and with `-scis` their vigor or magic power too.
@@ -126,7 +127,7 @@ Ultros at 2x size.
 - **Entwine**: slows the whole party.
 - **Seize**: takes a slowed character out of the battle, held on his raised tentacle. They cannot act or be targeted, and are drained for about 370 HP a tick (6x the Tentacles' drain), which heals him, until he Discards them. He holds for 20 to 27 seconds and keeps taking his turns meanwhile.
 - **Tentacle**: his special, shown as the Tentacle attack.
-- **Ink Blast**: HyperDrive in black; it blinds.
+- **Ink Blast**: HyperDrive in black; it blinds as well as sapping.
 - **Gumbo**: Goner in blue and black. It blinds everyone it hits and may muddle each (hit rate 65 against magic block).
 - **Imp Sonata**: Imp on the whole party at a hit rate of 110; not stopped by Reflect or Runic. It turns an imp back.
 
@@ -191,7 +192,7 @@ He has no opening attack: his first turn is the first entry of his list.
 
 ### ChromeFists
 
-A Scrapper with 3500 HP, level 38, evade 60, in dark chrome; an enemy of its own (382), so Scrappers elsewhere are unchanged. Speed 37, defense 125, magic defense 145, absorbs poison. Protected from every status but death, Slow and Haste.
+The Scrapper's stats with the Iron Fist's looks in dark chrome, at 3500 HP, level 38 and evade 60; an enemy of its own (382), so Scrappers elsewhere are unchanged. Speed 37, defense 125, magic defense 145, absorbs poison. They start with Haste. Death, Image, Slow, Haste, Reflect and Regen can be set on them; they are protected from every other status.
 
 ---
 
@@ -290,7 +291,7 @@ The game's unused boss, with the sprite a later release gave him.
 
 - **Royal Claw** (new): takes 7/8 of one character's current HP. A physical blow: dodgeable, taken by Image, misses Clear. Like every fractional attack it misses a character protected from instant death, and never kills on its own.
 - **Megiddo**: Goner; it also sets one random status on each target: Dark, Poison, Imp, Mute, Muddle, Sleep, Slow or Stop.
-- **Terror**: Drain on the whole party at a power of 150 (about 1350 from each of four at magic defense 100). Not dodged, not stopped by Reflect or Runic. He gains what they lose.
+- **Terror**: Drain on the whole party at a power of 150 (about 1400 from each of four at magic defense 100). Not dodged, not stopped by Reflect or Runic. He gains what they lose.
 - **His elements**: Fire 3, Ice 3, Bolt 3, Bio and Pearl (one character); Aero, El Nino, Aqua Rake and Bio Blast (whole party; Bio Blast poisons and saps); Quake and Merton (both sides: Quake misses him, since he floats, and Merton heals him); N. Cross (freezes); Giga Volt.
 - **Flare**: one character, ignores magic defense. **Flare Star**: fire on the whole party for 80 x the target's level, shared among those hit.
 
@@ -337,7 +338,7 @@ TunnelArmr at 1.33x size, in chrome.
 ### Attacks
 
 - **Drill** (new): a blow on one character at half his Battle's power that ignores defense (3300 to 3650). Dodgeable, taken by Image, misses Clear; the back row and Safe halve it. Shown as TunnelArmr's Drill.
-- **Crush**: HyperDrive (about 3300 to 3600, ignores defense, saps), shown with the white burst of Yeti Punch.
+- **Crush**: HyperDrive (about 5900 to 6700 at his doubled magic power, ignores defense, saps), shown with the white burst of Yeti Punch.
 - **Soul Flare**: Goner at a power of 180. It takes HP equal to twice the MP it burns, and no more than twice the MP the target has: 300 MP means 600 HP and 300 MP lost, 0 MP means nothing. The limit matters up to about 900 MP.
 - **TekBarrier**: Safe and Reflect on himself. While he has Reflect, reflectable spells bounce to the party and a bounced spell does not trigger his counter.
 - **MirrorCast**: he casts the esper a random character has equipped, with his own stats and from his side. Buffing espers buff him; Golem gives him a 9999 HP wall against physical attacks; with Palidor he jumps. With no esper to cast it is Diffuser; Ragnarok is never cast.
@@ -401,7 +402,7 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 
 - **Stats:** 1.5x defense, 1.5x magic defense.
 - **Elements:** absorbs fire and bolt; nullifies pearl; weak to earth, water, wind and poison.
-- **Statuses:** permanent Reflect. He does not float, so Quake hits him, his own included.
+- **Statuses:** permanent Reflect; Seizure can be set on him. He does not float, so Quake hits him, his own included.
 - **Sketch:** Quake, which he is weak to. It hits the party as well.
 
 ### Battle program
@@ -438,7 +439,9 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 - **Empower**: Goner with no charge-up. Each of the party loses 1/2 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, which starts with another.
 - **Pearl Wind**: heals him by his current HP, up to 9999.
 - **Blow Fish**: 1000.
-- **Quake**, **Merton** and **W Wind** hit everyone on both sides, him too. His own Quake took 3306 from him and about 1770 from each of a test party; Merton heals him.
+- **Quake** and **Merton** hit everyone on both sides, him too. His own Quake took 3306 from him and about 1770 from each of a test party; Merton heals him.
+- **W Wind** takes 15/16 of current HP from everyone on both sides who is not protected from instant death. It is not a wind attack and it misses him.
+- **Revenger**: final Kefka's. It takes Clear, Image, Regen, Haste, Shell, Safe, Reflect, Float and Life 3 off the whole party.
 
 ---
 
@@ -460,7 +463,7 @@ Every final boss is final Kefka's enemy (298), in his formation, running his bat
 
 **To add a boss:**
 
-1. Write its class in a module of its own. `ultimaro.py` is the simplest example.
+1. Write its class in a module of its own. `czar_dragon.py` is the shortest example.
 2. Add its name and class to `_FINAL_BOSSES` in `final_boss/__init__.py`, at the end. The name is the `-fb` value.
 3. Add `-fb <name>` to `EXTRA_FLAGS` in `tests/rom_smoke.py`.
 4. Write its section above.
@@ -518,6 +521,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- README fact check against the built ROMs. Corrected: W Wind does not hit Atmorpheus (fractional, and he is protected); Crush's damage (written before Juggernaut's magic power doubled); Terror's (before CzarDragon's 1.15x); the ChromeFists' statuses; Ink Blast also saps. Added: Kefka's poison immunity as the default, Train, Revenger, Atmorpheus's Seizure.
 - King Pug: Grudge Ray takes (2 x level / 100) of current HP, never the last HP.
 
 **2026-12-06**
