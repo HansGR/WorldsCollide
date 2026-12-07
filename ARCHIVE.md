@@ -3644,6 +3644,32 @@ repeat limits). Nothing of that is built yet; this is the groundwork.
 
 ---
 
+## Final bosses: what is current (index, 2026-12-07) — read this first
+
+The sections below are a log, oldest first: later ones correct earlier ones. The state of the bosses themselves is `final_boss/README.md` on branch `final-boss` (kept exact; fact-checked against built ROMs 2026-12-07). This index says where the engine knowledge is and which older statements no longer hold.
+
+**Roster** (`-fb`, drawn by `random`): Ultimaro, Uncle Ulty, Grampaluma, King Pug, CzarDragon, Juggernaut, Negarapa, Atmorpheus. **Extended catalog** (by name only): Dark Unicorn (`darkunicorn`). `bugfix/sal-starting-party` (off ff6wc `dev`, merged into `final-boss`; Hans opened the upstream PR) fixes `-sal` raising the starting party.
+
+**Where things are, by topic**
+- Reading a monster's script, bookmarks, blocks: "King Pug's walk: how a script moves a monster, and how a script is read". Conditions with a target argument retarget his next attacks: "Extended catalog and Dark Unicorn". A never-true condition after a command makes a block that does not cost the turn: "DeathAegis ... ends when he is healed".
+- Hit determination, Image, Clear: "Physical or magic, Image and Clear". Element priority (absorb, nullify, half, weak; first match only): "Element priority". Fractional damage and death protection: "Fractional damage ..." and "README fact check".
+- Statuses: a monster's data statuses are permanent; flags1 0x04 means "only the dead"; what bypasses immunity: "Extended catalog and Dark Unicorn". Regen/Seizure and Slow/Haste pairs: "Regen and Seizure are blocked together".
+- Per-target and per-strike special effects, flat damage, recoil, healing the attacker, hardware multiply/divide (long addresses): "Atmorpheus: flat damage ...", "Openers review", "Atmorpheus's recoil and aftershock".
+- Applying damage (C2/62EF), choosing after damage, reversal: "Ice Age freezes after its damage", "Extended catalog and Dark Unicorn".
+- The final death: what breaks it (`enemy.float`; a cut death block; dying in his own counter): "Float on a monster ...", "Dark Unicorn, second pass", "Dying in his own counterattack". Quick check for any new boss: `uc_death.py`.
+- Sprites: formats and `giant_sprite_mod` in "Final Bosses, Monster Sprites, Battle Animations & Palettes"; esper sprites are monster graphics 384 and up; battle palettes in RAM; the shake flag: "Dark Unicorn, second pass".
+- Openers and the three rules for them: "Openers review". Design direction from playtests: "Final bosses, 2026-11-30 and 12-01".
+
+**Superseded statements in the sections below**
+- Atmorpheus's attacks were Pierce and Breach, with Pearl Wind, a Meteo + Blow Fish opener, Blow Fish counters, and fire absorbed: now Ravage and Despoil with recoil, no Pearl Wind, a Quake opener, and fire halved.
+- Dark Unicorn's "Doom Aegis" is DeathAegis; its sprite is the game's Unicorn esper at 2x, not a conversion of the picture (`sprite_tools/convert.py` is for pictures that are *not* a game sprite: compare with the ROM first).
+- King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage.
+- Negarapa has no charge-up and never stops countering; her stages are 60% and 25%.
+- Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 150.
+- Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
+
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207d`).
+
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
 Learned building Ultimaro and Uncle Ulty. The code is not on this branch: `umaros-collide` (the meme spinoff) and `final-boss` (from upstream dev; `-fb VALUE`, package `final_boss/`, whose `README.md` describes the hooks and helpers). Everything below was read from the disassembly and confirmed in the emulator unless marked as a guess. Addresses are ROM offsets unless written `Cx/xxxx`.

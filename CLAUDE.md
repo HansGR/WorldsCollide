@@ -111,7 +111,8 @@ For the lookups above, prefer the JSON files over reading the corresponding .py 
 
 - **`door_rando_ruin_rewrite`** — the active branch for Ruination and door rando, and where this file and ARCHIVE.md are kept current. Development of those modes is paused for now.
 - **`claude_ruination`** — the former Ruination branch, defunct. Cloud sessions may still start checked out at it: do not develop on it, or merge it into anything.
-- **`final-boss`** — the final boss customization (`-fb`), the current focus. Programs in `final_boss/README.md`. Its playtest tooling (seed builder, testing flags, emulator fight logger) is kept on this branch in `claude_reference/final_boss_playtest/`: scratch files do not survive a container reset.
+- **`final-boss`** — the final boss customization (`-fb`), the current focus: eight roster bosses and an extended catalog (asked for by name, never random). Programs in `final_boss/README.md`. Start with ARCHIVE.md "Final bosses: what is current" (an index of the engine notes and of what they supersede). Its playtest tooling (seed builder, `build_packs.sh`, testing flags, emulator scripts) is kept on this branch in `claude_reference/final_boss_playtest/`: scratch files do not survive a container reset.
+- **`bugfix/sal-starting-party`** — one commit on ff6wc `dev`: `-sal` no longer raises the starting party's levels. Merged into `final-boss`; the upstream PR is Hans's.
 - **`christmas_boss_special`** — the Christmas Special patch tool (`tools/christmas_final_battle/`).
 
 ---

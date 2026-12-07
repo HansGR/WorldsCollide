@@ -29,11 +29,21 @@ The checks run before each commit:
 
 ```sh
 python3 -m unittest discover -s tests -q                      # OK (skipped=3)
-python3 wc.py -i vanilla.smc -o d.smc -s fbtest; md5sum d.smc  # 516faaaaf6e6... (no final boss: unchanged)
+python3 wc.py -i vanilla.smc -o d.smc -s fbtest; md5sum d.smc  # c42108fa02b5... (no final boss: unchanged by boss work)
 python3 wc.py -i vanilla.smc -o h.smc -s sp1 -fb <boss> -ase 2 -sfb -be -dgne -wnz -mmnu -cmd -bbr
 python3 wc.py -i vanilla.smc -o f.smc $(cat flags_playtest.txt) -fb <boss>
-python3 tests/rom_smoke.py --rom vanilla.smc                   # 149 ok
+python3 tests/rom_smoke.py --rom vanilla.smc                   # 150 ok
 ```
+
+## Packs for the playtesters
+
+`build_packs.sh TAG` (edit the scratchpad path at its top) builds every boss, the extended catalog
+included, at party levels 35, 40 and 45 (the flags' `-stl 45` replaced), and zips them by level:
+`final_boss_TAG_lvNN.zip` for the eight of the roster and `final_boss_extended_TAG_lvNN.zip` for
+the extended catalog, which Hans wants kept apart. TAG is `YYMMDD` and a letter for the day's
+sequence (`261207a`, `261207b`, ...). 27 ROMs take about five minutes: run it in the background.
+After every boss change, build the next pack and send the roster zips (the extended ones only when
+an extended boss changed).
 
 ## The fight in the emulator
 
@@ -64,6 +74,36 @@ uses the monster's level and stats), and whether an attack damages, heals or mis
 `common.py` and `uc_common.py` are its helpers: a small event script is written at CA/0490 of a
 copy of the seed and the game is pointed at it once it idles.
 
-More scripts of this kind were written and lost (a walk logger for King Pug, an opening-turn
-logger, contact sheets of screenshots). ARCHIVE.md describes what each measured; they are short to
-write again from `uc_image.py`.
+More of `uc_image.py`'s environment: `NOATTACK=1` (the party does nothing, so his own turns are
+not buried under counters), `FAKECMD=2` (he believes he was hit by that command: 2 is Magic),
+`SHOTAT=id,id` with `SHOTLEN`, `SHOTEVERY` and `SHOTDIR` (screenshots from when `$B6` shows one of
+those ids; text ids and the laughing head, 10, work too). `pngdiff.py X0 Y0 X1 Y1 FILES` counts
+the pixels that differ from the first screenshot in a rectangle (Pillow is broken here, so there
+are no contact sheets: read single PNGs).
+
+## One script per mechanic
+
+Each takes `<checkout of this branch> seed.smc` first; the docstring has the rest.
+
+| Script | What it shows |
+|---|---|
+| `uc_death.py` | an ordinary kill and the frames after: **run it for every new boss** to see the final death still plays |
+| `uc_selfkill.py` | Atmorpheus killed by his own Quake, by recoil on his turn, by recoil in a counter |
+| `uc_recoil.py` | what Atmorpheus's attacks do to him and to the party (`FLOAT`, `ATTACK`, `HPPCT`, `HOLD`) |
+| `uc_grudge.py` | King Pug's Grudge Ray: who is stopped or slowed, and the HP lost (`LEVELS`, `HP`, `GONE`) |
+| `uc_iceage.py` | Ultimaro's Ice Age: who is frozen (`WAIT` varies the rolls, `KILLBY` slots die to it) |
+| `uc_poison.py` | Ultimaro poisoned, and cured by U'ghaaaa |
+| `uc_condemned.py`, `uc_lastrites.py` | Negarapa's Condemned counts; whom Last Rites condemns |
+| `uc_aegis.py`, `uc_aegis_end.py`, `uc_aegis_heal.py` | Dark Unicorn's DeathAegis: reversal and what kills him; the end by a status; healed out of it and raised again |
+| `uc_levels.py` | starting levels (`-sal`, `-stlr`), then a later recruit |
+| `uc_magic.py`, `uc_special.py`, `uc_self.py` | counters to magic; special-attack blows; his attacks used on himself |
+| `rom_dump.py` | no emulator: a built ROM's enemy record, script with attack names, and attack data (run from the `final-boss` checkout; ROMs in `../fact/<boss>.smc`). What the README fact check used |
+
+`sprite_tools/`: `png.py` (a PNG reader with no dependencies), `esper_sprite.py` (dumps a monster
+or esper sprite and palette from the ROM: espers are graphics 384 and up), `convert.py` (a picture
+of pixel art to PIXELS/PALETTE by sampling its cells and reducing to 15 colors). **Dump the game's
+own sprite first**: Dark Unicorn's picture was the game's Unicorn enlarged, and converting it gave
+a worse sprite than recoloring the original.
+
+When a test forces his HP, set it before the attack: `$B6` shows an attack's id only at the
+instant it is resolved, which is too late.
