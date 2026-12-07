@@ -6,6 +6,7 @@ for lv in 35 40 45; do
   for group in "ultimaro uncleulty grampaluma" "kingpug czardragon juggernaut" "negarapa atmorpheus darkunicorn"; do
     for b in $group; do python3 $SP/debugseed/uc_playtest_seed.py -i ../rom/vanilla.smc -o $OUT/final_boss_${TAG}_lv${lv}_$b.smc -s fbplaytest $flags -fb $b > $OUT/build_${lv}_$b.log 2>&1 & done; wait
   done
+  python3 $SP/debugseed/uc_playtest_seed.py -i ../rom/vanilla.smc -o $OUT/final_boss_${TAG}_lv${lv}_atmorpheus_hard.smc -s fbplaytest $flags -fb atmorpheus -fbhm > $OUT/build_${lv}_atmorpheus_hard.log 2>&1
 done
 cd $OUT; python3 - "$TAG" <<'PY'
 import zipfile, glob, sys

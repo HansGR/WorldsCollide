@@ -3662,13 +3662,14 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 
 **Superseded statements in the sections below**
 - Atmorpheus's attacks were Pierce and Breach, with Pearl Wind, a Meteo + Blow Fish opener, Blow Fish counters, and fire absorbed: now Ravage and Despoil with recoil, no Pearl Wind, a Quake opener, and fire halved. Empower is charged up for a turn and takes 1/2 of maximum HP (1/4 was tried for a few hours on 2026-12-07; `EMPOWER_HALVINGS`).
+- Atmorpheus's Empower is the third turn of his 53% list (not the first), its charge is half a turn, and its text is his own (140, "Vast cosmic energy focused!"), not 0x65: see "Hard mode (`-fbhm`), half-turn charge".
 - Dark Unicorn's "Doom Aegis" is DeathAegis; its sprite is the game's Unicorn esper at 2x, not a conversion of the picture (`sprite_tools/convert.py` is for pictures that are *not* a game sprite: compare with the ROM first).
 - King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage.
 - Negarapa has no charge-up and never stops countering; her stages are 60% and 25%.
-- Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 150.
+- Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 152 (with `-fb atmorpheus -fbhm`).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207g`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207h`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4250,3 +4251,13 @@ What Hans remembered as AtmaWeapon's "Full Power" is not an attack: it is the ch
 Atmorpheus's Empower now does the same for one turn: text 0x65, Kefka's charging bit (variable 0, bit 0, which his counters already test), `FA 0C`, `FD`, then `FA 0B`, Empower, and the bit cleared. The bit is cleared only once Empower's animation has been shown (commands are carried out in order), so counters stay off through it. The list above 53% starts by clearing the bit, because his Regen can lift him out of a stage between the charge and the strike; the glow would stay in that case until his next Empower (not handled). Test: `uc_charge.py` (4 hits while charging: no answer; 4 after: 4 answers).
 
 Hans had meant Mind Blast, not a charge-up: AtmaWeapon's Mind Blast (196; no damage, four strikes at random party members, each setting one random status of its list; special effect 0x28) is the attack right before his charge-up begins. Empower keeps the charge-up and its effects, and is shown with Mind Blast's animation: the 14-byte attack animation record (D0/7FB2 + id x 14) copied over Goner's. It plays and the scene is whole afterwards (looked at in the emulator).
+
+### Hard mode (`-fbhm`), half-turn charge (2026-12-07)
+
+**`-fbhm` / `--final-boss-hard-mode`** (`args/bosses.py`): requested so that "superboss" versions of the bosses can be kept when a fight is made easier. `FinalBoss.__init__` reads it into `self.hard_mode`; a boss with a hard mode branches on it in his own mods, one without ignores it. The flag is in the flag string whatever the boss, so the same seed with and without it differs. Only Atmorpheus has one: his fight as of pack `261207c` (Empower the first turn of both lower lists, not charged up, counters never off) with the later looks (text, glow, Mind Blast animation) done in one turn. In that one-turn form the text must come first: showing a text ends the `FA 0C` glow, so glow, text, release showed him unlit. Checked in the emulator: at 11% HP he uses Empower twice running (10180, then 17537 HP).
+
+**Why the double Empower happened**: below 13% Empower heals 6666, which takes him above 13%, into the 53% list, and a list starts at its first entry: that was Empower again. Normal mode now has it as that list's third turn (Meteo / Quake / Despoil, Merton / Quake / Quartr, charge, Empower, Ravage / Despoil / Quake). Checked: after a below-13% Empower his next action was Despoil.
+
+**Monster ATB and the half-turn charge**: a monster's gauge `$3218,X` (16 bit) counts up from 0 by `$3AC8,X` each tick and he acts at overflow; it stands at 0 while he acts and counts on from whatever it holds afterwards. The reset at C2/0977 to 0981 (top byte 1) is not on the path of a monster's ordinary turn: a hook there did nothing (glow to release stayed about 608 frames). What works is writing the gauge during his turn: `half_wait_mod(kind)` adds a script animation kind (hook at C2/642D, as King Pug's and Dark Unicorn's) that shows nothing and sets `$3219+8` to 0x80. With `FA 14` in the charge turn the gap from glow to release is 360 frames. Counters stay off through the charge (4 hits, no answers).
+
+**Text**: the charge text is Goner's slot (140) by `goner_text_mod`, 27 characters, no extra room needed; AtmaWeapon keeps 0x65.
