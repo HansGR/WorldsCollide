@@ -10,7 +10,7 @@ class Atmorpheus(FinalBoss):
     #
     #   Havoc Wing  Ravage: 2000 damage, whatever the defenses, to its target and to himself
     #   HyperDrive  Despoil: 3000 damage, whatever the defenses, to its target and to himself
-    #   Goner       Empower: charged up for a turn; half of each of the party's most hp and poison, and he gains 6666 hp and regen
+    #   Goner       Empower: charged up for a turn, shown as mind blast; half of each of the party's most hp and poison, and he gains 6666 hp and regen
     #   Fallen One  (he does not have it: his first attack is quake, once, and blow fish for those it did not harm)
     NAME = "Atmorpheus"
     SKETCH = "Quake"                   # sketched: quake, which he is weak to (and which hits the party too)
@@ -43,6 +43,7 @@ class Atmorpheus(FinalBoss):
     EARTH_ELEMENT = 0x40
     RAVAGE_DAMAGE, DESPOIL_DAMAGE, EMPOWER_HEALING = 2000, 3000, 6666
     EMPOWER_HALVINGS = 1                    # of the target's most hp, for empower's damage: half
+    EMPOWER_LOOKS = "Mind Blast"             # the attack whose animation empower has
     CHARGE_TEXT_ID = 0x65                   # atmaweapon's "Vast energy focused"
     GLOW, RELEASE = 0x0c, 0x0b              # a script's animations: atmaweapon's glow as it charges up, and its end
     CLEAR_BIT, CHARGING_VARIABLE, CHARGING_BIT = 0x02, 0x00, 0     # (final kefka's "charging": NOT_CHARGING tests it)
@@ -202,6 +203,10 @@ class Atmorpheus(FinalBoss):
         empower = ABILITY_DATA_START + name_id["Goner"] * AbilityData.DATA_SIZE
         own(empower, self.EMPOWER_POWER)
         set_byte(empower, STATUS_1, data.rom.get_bytes(empower + STATUS_1, 1)[0] | self.POISON_STATUS)
+        # it is shown as mind blast is (the attack atmaweapon's own charge-up follows), not as goner
+        ANIMATIONS, ANIMATION_SIZE = 0x107fb2, 14
+        looks = data.rom.get_bytes(ANIMATIONS + name_id[self.EMPOWER_LOOKS] * ANIMATION_SIZE, ANIMATION_SIZE)
+        data.rom.set_bytes(ANIMATIONS + name_id["Goner"] * ANIMATION_SIZE, looks)
 
         self.effect_mod()
 
