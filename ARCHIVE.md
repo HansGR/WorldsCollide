@@ -3669,7 +3669,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 152 (with `-fb atmorpheus -fbhm`).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207h`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207i`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4261,3 +4261,7 @@ Hans had meant Mind Blast, not a charge-up: AtmaWeapon's Mind Blast (196; no dam
 **Monster ATB and the half-turn charge**: a monster's gauge `$3218,X` (16 bit) counts up from 0 by `$3AC8,X` each tick and he acts at overflow; it stands at 0 while he acts and counts on from whatever it holds afterwards. The reset at C2/0977 to 0981 (top byte 1) is not on the path of a monster's ordinary turn: a hook there did nothing (glow to release stayed about 608 frames). What works is writing the gauge during his turn: `half_wait_mod(kind)` adds a script animation kind (hook at C2/642D, as King Pug's and Dark Unicorn's) that shows nothing and sets `$3219+8` to 0x80. With `FA 14` in the charge turn the gap from glow to release is 360 frames. Counters stay off through the charge (4 hits, no answers).
 
 **Text**: the charge text is Goner's slot (140) by `goner_text_mod`, 27 characters, no extra room needed; AtmaWeapon keeps 0x65.
+
+### The final boss hint in the Fanatics' Tower (2026-12-07)
+
+The man on the first floor of the Fanatics' Tower (event `CC/51FF`; offer is dialog 2248, the hint 2249; the game takes 60000 then 40000 GP and refunds the first if the second fails) sells who the final boss is when the seed has `-fb`: `FanaticsTower.final_boss_hint_mod()` in `event/fanatics_tower.py` rewrites dialog 2249 only. The name is the boss's `HINT_NAME` (or `NAME`; Dark Unicorn's enemy name is cut to 10 letters) and `HINT_PRONOUN` (Negarapa is "her"). A random boss that is Kefka (`type(boss) is FinalBoss`) gets Hans's own line. Without `-fb` the dialog is the game's, so the `fbtest` checksum is unchanged. Field dialog text uses `<wait 60 frame>` (TEXT1); battle text uses `<wait 60 frames>` (TEXT3). To read a field dialog back out of a built ROM: pointers at 0xce602 (2 bytes each), relative to 0xd0000 below the index stored at 0xce600 and to 0xe0000 from it on; decode with `data.text.get_string(values, TEXT1)`.
