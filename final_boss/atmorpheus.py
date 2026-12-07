@@ -10,7 +10,7 @@ class Atmorpheus(FinalBoss):
     #
     #   Havoc Wing  Ravage: 2000 damage, whatever the defenses, to its target and to himself
     #   HyperDrive  Despoil: 3000 damage, whatever the defenses, to its target and to himself
-    #   Goner       Empower: half of each of the party's most hp and poison, and he gains 6666 hp and regen
+    #   Goner       Empower: a quarter of each of the party's most hp and poison, and he gains 6666 hp and regen
     #   Fallen One  (he does not have it: his first attack is quake, once, and blow fish for those it did not harm)
     NAME = "Atmorpheus"
     SKETCH = "Quake"                   # sketched: quake, which he is weak to (and which hits the party too)
@@ -42,6 +42,7 @@ class Atmorpheus(FinalBoss):
     ALL_TARGETS, ALL_CHARACTERS = 0x6e, 0x43       # an attack's targets (one side); a script's target
     EARTH_ELEMENT = 0x40
     RAVAGE_DAMAGE, DESPOIL_DAMAGE, EMPOWER_HEALING = 2000, 3000, 6666
+    EMPOWER_HALVINGS = 2                    # of the target's most hp, for empower's damage: a quarter
     POISON_STATUS, REGEN_STATUS = 0x04, 0x02            # in status bytes 1 and 3
     NO_DEFENSE_NO_SPLIT = 0x60              # flags 1: as blow fish
 
@@ -176,7 +177,7 @@ class Atmorpheus(FinalBoss):
         set_byte(aftershock, MP, 0)
         own(aftershock, self.AFTERSHOCK_POWER)
 
-        # empower: goner with half of each target's most hp for damage, and poison
+        # empower: goner with a quarter of each target's most hp for damage, and poison
         empower = ABILITY_DATA_START + name_id["Goner"] * AbilityData.DATA_SIZE
         own(empower, self.EMPOWER_POWER)
         set_byte(empower, STATUS_1, data.rom.get_bytes(empower + STATUS_1, 1)[0] | self.POISON_STATUS)
@@ -189,7 +190,7 @@ class Atmorpheus(FinalBoss):
         # for each target: the damage is set, and nothing changes it (as blow fish's 1000).
         #   ravage 2000 and despoil 3000, and as much to himself (the damage an attacker takes
         #       from his own attack, as with shock's recoil: he can die of it)
-        #   empower half of the target's most hp. with it he also gains 6666 hp, shown as healing
+        #   empower a quarter of the target's most hp (it was half: his last stage was too hard). with it he also gains 6666 hp, shown as healing
         #       is, and regen
         #   the aftershock 1000
         # y = the target, and the attacker is on the stack (C2/387E pushes x, y and the flags and
@@ -244,17 +245,17 @@ class Atmorpheus(FinalBoss):
 
             "EMPOWER",
             asm.CPX(FIRST_ENEMY, asm.IMM8),
-            asm.BLT("HALF"),
+            asm.BLT("PART"),
             asm.LDA(status_3_to_set, asm.ABS_X),
             asm.ORA(self.REGEN_STATUS, asm.IMM8),
             asm.STA(status_3_to_set, asm.ABS_X),
             asm.A16(),
             asm.LDA(self.EMPOWER_HEALING, asm.IMM16),
             asm.STA(healed, asm.ABS_X),
-            "HALF",
+            "PART",
             asm.A16(),
             asm.LDA(most_hp, asm.ABS_Y),
-            asm.LSR(),
+        ] + [asm.LSR() for _ in range(self.EMPOWER_HALVINGS)] + [
             "SET",
             asm.STA(damage, asm.ABS),
             asm.A8(),
