@@ -22,6 +22,7 @@ class DarkUnicorn(FinalBoss):
     #   new         Frenzy: a blow of 4x battle that is not dodged, and berserks
     #   new         Dk.Marvels: regen, haste, safe, shell, float, reflect and clear on itself
     NAME = "Dk Unicorn"                     # (an enemy's name is 10 letters)
+    HINT_NAME = "Dark Unicorn"
     SKETCH = "Delta Hit"
     LEVELS = 5
     FIX_VANISH_DOOM = True                  # (clear, without the fix: a spell that kills would not miss it)

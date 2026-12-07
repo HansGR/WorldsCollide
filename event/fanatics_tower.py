@@ -1,4 +1,5 @@
 from event.event import *
+import final_boss
 
 class FanaticsTower(Event):
     def name(self):
@@ -19,6 +20,8 @@ class FanaticsTower(Event):
         self.relm_event_mod()
         self.tower_top_mod()
         self.magimaster_battle_mod()
+        if self.args.final_boss != final_boss.KEFKA:
+            self.final_boss_hint_mod()
 
         if self.reward1.type == RewardType.CHARACTER:
             self.character_mod(self.reward1.id)
@@ -32,6 +35,20 @@ class FanaticsTower(Event):
 
         self.log_reward(self.reward1)
         self.log_reward(self.reward2)
+
+    def final_boss_hint_mod(self):
+        # with -fb, what the man on the first floor sells for 100000 gp is who the final boss is (a
+        # random one too, which may be kefka), in the style of the hint it replaces
+        HINT_DIALOG = 2249
+        from final_boss.final_boss import FinalBoss
+        boss = final_boss.get()
+        scoop = "Hooey!!!! <wait 60 frame><line>Right, here's the scoop:<line>"
+        if type(boss) is FinalBoss:
+            hint = "Atop Kefka's Tower waits… Kefka!<page>Whad'ya expect me to say?<end>"
+        else:
+            hint = ("Atop Kefka's Tower waits someone who ain't Kefka…"
+                    f"<page>…they call {boss.HINT_PRONOUN} {boss.HINT_NAME or boss.NAME}.<end>")
+        self.dialogs.set_text(HINT_DIALOG, scoop + hint)
 
     def gau_magic_mod(self):
         # normally only the Fight command replaces magic, causing Gau to only have Item.

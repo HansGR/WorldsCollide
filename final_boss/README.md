@@ -18,6 +18,8 @@
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. Only [Atmorpheus](#hard-mode--fbhm) has one so far; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
+**The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower who sells a hint for 100000 GP tells who the final boss is: "Atop Kefka's Tower waits someone who ain't Kefka… …they call him Atmorpheus." If a random boss turns out to be Kefka: "Atop Kefka's Tower waits… Kefka! Whad'ya expect me to say?" Without `-fb` he sells the game's own hint.
+
 Every boss is final Kefka's enemy made over: his HP (62000), level (71), stats and elements (he nullifies poison) unless a section says otherwise. Like him, every boss is protected from instant death, so fractional attacks miss him too. Only CzarDragon keeps Kefka's Fallen One, Meteor and Ultima.
 
 ## Reading a battle program
@@ -607,6 +609,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- With `-fb`, the 100000 GP hint in the Fanatics' Tower names the final boss (`event/fanatics_tower.py`; a boss's `HINT_NAME` and `HINT_PRONOUN`).
 - `-fbhm`, the final boss's hard mode. Atmorpheus's is his earlier fight: Empower first in both lower lists, not charged up, counters never off.
 - Atmorpheus: Empower is the third turn of the list for 53% and below (was the first), the charge is half a turn, and its text is "Vast cosmic energy focused!".
 - Atmorpheus: Empower is charged up for a turn (AtmaWeapon's text and glow), during which he does not counter, and is shown with Mind Blast's animation. Its damage is back to 1/2 of maximum HP.

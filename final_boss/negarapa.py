@@ -17,6 +17,7 @@ class Negarapa(FinalBoss):
     #   Havoc Wing  Demon Whip, with the sound of a flail and a red line
     #   Goner       Last Rites: it also sets condemned
     NAME = "Negarapa"
+    HINT_PRONOUN = "her"
     SKETCH = "Special"                 # sketched: demon whip
     NERAPA = "Nerapa"
     SPECIAL_NAME = "Demon Whip"

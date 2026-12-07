@@ -35,6 +35,7 @@ class FinalBoss:
     # final kefka as he is, and what the other final bosses are made from: each is called where the
     # seed is built to change his enemy, his script, the names of his attacks and the battle itself
     NAME = "Kefka"
+    HINT_NAME, HINT_PRONOUN = None, "him"   # in the hint sold in the fanatics' tower (event/fanatics_tower.py): the name if it is not NAME
     ENEMY = "Kefka (Final)"
 
     FIX_VANISH_DOOM = False # a final boss who can be made clear needs the fix whether the seed has it or not (bug_fixes/vanish_doom.py)
