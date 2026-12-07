@@ -401,8 +401,8 @@ Nerapa at 1.75x size, drawn from a later release's sprite. Death on a clock: her
 
 AtmaWeapon's sprite in midnight blue, silver and amber.
 
-- **Stats:** 1.5x defense, 1.5x magic defense.
-- **Elements:** absorbs fire and bolt; nullifies pearl; weak to earth, water, wind and poison.
+- **Stats:** 1.5x defense (176), 1.5x magic defense (202), 0.9x speed (65).
+- **Elements:** absorbs bolt; nullifies pearl; half damage from fire; weak to earth, water, wind and poison. For an attack with more than one element the game uses the first that applies of absorbed, nullified, halved, weak: fire and wind together (Merton) do him half damage, not normal.
 - **Statuses:** permanent Reflect; Seizure can be set on him. He does not float, so Quake hits him, his own included.
 - **Sketch:** Quake, which he is weak to. It hits the party as well.
 
@@ -441,7 +441,7 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 - **Empower**: Goner with no charge-up. Each of the party loses 1/2 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, which starts with another.
 - **Pearl Wind** (above 53% HP only): heals him by his current HP, up to 9999.
 - **Blow Fish**: 1000, in his opening move only.
-- **Quake** and **Merton** hit everyone on both sides, him too. His own Quake took 3306 from him and about 1770 from each of a test party; Merton heals him.
+- **Quake** and **Merton** hit everyone on both sides, him too. His own Quake takes about 3200 from him and about 1600 from each of a test party; his own Merton about 950 from him (halved for fire) and about 2000 from each of the party.
 - **W Wind** takes 15/16 of current HP from everyone on both sides who is not protected from instant death. It is not a wind attack and it misses him.
 - **Revenger**: final Kefka's. It takes Clear, Image, Regen, Haste, Shell, Safe, Reflect, Float and Life 3 off the whole party.
 
@@ -591,6 +591,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- Atmorpheus: half damage from fire (was absorbed), so his own Merton hurts him; 0.9x speed.
 - Atmorpheus leans into hurting himself. Pierce and Breach are Ravage and Despoil, and deal him what they deal their target. He opens with Quake (then Blow Fish for anyone it did not harm) in place of Meteo and two Blow Fish. Counters are Ravage / Quake / Battle, Ravage / Despoil / Battle and nothing / nothing / Ravage. Pearl Wind left the middle list for Ravage / Despoil / Quake.
 - Extended catalog added (bosses asked for by name, never `-fb random`), with its first boss: Dark Unicorn. Its Aegis is DeathAegis, and healing it out of the last stage ends it.
 - README fact check against the built ROMs. Corrected: W Wind does not hit Atmorpheus (fractional, and he is protected); Crush's damage (written before Juggernaut's magic power doubled); Terror's (before CzarDragon's 1.15x); the ChromeFists' statuses; Ink Blast also saps. Added: Kefka's poison immunity as the default, Train, Revenger, Atmorpheus's Seizure.

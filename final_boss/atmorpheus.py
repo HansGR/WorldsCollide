@@ -19,7 +19,10 @@ class Atmorpheus(FinalBoss):
     SCALE = (1, 1)                          # atmaweapon's sprite is 128x128 pixels: as it is
 
     FIRE, ICE, BOLT, POISON, WIND, PEARL, EARTH, WATER = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80
-    ABSORBS, NULLIFIES, WEAK_TO = BOLT | FIRE, PEARL, EARTH | WATER | WIND | POISON     # (ice: as it is)
+    ABSORBS, NULLIFIES, WEAK_TO = BOLT, PEARL, EARTH | WATER | WIND | POISON            # (ice: as it is)
+    HALF = FIRE                             # half damage. (of an attack's elements the game takes the first of: absorbed,
+                                            # nullified, halved, weak. so merton, fire and wind, does him half damage)
+    SPEED = 0.9                             # of final kefka's
 
     ABILITY_NAMES = {
         "Goner"         : "Empower",
@@ -51,6 +54,7 @@ class Atmorpheus(FinalBoss):
         atmorpheus = self.enemy(enemies)
         atmorpheus.name = self.NAME
         atmorpheus.special_name = self.RAVAGE_NAME
+        atmorpheus.speed = max(1, round(atmorpheus.speed * self.SPEED))
         atmorpheus.defense = min(round(atmorpheus.defense * self.DEFENSE), 2 ** 8 - 1)
         atmorpheus.magic_defense = min(round(atmorpheus.magic_defense * self.MAGIC_DEFENSE), 2 ** 8 - 1)
         atmorpheus.absorb_elements = self.ABSORBS
@@ -293,6 +297,7 @@ class Atmorpheus(FinalBoss):
         import graphics.atmorpheus as atmorpheus_sprite
         from data.spell_names import name_id
 
+        self.half_damage_mod(self.HALF)
         self.giant_sprite_mod(self.atma_weapon, scale = self.SCALE,
                               palette = atmorpheus_sprite.palette(self.monster_palette(self.atma_weapon)))
 
