@@ -18,9 +18,15 @@
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. Only [Atmorpheus](#hard-mode--fbhm) has one so far; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
+## Learning who the final boss is
+
+Two ways for a seed to let the player find out before the fight. Both work with `-fb random`.
+
 **The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower who sells a hint for 100000 GP tells who the final boss is: "Atop Kefka's Tower waits someone who ain't Kefka… …they call him Atmorpheus." If a random boss turns out to be Kefka: "Atop Kefka's Tower waits… Kefka! Whad'ya expect me to say?" His offer reads "For 100000 GP I'll tell ya a big secret!" Without `-fb` he offers and sells the game's own hint.
 
 **The Secret Book.** An objective result, `Secret Book` (result 76; for example `-oa 76.1.1.2.1.1` gives it for recruiting one character), puts the rare item "Secret Book" in the Rare items menu. Its description names the final boss: "Atop Kefka's Tower waits… / Atmorpheus", or "Kefka! Whad'ya expect?" when it is Kefka (with or without `-fb`). A random result is never the Secret Book. It is the game's "Books" item, which the randomizer never gives (`objectives/results/secret_book.py`).
+
+## What every boss shares
 
 Every boss is final Kefka's enemy made over: his HP (62000), level (71), stats and elements (he nullifies poison) unless a section says otherwise. Like him, every boss is protected from instant death, so fractional attacks miss him too. Only CzarDragon keeps Kefka's Fallen One, Meteor and Ultima.
 
@@ -458,7 +464,7 @@ Everything else (stats, counters, opening move, the list above 53%) is the same.
 - **Ravage** (new): 2000 to one character, whatever the defenses, and 2000 to himself.
 - **Despoil**: HyperDrive at a flat 3000, whatever the defenses, and 3000 to himself; it saps its target.
 - The recoil of Ravage and Despoil is real damage: he can die of it, on his own turn or in a counterattack, and gets the final death either way. So do his own Quakes and Merton.
-- **Empower**: Goner's place in his script, shown as Mind Blast. Charged up as AtmaWeapon charges up: a text ("Vast cosmic energy focused!"), and he glows white until he strikes. The charge is half a turn: the wait between it and Empower is half his usual one. Each of the party loses 1/2 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, whose Empower is its third turn: he does not use two in a row by his own healing. (He still can if the party's damage takes him from that list's Empower to below 13%.)
+- **Empower**: Goner's place in his script, shown as Mind Blast. Charged up as AtmaWeapon charges up: a text ("Vast cosmic energy focused!"), and he glows white until he strikes. The charge is half a turn: the wait between it and Empower is half his usual one. Each of the party loses 1/2 of their *maximum* HP and is poisoned; he gains 6666 HP and Regen. Below 13% HP one Empower takes him back above it, into the list for 53% and below, whose Empower is its third turn: he does not use two in a row by his own healing. (He still can by his own recoil: healed to just above 13%, a Despoil or Ravage of his can take him back below it, where the list starts with the charge.)
 - **Blow Fish**: 1000, in his opening move only.
 - **Quake** and **Merton** hit everyone on both sides, him too. His own Quake takes about 3200 from him and about 1600 from each of a test party; his own Merton about 950 from him (halved for fire) and about 2000 from each of the party.
 - **W Wind** takes 15/16 of current HP from everyone on both sides who is not protected from instant death. It is not a wind attack and it misses him.
@@ -556,6 +562,7 @@ Every final boss is final Kefka's enemy (298), in his formation, running his bat
 2. Add its name and class to `_FINAL_BOSSES` in `final_boss/__init__.py`, at the end. The name is the `-fb` value. A boss for the extended catalog goes in `_EXTENDED_BOSSES` instead: it is never the random one, so adding it changes no existing seed.
 3. Add `-fb <name>` to `EXTRA_FLAGS` in `tests/rom_smoke.py`.
 4. Write its section above.
+5. His name is told by the Fanatics' Tower hint and the Secret Book: set `HINT_NAME` if it is not `NAME` (an enemy's name is 10 letters; the Secret Book has room for 22) and `HINT_PRONOUN` if he is not "him".
 
 **Rules:**
 
@@ -586,12 +593,14 @@ Attacks:
 - `jump_mod()`, `jump_animation_mod()`, `carried_jump_mod()`: the Dragon Horn jump, its landings, and the landing after Palidor.
 - `golem_mod(hp)`: Golem's wall for a monster.
 - `half_wait_mod(kind)`: a script animation (`FA kind`) of the boss's own that shows nothing and makes the wait after the turn it is in half his usual one (a charge-up that costs half a turn).
-- `self.hard_mode`: true with `-fbhm`. A boss with a hard mode reads it in his own mods; one without ignores it.
 - `death_in_own_counter_mod()`: for a boss whose own attack can kill him when he is not its target (a recoil): the final death still plays when that happens in his counterattack.
+
+Hard mode: `self.hard_mode` is true with `-fbhm`. A boss with a hard mode reads it in his own mods; one without ignores it.
 
 Scripts:
 
-- `chance_condition_mod()`: `If(CHANCE, n, 0)` is true n times in 256. `damaged_condition_mod()`: `If(DAMAGED, 0, 0)` is true when this hit took HP. They share one unused condition slot, so a boss has one or the other.
+- A block's conditions are tested every turn, and a block that runs to its end makes the script below it start over. Two turns that must follow each other whatever his HP (a charge and its attack) cannot be two turns of an HP list: see Atmorpheus's `scripts_mod`.
+- `chance_condition_mod()`: `If(CHANCE, n, 0)` is true n times in 256. `damaged_condition_mod()`: `If(DAMAGED, 0, 0)` is true when this hit took HP. They share one unused condition slot, so a boss has one or the other. Atmorpheus's own `spared_condition_mod()` (someone living whom his Quake will not harm) takes the same slot.
 - `JUMP`, `THROW`, `WEAKNESS` and `MIRROR_CAST` (`data/enemy_script_custom_commands.py`, `command_attacks_mod`) are attack values a script can choose like any attack.
 
 Helpers in the formation (Grampaluma): `helpers_mod`, `helpers_layout_mod`, `helper_enemy_mod`, `helper_palette_mod`. They add a formation mold with the boss on top and the helpers in a row beneath, and teach the battle 16x16 sprites for it. `no_counters_in_final_death_mod()` hides Condemned counters during the final death, which otherwise draws dark bars over the background.
@@ -611,10 +620,13 @@ On branch `door_rando_ruin_rewrite`:
 
 # Change history
 
-**2026-12-07**
+**2026-12-08**
 
 - The objective result `Secret Book` (76): a rare item whose description names the final boss.
-- **Fix:** Atmorpheus taken below 13% HP while he charged up in the 53% list charged up again instead of using Empower. Empower now always follows the charge.
+- **Fix:** Atmorpheus taken below 13% HP while he charged up in the 53% list charged up again instead of using Empower. Empower now always follows the charge, and after it he does not charge up twice running.
+
+**2026-12-07**
+
 - Atmorpheus: when his opening Quake harms the whole party, the Blow Fish after it is not used (it was named and shown, on no one).
 - With `-fb`, the 100000 GP hint in the Fanatics' Tower names the final boss (`event/fanatics_tower.py`; a boss's `HINT_NAME` and `HINT_PRONOUN`).
 - `-fbhm`, the final boss's hard mode. Atmorpheus's is his earlier fight: Empower first in both lower lists, not charged up, counters never off.
