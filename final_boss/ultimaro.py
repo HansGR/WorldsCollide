@@ -110,6 +110,9 @@ class Ultimaro(FinalBoss):
                        ai_instr.RandomAttack(name_id["Storm"], revenger, special))    # (revenger is enrager)
         script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special),
                        ai_instr.RandomAttack(name_id["Surge"], battle, special))
+        # (train is not his: a blow in its place)
+        script.replace(ai_instr.RandomAttack(name_id["Ice 3"], train, special),
+                       ai_instr.RandomAttack(name_id["Ice 3"], battle, special))
         # and the turns between them: no turn of his is nothing
         for _ in range(3):
             script.replace(ai_instr.RandomAttack(battle, nothing, special), ai_instr.RandomAttack(battle, battle, special))

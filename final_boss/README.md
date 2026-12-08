@@ -75,7 +75,7 @@ Umaro at 2x size.
 2. Battle / Battle / Yeti Punch
 3. Storm / Enrager / Yeti Punch
 4. Battle / Battle / Yeti Punch
-5. Ice 3 / Train / Yeti Punch
+5. Ice 3 / Battle / Yeti Punch
 6. Battle / Battle / Yeti Punch
 7. Surge / Battle / Yeti Punch
 
@@ -623,6 +623,7 @@ On branch `door_rando_ruin_rewrite`:
 **2026-12-08**
 
 - Ultimaro: Enrager's hit rate is 50 (was 75): it hit too often.
+- Ultimaro: his last Train is a Battle (Train is not his kind of attack).
 - The objective result `Secret Book` (76): a rare item whose description names the final boss, as a quoted line from the book.
 - **Fix:** Atmorpheus taken below 13% HP while he charged up in the 53% list charged up again instead of using Empower. Empower now always follows the charge, and after it he does not charge up twice running.
 
