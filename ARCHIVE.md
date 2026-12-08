@@ -3667,13 +3667,14 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Atmorpheus's attacks were Pierce and Breach, with Pearl Wind, a Meteo + Blow Fish opener, Blow Fish counters, and fire absorbed: now Ravage and Despoil with recoil, no Pearl Wind, a Quake opener, and fire halved. Empower is charged up for a turn and takes 1/2 of maximum HP (1/4 was tried for a few hours on 2026-12-07; `EMPOWER_HALVINGS`).
 - Atmorpheus's Empower is the third turn of his 53% list (not the first), its charge is half a turn, and its text is his own (140, "Vast cosmic energy focused!"), not 0x65: see "Hard mode (`-fbhm`), half-turn charge".
 - Atmorpheus's charge and Empower are no longer two turns of one list ("Hard mode ..." describes them so): Empower is a block of its own above the stages, see "Atmorpheus: a charge that a stage change interrupted". His opening Blow Fish is not queued when the Quake spares no one.
+- Dark Unicorn was reworked 2026-12-08 ("Dark Unicorn, third pass"): the Aegis is permanent and lets a third of the damage through, nothing lowers it, levels +0, blows 3x. Earlier sections describe invulnerability, the lowering animation (0x13, gone) and +5 levels.
 - Dark Unicorn's "Doom Aegis" is DeathAegis; its sprite is the game's Unicorn esper at 2x, not a conversion of the picture (`sprite_tools/convert.py` is for pictures that are *not* a game sprite: compare with the ROM first).
 - King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage.
 - Negarapa has no charge-up and never stops countering; her stages are 60% and 25%.
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 153 (with `-fb atmorpheus -fbhm` and a Secret Book objective).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261208d`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261208e`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4308,3 +4309,21 @@ Plan under discussion with Hans (not implemented when this was written; see `fin
 - The aegis is raised on its turn, so queued attacks can kill it first. Hans: that is fine (overkill is a legitimate win); no HP floor.
 
 **Ultimaro**: his last Train (above 53%, turn 5) is a Battle.
+
+### Dark Unicorn, third pass: the designer's playtest (2026-12-08)
+
+Implemented from the plan above. What is in is in `final_boss/README.md`; what was learned:
+
+- **Where the script reader queues an attack: C2/1B2C** (`LDA $FC / STA $B8`, 4 bytes: a `JSL` fits). `$FC` is the target word a condition left (`$FE` the default it is reset to when a condition fails); `$B8` the attack's targets. X = the caster (8 bit), A is 16 bit, and the word just pushed is command (low, `4,S` from inside the `JSL`) and attack (high, `5,S`). Plain attacks and `F0` random choices both come through here, in his turns and his counters. `casting_mod()` uses it to retarget by attack: this costs no script bytes, where doing the same with conditions would have needed a block per case (the script space could not hold it).
+- **To queue nothing from there**: pull the 3 return bytes and the pushed word, `JML $C21AB4` (where the reader goes on after an attack; it sets its own flags). **Do not substitute attack 0xFE**: "Nothing" in a script is skipped by the reader (C2/1A8A compares with 0xFE) and never queued; queued, attack 254 is a real one that healed him about 90.
+- **Spell to command** (C2/1DBF, tables C2/1DD8 and C2/1DE3): below 0x36 Magic (02), 0x8B and up Lore (0C), 0xEE and 0xEF Fight (00), 0xF0 and up 02.
+- **Script target codes** (C2/1F25): below 0x30 is a character by *actor* id, 0x30 to 0x35 a monster slot, 0x36 and up a table. There is no "character slot n".
+- **A condition's handler** gets the condition in `$3A2D`, arguments in `$3A2E` and `$3A2F`, returns carry set for true, and may leave targets in `$FC` (FC 08 keeps those with the status, alive ones only for statuses 0x10 and up, then picks one at random with C2/522A).
+- **An attack aimed at several targets by its caster still hits one** unless the attack's own data says all: setting `$B8` to every character did not spread Stone (0x63). Stone on the whole party needs an attack of its own, and there is no slot: only Goner, Revenger and HyperDrive are in final Kefka's script alone (Train is also tier 3's "Sleep"), and it uses those and both unused ones. Left on one character; said so in the README.
+- **A muddled monster does not read its script**: it does one of the 4 attacks of its enemy in the game's table at CF/3D00 (the randomizer's Control uses a copy of that table elsewhere; muddle still reads the original). Final Kefka's are Battle and Special, which is why the designer saw Impale. Now four Delta Hits.
+- **Monster data statuses**: C2/2DC1 puts data byte 0x1B in the statuses to set and ORs bytes 0x1C and 0x1D into `$3C6C`, the ones that cannot be taken off. So **byte 1 statuses (Clear among them) are not permanent** when in a monster's data, and a monster Clear in its data is hidden from the moment it loads, as Intangir is. That fixed "comes down visible, then disappears" (seen in the harness from the first frame; the real four-tier descent was not run).
+- **Reflect and death protection**: a reflectable spell he casts on himself with Reflect goes to one of the party even if they have Reflect (Ice 3, Mute, Muddle: seen). **Doom does not**: on a death-protected caster it misses before Reflect is asked. The earlier README claim that he bounced Doom off himself was wrong; Doom is now always cast at the party.
+- His own spell sent back by the party's Reflect triggers his "hit by magic" counter.
+- **Recoloring a spell** for one use is not possible without a slot: `attack_colors_mod` changes the animation record of the attack id, so Dispel is dark red for the party too in his seeds.
+- Division by 3 in the damage hook uses the console's divider by long addresses (`$004204`, `$004206`, 8 NOPs, `$004214`), as King Pug's code does.
+- Tools: `du_test.py` (the fight logged with statuses by name; env to set his HP, kill a character, haste one, muddle him, force or strip Reflect and Clear, screenshots) and `du_debug_seed.py` (a seed whose first turn casts the reflectable spells in a row).
