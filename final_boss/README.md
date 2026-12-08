@@ -89,7 +89,7 @@ Umaro at 2x size.
 - **Yeti Punch**: his special, shown as Umaro's.
 - **Yeti Blast**: HyperDrive, in white.
 - **U'ghaaaa**: Goner, in blue. A green cherry appears as he charges up. It takes Poison off him.
-- **Enrager**: Bserk on the whole party; not stopped by Reflect or Runic. Its hit rate is 75 (half of the Bserk spell's 150): each character is rolled for separately, with a 75% chance to be berserked, reduced by a factor of `MBlock/128`. That is 75% x (1 - MBlock/128): about 63% at MBlock 20, 46% at MBlock 50, 16% at MBlock 100. It is a magic attack, so Image and the back row do not help, and a character protected from Berserk is never affected.
+- **Enrager**: Bserk on the whole party; not stopped by Reflect or Runic. Its hit rate is 50 (a third of the Bserk spell's 150): each character is rolled for separately, a coin flip to be berserked, reduced by a factor of `MBlock/128`. That is 50% x (1 - MBlock/128): about 42% at MBlock 20, 30% at MBlock 50, 11% at MBlock 100. It is a magic attack, so Image and the back row do not help, and a character protected from Berserk is never affected.
 - **Jump**: he lands 2 to 4 times, as with a Dragon Horn.
 - **N. Cross**: the game's; freezes, no damage.
 - The cherry's buffs stay until dispelled, and each new cherry sets them again. His Regen heals about 240 a tick.
@@ -622,6 +622,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-08**
 
+- Ultimaro: Enrager's hit rate is 50 (was 75): it hit too often.
 - The objective result `Secret Book` (76): a rare item whose description names the final boss, as a quoted line from the book.
 - **Fix:** Atmorpheus taken below 13% HP while he charged up in the 53% list charged up again instead of using Empower. Empower now always follows the charge, and after it he does not charge up twice running.
 

@@ -785,7 +785,7 @@ class FinalBoss:
         # revenger, which only final kefka has, becomes this spell (as it is in this seed) cast on the
         # whole party, with revenger's animation. unlike the spell it can not be reflected or absorbed
         # by runic, and it has this hit rate: the chance to hit is hit rate * (256 - 2 * magic block)
-        # / 256, so 150 always hits a magic block below 44, and 75 hits 3 in 4 without magic block
+        # / 256, so 150 always hits a magic block below 44, and 50 hits 1 in 2 without magic block
         from data.spell_names import name_id
         from data.ability_data import AbilityData
         NOT_REFLECTABLE, RUNIC = 0x02, 0x08     # flags2

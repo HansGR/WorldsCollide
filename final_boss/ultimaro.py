@@ -30,7 +30,7 @@ class Ultimaro(FinalBoss):
         "Revenger"      : "Enrager",
     }
     GONER_TEXT = "Yeti used a Green Cherry!<wait 60 frames><end>"
-    ENRAGER_HIT_RATE = 75       # half of bserk's
+    ENRAGER_HIT_RATE = 50       # a third of bserk's: a coin flip for each character, before magic block
 
     # ice age, where final kefka has fallen one: the power of ice 3 on the whole party with the
     # looks of absolute 0, and after its damage it freezes some of those still alive, never all
