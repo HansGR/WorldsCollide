@@ -24,7 +24,7 @@ Two ways for a seed to let the player find out before the fight. Both work with 
 
 **The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower who sells a hint for 100000 GP tells who the final boss is: "Atop Kefka's Tower waits someone who ain't Kefka… …they call him Atmorpheus." If a random boss turns out to be Kefka: "Atop Kefka's Tower waits… Kefka! Whad'ya expect me to say?" His offer reads "For 100000 GP I'll tell ya a big secret!" Without `-fb` he offers and sells the game's own hint.
 
-**The Secret Book.** An objective result, `Secret Book` (result 76; for example `-oa 76.1.1.2.1.1` gives it for recruiting one character), puts the rare item "Secret Book" in the Rare items menu. Its description is a line from the book, in quotes, that names the final boss: “Atop Kefka's Tower waits… / Atmorpheus”, or “Atop Kefka's Tower waits… / Kefka! Whad'ya expect?” when it is Kefka (with or without `-fb`). A random result is never the Secret Book. It is the game's "Books" item, which the randomizer never gives (`objectives/results/secret_book.py`).
+**The Secret Book.** An objective result, `Secret Book` (result 76; for example `-oa 76.1.1.2.1.1` gives it for recruiting one character), puts the rare item "Secret Book" in the Rare items menu. Its description is a line from the book, in quotes, that names the final boss: “Atop Kefka's Tower waits… / Atmorpheus”, or “Atop Kefka's Tower waits… / Kefka! Who did ya expect?” when it is Kefka (with or without `-fb`). A random result is never the Secret Book. It is the game's "Books" item, which the randomizer never gives (`objectives/results/secret_book.py`).
 
 ## What every boss shares
 

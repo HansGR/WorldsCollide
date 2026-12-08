@@ -9,7 +9,7 @@ RARE_ITEM_BIT = 0x1d0 + RARE_ITEM       # rare items are event bits, in the menu
 NAME = "Secret Book"
 # (a line from the book, in quotes: the opening one is the game's own, as in the description of "Books")
 OPEN_QUOTE, CLOSE_QUOTE = "<dotted line>", '"'
-LEAD, KEFKA_TEXT = "Atop Kefka's Tower waits…<line>", "Kefka! Whad'ya expect?"
+LEAD, KEFKA_TEXT = "Atop Kefka's Tower waits…<line>", "Kefka! Who did ya expect?"
 # rare items no event of the game gives (autograph, manicure, opera record, magn.glass, eerie
 # stone, odd picture, dull picture): the room of their descriptions is the secret book's
 UNUSED_RARE_ITEMS = range(12, 19)
