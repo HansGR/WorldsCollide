@@ -7,7 +7,12 @@ import data.event_bit as event_bit
 RARE_ITEM = 9
 RARE_ITEM_BIT = 0x1d0 + RARE_ITEM       # rare items are event bits, in the menu's order
 NAME = "Secret Book"
+# (a line from the book, in quotes: the opening one is the game's own, as in the description of "Books")
+OPEN_QUOTE, CLOSE_QUOTE = "<dotted line>", '"'
 LEAD, KEFKA_TEXT = "Atop Kefka's Tower waits…<line>", "Kefka! Whad'ya expect?"
+# rare items no event of the game gives (autograph, manicure, opera record, magn.glass, eerie
+# stone, odd picture, dull picture): the room of their descriptions is the secret book's
+UNUSED_RARE_ITEMS = range(12, 19)
 
 NAMES_START, NAME_SIZE, NAME_PADDING = 0xefba0, 13, 0xff
 DESCRIPTION_POINTERS, DESCRIPTIONS_START, RARE_ITEMS = 0xefb60, 0xefcb0, 20
@@ -28,15 +33,27 @@ def text_mod():
 
     boss = final_boss.get()
     who = KEFKA_TEXT if type(boss) is FinalBoss else (boss.HINT_NAME or boss.NAME)
-    description = text.get_bytes(LEAD + who, text.TEXT2) + [0x00]
+    description = text.get_bytes(OPEN_QUOTE + LEAD + who + CLOSE_QUOTE, text.TEXT2) + [0x00]
 
+    def pointer_address(item):
+        return DESCRIPTION_POINTERS + item * 2
     def pointer(item):
-        address = DESCRIPTION_POINTERS + item * 2
-        return int.from_bytes(Space.rom.get_bytes(address, 2), "little")
-    assert RARE_ITEM + 1 < RARE_ITEMS
-    start, room = DESCRIPTIONS_START + pointer(RARE_ITEM), pointer(RARE_ITEM + 1) - pointer(RARE_ITEM)
+        return int.from_bytes(Space.rom.get_bytes(pointer_address(item), 2), "little")
+    def set_pointer(item, value):
+        Reserve(pointer_address(item), pointer_address(item) + 1, "secret book description pointer").write(
+            list(value.to_bytes(2, "little")))
+
+    # the description is written where those of the unused rare items are (its own place has
+    # room for 49 bytes), and theirs become its end: nothing
+    assert max(UNUSED_RARE_ITEMS) + 1 < RARE_ITEMS
+    offset = pointer(UNUSED_RARE_ITEMS[0])
+    room = pointer(max(UNUSED_RARE_ITEMS) + 1) - offset
     assert len(description) <= room, f"the secret book's description is {len(description)} bytes of {room}"
+    start = DESCRIPTIONS_START + offset
     Reserve(start, start + len(description) - 1, "secret book description").write(description)
+    set_pointer(RARE_ITEM, offset)
+    for unused in UNUSED_RARE_ITEMS:
+        set_pointer(unused, offset + len(description) - 1)
 
     name = text.get_bytes(NAME, text.TEXT2)
     assert len(name) <= NAME_SIZE

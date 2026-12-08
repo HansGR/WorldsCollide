@@ -24,7 +24,7 @@ Two ways for a seed to let the player find out before the fight. Both work with 
 
 **The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower who sells a hint for 100000 GP tells who the final boss is: "Atop Kefka's Tower waits someone who ain't Kefka… …they call him Atmorpheus." If a random boss turns out to be Kefka: "Atop Kefka's Tower waits… Kefka! Whad'ya expect me to say?" His offer reads "For 100000 GP I'll tell ya a big secret!" Without `-fb` he offers and sells the game's own hint.
 
-**The Secret Book.** An objective result, `Secret Book` (result 76; for example `-oa 76.1.1.2.1.1` gives it for recruiting one character), puts the rare item "Secret Book" in the Rare items menu. Its description names the final boss: "Atop Kefka's Tower waits… / Atmorpheus", or "Kefka! Whad'ya expect?" when it is Kefka (with or without `-fb`). A random result is never the Secret Book. It is the game's "Books" item, which the randomizer never gives (`objectives/results/secret_book.py`).
+**The Secret Book.** An objective result, `Secret Book` (result 76; for example `-oa 76.1.1.2.1.1` gives it for recruiting one character), puts the rare item "Secret Book" in the Rare items menu. Its description is a line from the book, in quotes, that names the final boss: “Atop Kefka's Tower waits… / Atmorpheus”, or “Atop Kefka's Tower waits… / Kefka! Whad'ya expect?” when it is Kefka (with or without `-fb`). A random result is never the Secret Book. It is the game's "Books" item, which the randomizer never gives (`objectives/results/secret_book.py`).
 
 ## What every boss shares
 
@@ -562,7 +562,7 @@ Every final boss is final Kefka's enemy (298), in his formation, running his bat
 2. Add its name and class to `_FINAL_BOSSES` in `final_boss/__init__.py`, at the end. The name is the `-fb` value. A boss for the extended catalog goes in `_EXTENDED_BOSSES` instead: it is never the random one, so adding it changes no existing seed.
 3. Add `-fb <name>` to `EXTRA_FLAGS` in `tests/rom_smoke.py`.
 4. Write its section above.
-5. His name is told by the Fanatics' Tower hint and the Secret Book: set `HINT_NAME` if it is not `NAME` (an enemy's name is 10 letters; the Secret Book has room for 22) and `HINT_PRONOUN` if he is not "him".
+5. His name is told by the Fanatics' Tower hint and the Secret Book: set `HINT_NAME` if it is not `NAME` (an enemy's name is 10 letters; the Secret Book has room for a long one, but its line shows about 28 letters) and `HINT_PRONOUN` if he is not "him".
 
 **Rules:**
 
@@ -622,7 +622,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-08**
 
-- The objective result `Secret Book` (76): a rare item whose description names the final boss.
+- The objective result `Secret Book` (76): a rare item whose description names the final boss, as a quoted line from the book.
 - **Fix:** Atmorpheus taken below 13% HP while he charged up in the 53% list charged up again instead of using Empower. Empower now always follows the charge, and after it he does not charge up twice running.
 
 **2026-12-07**
