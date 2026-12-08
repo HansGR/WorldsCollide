@@ -434,6 +434,8 @@ AtmaWeapon's sprite in midnight blue, silver and amber.
 4. Despoil / W Wind / Flare
 5. Bolt Edge / Revenger / Ravage
 
+Once he has charged up, his next turn is Empower whatever his HP are by then: damage (or his Regen) that takes him across 13% or 53% between the two does not start the new list first. After Empower he goes on from the entry after it if he is still in the list he charged in. If the charge was in the 53% list and he is below 13% after Empower, he goes on with the last list's two attack turns before charging again. Healed from below 13% into the 53% list, he starts it at its first entry.
+
 **When hit** (not while he charges up for Empower, nor until Empower has been shown):
 - Below 13% HP: Ravage / Quake / Battle
 - At 53% HP and below: Ravage / Despoil / Battle
@@ -609,6 +611,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- **Fix:** Atmorpheus taken below 13% HP while he charged up in the 53% list charged up again instead of using Empower. Empower now always follows the charge.
 - Atmorpheus: when his opening Quake harms the whole party, the Blow Fish after it is not used (it was named and shown, on no one).
 - With `-fb`, the 100000 GP hint in the Fanatics' Tower names the final boss (`event/fanatics_tower.py`; a boss's `HINT_NAME` and `HINT_PRONOUN`).
 - `-fbhm`, the final boss's hard mode. Atmorpheus's is his earlier fight: Empower first in both lower lists, not charged up, counters never off.

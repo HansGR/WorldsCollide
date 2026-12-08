@@ -55,6 +55,7 @@ class Atmorpheus(FinalBoss):
 
     RANDOM_CHARACTER, DEFAULT, ATTACKER = 0x44, 0x47, 0x47      # targets: one of the party at random; the attack's own, or who hit him last
     BIT_CLEAR, SET_BIT, OWN_VARIABLE, OPENED_BIT = 0x15, 0x01, 0x24, 1     # script condition and command; final kefka's script uses bit 0
+    BIT_SET, EMPOWERED_BIT, CHARGED_SECOND_BIT = 0x14, 2, 3         # script condition; he has charged up (empower follows), and in his second stage
     NOT_CHARGING, HIT = 0x15, 0x05          # script conditions
 
     def enemies_mod(self, enemies):
@@ -110,18 +111,34 @@ class Atmorpheus(FinalBoss):
         # atmaweapon's), and he glows. he does not answer hits while he charges (the bit final kefka's
         # script has for that, which what he does when he is hit tests), and the glow is let go as
         # he strikes. the charge is half a turn: the wait after it is half his usual one
-        # (half_wait_mod)
-        def charged_empower():
+        # (half_wait_mod).
+        # once he has charged up his next turn is empower, whatever his hp are by then: a block
+        # of its own above his stages, which are tested again every turn (were the charge and
+        # empower two turns of one stage, damage or his regen taking him to another stage between
+        # them would start that stage instead: below 13% hp, with another charge). a block that
+        # runs to its end makes the script below start over, so each stage is two blocks: what
+        # follows its empower, and the stage from its first turn. two bits the charge sets say
+        # which: after any empower his last stage goes on with what follows its own (he does not
+        # charge up twice running), and his second stage does only if the charge was its own
+        # (healed into it from his last stage, he starts it from its first turn)
+        def bit(command, which):
+            return ai_instr.Bits(command, self.OWN_VARIABLE, which)
+        def charge(second_stage):
             return [
                 ai_instr.Message(self.CHARGE_TEXT_ID),
                 ai_instr.Bits(self.SET_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT),
+                bit(self.SET_BIT, self.EMPOWERED_BIT),
+                bit(self.SET_BIT if second_stage else self.CLEAR_BIT, self.CHARGED_SECOND_BIT),
                 ai_instr.Animate(self.GLOW, 0x01, 0x00),
                 ai_instr.Animate(self.HALF_WAIT, 0x01, 0x00),
-                ai_instr.EndTurn(),
-                ai_instr.Animate(self.RELEASE, 0x01, 0x00),
-                ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(empower),
-                ai_instr.Bits(self.CLEAR_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT),
             ]
+        charged_empower = [
+            ai_instr.If(self.BIT_SET, self.CHARGING_VARIABLE, self.CHARGING_BIT),
+            ai_instr.Animate(self.RELEASE, 0x01, 0x00),
+            ai_instr.SetTarget(self.DEFAULT), ai_instr.Spell(empower),
+            ai_instr.Bits(self.CLEAR_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT),
+            ai_instr.EndIf(),
+        ]
         # in his hard mode empower is not charged up: its text, he glows, and he strikes in the
         # same turn (and answers hits all the while)
         def sudden_empower():
@@ -139,21 +156,33 @@ class Atmorpheus(FinalBoss):
             last_stage = sudden_empower() + end_turn + turns((despoil, quasar, flare), (meteo, raid, quasar))
             second_stage = (sudden_empower() + end_turn
                             + turns((meteo, quake, despoil), (merton, quake, quartr), (ravage, despoil, quake)))
+            stages = ([last_phase] + last_stage + [ai_instr.EndIf()]
+                      + [second_phase] + second_stage + [ai_instr.EndIf()])
+            above = []
         else:
             # empower is the third turn of his second stage, not its first: one that heals him out
             # of his last stage is not followed at once by another
-            last_stage = charged_empower() + end_turn + turns((despoil, quasar, flare), (meteo, raid, quasar))
-            second_stage = (turns((meteo, quake, despoil), (merton, quake, quartr)) + end_turn
-                            + charged_empower() + end_turn + turns((ravage, despoil, quake)))
+            done, second = self.EMPOWERED_BIT, self.CHARGED_SECOND_BIT
+            forget = [bit(self.CLEAR_BIT, done), bit(self.CLEAR_BIT, second)]
+            stages = (
+                charged_empower
+                # below 13% hp: the charge (and empower), then two turns
+                # (the bits are cleared at the end: a block's conditions are tested every turn)
+                + [last_phase, ai_instr.If(self.BIT_SET, self.OWN_VARIABLE, done)]
+                + turns((despoil, quasar, flare), (meteo, raid, quasar)) + forget + [ai_instr.EndIf()]
+                + [last_phase] + charge(False) + [ai_instr.EndIf()]
+                # at 53% hp and below: two turns, the charge (and empower), then one turn
+                + [second_phase, ai_instr.If(self.BIT_SET, self.OWN_VARIABLE, second)]
+                + turns((ravage, despoil, quake)) + forget + [ai_instr.EndIf()]
+                + [second_phase, bit(self.CLEAR_BIT, done)]
+                + turns((meteo, quake, despoil), (merton, quake, quartr)) + end_turn + charge(True) + [ai_instr.EndIf()]
+            )
+            above = forget
 
         instructions[first_turn + 1:end] = (
-            # below 13% hp
-            [last_phase] + last_stage + [ai_instr.EndIf()]
-            # at 53% hp and below
-            + [second_phase] + second_stage + [ai_instr.EndIf()]
-            # above 53% hp: five turns. (he is not charging here: his regen can take him out of
-            # a stage between the charge and empower, and he would answer no hits)
-            + [ai_instr.Bits(self.CLEAR_BIT, self.CHARGING_VARIABLE, self.CHARGING_BIT)]
+            stages
+            # above 53% hp: five turns
+            + above
             + turns((bolt, revenger, ravage), (ravage, despoil, merton), (ravage, revenger, water_edge),
                     (despoil, w_wind, flare), (bolt_edge, revenger, ravage))
         )
