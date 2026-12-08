@@ -3674,7 +3674,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 153 (with `-fb atmorpheus -fbhm` and a Secret Book objective).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261208e`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261208f`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4327,3 +4327,5 @@ Implemented from the plan above. What is in is in `final_boss/README.md`; what w
 - **Recoloring a spell** for one use is not possible without a slot: `attack_colors_mod` changes the animation record of the attack id, so Dispel is dark red for the party too in his seeds.
 - Division by 3 in the damage hook uses the console's divider by long addresses (`$004204`, `$004206`, 8 NOPs, `$004214`), as King Pug's code does.
 - Tools: `du_test.py` (the fight logged with statuses by name; env to set his HP, kill a character, haste one, muddle him, force or strip Reflect and Clear, screenshots) and `du_debug_seed.py` (a seed whose first turn casts the reflectable spells in a row).
+
+Later the same day Hans had the dark red Dispel taken out (he does not want the party's Dispel recolored): the Aegis is marked by the black eye and the shaking only, and its Reflect is removed by `FB 0C`. On Stone: no enemy of the game casts it on the whole party (four use it in a random choice with no target named, Ultros with "random character"); the party-wide Stone people remember is Strago's Lore, which a player can spread.
