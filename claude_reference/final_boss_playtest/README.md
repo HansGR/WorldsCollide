@@ -39,9 +39,9 @@ python3 tests/rom_smoke.py --rom vanilla.smc                   # 150 ok
 
 `build_packs.sh TAG` (edit the scratchpad path at its top) builds every boss, the extended catalog
 included, at party levels 35, 40 and 45 (the flags' `-stl 45` replaced), and zips them by level:
-`final_boss_TAG_lvNN.zip` for the eight of the roster and `final_boss_extended_TAG_lvNN.zip` for
+`final_boss_TAG_lvNN.zip` for the eight of the roster (and a hard-mode Atmorpheus, `-fbhm`) and `final_boss_extended_TAG_lvNN.zip` for
 the extended catalog, which Hans wants kept apart. TAG is `YYMMDD` and a letter for the day's
-sequence (`261207a`, `261207b`, ...). 27 ROMs take about five minutes: run it in the background.
+sequence (`261207a`, `261207b`, ...). 30 ROMs take about five minutes: run it in the background.
 After every boss change, build the next pack and send the roster zips (the extended ones only when
 an extended boss changed).
 
