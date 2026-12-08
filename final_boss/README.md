@@ -89,7 +89,7 @@ Umaro at 2x size.
 - **Yeti Punch**: his special, shown as Umaro's.
 - **Yeti Blast**: HyperDrive, in white.
 - **U'ghaaaa**: Goner, in blue. A green cherry appears as he charges up. It takes Poison off him.
-- **Enrager**: Bserk on the whole party at a hit rate of 75; not stopped by Reflect or Runic.
+- **Enrager**: Bserk on the whole party; not stopped by Reflect or Runic. Its hit rate is 75 (half of the Bserk spell's 150): each character is rolled for separately, with a 75% chance to be berserked, reduced by a factor of `MBlock/128`. That is 75% x (1 - MBlock/128): about 63% at MBlock 20, 46% at MBlock 50, 16% at MBlock 100. It is a magic attack, so Image and the back row do not help, and a character protected from Berserk is never affected.
 - **Jump**: he lands 2 to 4 times, as with a Dragon Horn.
 - **N. Cross**: the game's; freezes, no damage.
 - The cherry's buffs stay until dispelled, and each new cherry sets them again. His Regen heals about 240 a tick.
