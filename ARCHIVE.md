@@ -3673,7 +3673,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 153 (with `-fb atmorpheus -fbhm` and a Secret Book objective).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261208c`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261208d`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4295,3 +4295,16 @@ Kefka's line in the book is now "Kefka! Who did ya expect?" (Hans's wording; 26 
 **Hit rate**: an attack's accuracy byte (offset 8 of its 14 bytes at 0x46ac0) is a percentage before magic block: chance = rate x (256 - 2 x MBlock) / 256, i.e. rate% x (1 - MBlock/128), rolled per target. Ultimaro's Enrager went from 75 to 50 after playtests (it hit too often). Gear that raises MBlock: +50 Illumina, Force Shld; +40 Aegis Shld, Paladin Shld; +30 Ragnarok, Magus Rod, TortoiseShld, Force Armor; +20 Enhancer, Genji Shld; +10 ThiefKnife, Man Eater, the three elemental shields, Bard's Hat, Mystery Veil, Cat Hood, Mirage Vest, Tao Robe, Minerva, Snow Muffler, White Cape, Zephyr Cape (item data 0x185000, 30 bytes each, byte 0x1a high nibble: 1 to 5 are +10 to +50). Base MBlock by character (0x2d7ca0, 22 bytes each, byte 14; scaled by `-csrp`): Gau 18, Mog 12, Celes/Shadow/Relm 9, Terra/Strago 7, Gogo 6, Umaro 5, Sabin 4, Locke 2, Cyan/Edgar/Setzer 1.
 
 **Playtest seeds recruit everyone** (Hans's request; outside any flag string): `uc_playtest_seed.py` wraps `Start.start_party_mod` so the start script, after the flags' party, runs `RecruitCharacter(c)` for every other character. That is the real recruit opcode, not flipped bits, so with `-sal` they arrive at the party's average level with their spells. Checked with `uc_roster.py HOME ROM BATTLETEST_DIR SHOT`: recruited word `$1EDC` = 0x3fff, levels all 45. Their own events still offer them again: nobody plays these seeds through.
+
+### Dark Unicorn: the designer's playtest notes, and the "hard to hit" report (2026-12-08)
+
+Plan under discussion with Hans (not implemented when this was written; see `final_boss/README.md` for what is in). Facts gathered for it:
+
+- **Reflectable among its attacks** (flags2 0x02 clear): Ice 3, Doom, Mute, and the spell Muddle. Everything else it casts goes through Reflect (L.3 Muddle, L.5 Doom, Roulette, Stone, X-Zone, Quartr, Meteor, Meteo, Dischord, R.Polarity, Rippler, Delta Hit, ChokeSmoke, Disaster, Quasar, Ultima, Lifeshaver).
+- **Reflect from an attack wears off on the game's timer** (vanilla; Hans: leave it, and have the script cast reflectable spells on itself only while it has Reflect).
+- **It never gets Image from its own script**: starting statuses are Clear, Seizure, Slow, Reflect; Dk.Marvels sets Clear, Regen, Haste, Shell, Safe, Reflect, Float. Image only by Rippler from a character who has it.
+- **Evade**: final Kefka's evade is 45, MBlock 0. With `-fe` a blow's chance is hit rate x (256 - 2 x 45) / 256: 97% for hit-rate-150 weapons (most swords, spears, katanas), 87% for rods and brushes (135), 100% for 180 and up. Without `-fe` the game uses MBlock (0) for blows: never dodged. `du_evade.py` with `EVADE=255` dealt no damage and with 45 and 0 dealt the same: evade is applied and 45 is nearly nothing.
+- **Trap in the harness**: when the test battle ends every entity's status bytes read 0xff, which looks like "Clear + Image" on him and "blind" on the party. The uc4 test party is level 3 with about 70 HP: raise max HP in RAM (as `uc_recoil.py` does) or the fight is over in 3000 frames.
+- The aegis is raised on its turn, so queued attacks can kill it first. Hans: that is fine (overkill is a legitimate win); no HP floor.
+
+**Ultimaro**: his last Train (above 53%, turn 5) is a Battle.
