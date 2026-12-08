@@ -46,6 +46,9 @@ class Objective:
         else:
             possible_types = [_type for _type in category_types[category] if _type.format_string != "Random"]
 
+        from constants.objectives.results import NOT_RANDOM
+        possible_types = [_type for _type in possible_types if _type.name not in NOT_RANDOM]
+
         random_type = random.choice(possible_types)
         if random_type.value_range:
             random_value = random.choice(random_type.value_range)

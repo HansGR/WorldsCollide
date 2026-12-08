@@ -35,6 +35,7 @@ EXTRA_FLAGS = [
     "-fb atmorpheus -fbhm",
     "-fb darkunicorn",
     "-fb random",
+    "-fb atmorpheus -oa 76.1.1.2.1.1",
 ]
 
 # builds the real parser, then prints its on/off flags instead of parsing sys.argv

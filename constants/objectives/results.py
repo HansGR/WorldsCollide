@@ -103,6 +103,10 @@ category_types["Item"].append(ResultType(72, "High Tier Helm", "High Tier Helm",
 category_types["Item"].append(ResultType(73, "High Tier Relic", "High Tier Relic", None))
 category_types["Stat"].append(ResultType(74, "MaxHP All", "{:+d} Max HP All", list(range(-9999, 10000))))
 category_types["Stat"].append(ResultType(75, "MaxHP Random", "{:+d} Max HP {}", list(range(-9999, 10000))))
+category_types["Item"].append(ResultType(76, "Secret Book", "Secret Book", None))
+
+# results a random result is never: asked for by name only (so that adding one changes no seed)
+NOT_RANDOM = ["Secret Book"]
 
 categories = list(category_types.keys())
 

@@ -20,6 +20,8 @@
 
 **The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower who sells a hint for 100000 GP tells who the final boss is: "Atop Kefka's Tower waits someone who ain't Kefka… …they call him Atmorpheus." If a random boss turns out to be Kefka: "Atop Kefka's Tower waits… Kefka! Whad'ya expect me to say?" His offer reads "For 100000 GP I'll tell ya a big secret!" Without `-fb` he offers and sells the game's own hint.
 
+**The Secret Book.** An objective result, `Secret Book` (result 76; for example `-oa 76.1.1.2.1.1` gives it for recruiting one character), puts the rare item "Secret Book" in the Rare items menu. Its description names the final boss: "Atop Kefka's Tower waits… / Atmorpheus", or "Kefka! Whad'ya expect?" when it is Kefka (with or without `-fb`). A random result is never the Secret Book. It is the game's "Books" item, which the randomizer never gives (`objectives/results/secret_book.py`).
+
 Every boss is final Kefka's enemy made over: his HP (62000), level (71), stats and elements (he nullifies poison) unless a section says otherwise. Like him, every boss is protected from instant death, so fractional attacks miss him too. Only CzarDragon keeps Kefka's Fallen One, Meteor and Ultima.
 
 ## Reading a battle program
@@ -611,6 +613,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-07**
 
+- The objective result `Secret Book` (76): a rare item whose description names the final boss.
 - **Fix:** Atmorpheus taken below 13% HP while he charged up in the 53% list charged up again instead of using Empower. Empower now always follows the charge.
 - Atmorpheus: when his opening Quake harms the whole party, the Blow Fish after it is not used (it was named and shown, on no one).
 - With `-fb`, the 100000 GP hint in the Fanatics' Tower names the final boss (`event/fanatics_tower.py`; a boss's `HINT_NAME` and `HINT_PRONOUN`).
