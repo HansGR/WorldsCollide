@@ -39,3 +39,9 @@ def pixels(sprite):
 def palette():
     # the 16 colors of a monster's palette (the first is not seen)
     return [(0, 0, 0)] + PALETTE
+
+def aegis_color(color):
+    # a color (15 bit) of the spell shown as deathaegis goes up, in dark red: as bright as it was
+    red, green, blue = color & 0x1f, (color >> 5) & 0x1f, (color >> 10) & 0x1f
+    bright = max(red, green, blue)
+    return (bright * 7 // 8) | ((bright // 8) << 5) | ((bright // 6) << 10)

@@ -8,23 +8,23 @@ from final_boss.final_boss import FinalBoss, CHANCE, ABILITY_DATA_START
 class DarkUnicorn(FinalBoss):
     # the dark unicorn, of the extended catalog (asked for by name: never the random final boss).
     # a design from the community: little raw damage, and chaos through statuses, the party's own
-    # attacks turned on it, and the rows and levels changing under it. final kefka's stats and 5
-    # levels more, no elements. it starts clear, sapped, slow and with reflect.
+    # attacks turned on it, and the rows and levels changing under it. final kefka's stats at
+    # 0.8x his speed, no elements. it starts clear, sapped, slow and with reflect.
     #
-    # three stages, by its hp as final kefka's are (above 53%, 53% and below, below 13%). in the
-    # last, after deathaegis, it takes no damage from anything (what would have been dealt to it
-    # is dealt to the attacker) and is no longer protected from zombie, petrify, death and muddle,
-    # nor from control: it is killed by one of those, or by taking it from above 13% to nothing
+    # three stages, by its hp as final kefka's are (above 53%, 53% and below, below 13%). the
+    # last is deathaegis, for good once it is up: what an attack deals to it is dealt to the
+    # attacker and it takes a third of it, and it is no longer protected from zombie, petrify,
+    # death and muddle, nor from control
     #
-    #   Havoc Wing  Impale: a blow of 4x battle, dodged as blows are, that makes a zombie 1 time in 4
+    #   Havoc Wing  Impale: a blow of 3x battle, dodged as blows are, that makes a zombie 1 time in 4
     #   HyperDrive  (it does not have it: impale is where it was)
     #   Goner       Stampede: 666 to each of the party, with reflect, clear, slow and sap; the dead rise as zombies
-    #   new         Frenzy: a blow of 4x battle that is not dodged, and berserks
+    #   new         Frenzy: a blow of 3x battle that is not dodged, and berserks
     #   new         Dk.Marvels: regen, haste, safe, shell, float, reflect and clear on itself
     NAME = "Dk Unicorn"                     # (an enemy's name is 10 letters)
     HINT_NAME = "Dark Unicorn"
     SKETCH = "Delta Hit"
-    LEVELS = 5
+    SPEED = 0.8                             # of final kefka's: it is hasted most of the time
     FIX_VANISH_DOOM = True                  # (clear, without the fix: a spell that kills would not miss it)
 
     ABILITY_NAMES = {
@@ -48,11 +48,15 @@ class DarkUnicorn(FinalBoss):
     MAGIC, X_MAGIC, LORE, SUMMON = 0x02, 0x17, 0x0c, 0x19   # commands
     REMOVE_STATUS, SET_STATUS = 0x0c, 0x0b                  # a script's misc commands, on itself
     POISON_STATUS, SHELL_STATUS, SAFE_STATUS, REFLECT_STATUS = 2, 21, 22, 23       # a status's number
-    STARTING_STATUSES = [4, 14, 18, 23]     # clear, seizure, slow, reflect
+    STARTING_STATUSES = [14, 18, 23]        # seizure, slow, reflect (and clear, which is in its data)
     # script variables (0 and 0x24 are final kefka's): which turn of a stage comes next, for the
     # turns that are blocks of their own (those with more than one way to go); deathaegis is up
-    SECOND_STAGE_TURN, FIRST_STAGE_TURN, AEGIS = 1, 2, 3
-    AEGIS_ANIMATION, AEGIS_DOWN_ANIMATION = 0x12, 0x13      # a script's animations: none of the game's (king pug's are 0x10 and 0x11)
+    SECOND_STAGE_TURN, AEGIS = 1, 3
+    AEGIS_ANIMATION = 0x12                  # a script's animation: none of the game's (king pug's are 0x10 and 0x11)
+    AEGIS_LOOKS = "Dispel"                  # the spell it casts on itself as the aegis goes up, in dark red
+    HASTE_BIT = 0x08                        # of the third status byte
+    MUDDLED_ATTACKS, MUDDLED_ATTACKS_SIZE = 0xf3d00, 4      # what a muddled monster does, for each enemy (the game's table: control has a copy)
+    MUDDLED_ATTACK = "Delta Hit"
     ONE_IN_THREE, ONE_IN_TWO = 85, 128      # of 256
 
     # attack data
@@ -62,13 +66,14 @@ class DarkUnicorn(FinalBoss):
     FLAGS2_BYTE, NOT_REFLECTED = 3, 0x02
     BLOW_HIT_RATE = 100                     # the hit rate of the enemies' own blows
     IMPALE_EFFECT, FRENZY_EFFECT, STAMPEDE_EFFECT = 0x45, 0x46, 0x47       # special effects that do nothing in the game
-    BLOW_STEPS = 6                          # of damage, a half more each: 4x, as a monster's special attack
+    BLOW_STEPS = 4                          # of damage, a half more each: 3x (a monster's special attack is 6: 4x)
     ZOMBIE, DEATH, PETRIFY, CLEAR = 0x02, 0x80, 0x40, 0x10      # the first status byte
     BERSERK, MUDDLE, SEIZURE = 0x10, 0x20, 0x40                 # the second
     REGEN, SLOW, HASTE, SHELL, SAFE, REFLECT = 0x02, 0x04, 0x08, 0x20, 0x40, 0x80   # the third
     FLOAT = 0x80                                                # the fourth
     IMPALE_ZOMBIE = 64                      # of 256
     STAMPEDE_DAMAGE = 666
+    AEGIS_PART = 3                          # with deathaegis up it takes this part of the damage: a third
 
     def enemies_mod(self, enemies):
         self.impale_looks, self.frenzy_looks = self.enemy_id, enemies.get_enemy(self.FRENZY_LOOKS)
@@ -76,13 +81,17 @@ class DarkUnicorn(FinalBoss):
         unicorn.name = self.NAME
         unicorn.special_name = self.IMPALE_NAME
         self.battle_power = unicorn.vigor       # (a monster's "vigor" is the power of its battle)
+        unicorn.speed = max(1, round(unicorn.speed * self.SPEED))
         unicorn.absorb_elements = unicorn.immune_elements = unicorn.weak_elements = 0
 
         # final kefka is protected from every status: it is not from these (float is one nothing
         # is protected from)
         for status in ["poison", "seizure", "slow", "regen", "haste", "safe", "shell", "reflect", "image", "clear"]:
             setattr(unicorn.status_immunities, status, 0)
-        # (the statuses it starts with are its script's: those a monster has in its data are for good)
+        # it is clear from the moment the battle loads it (as intangir is), so that it is not seen
+        # coming down: a status of the first byte, which a monster's data does not make permanent.
+        # (sap, slow and reflect are of the bytes that would be for good: its script sets those)
+        unicorn.status_effects.clear = 1
         unicorn.status_effects.dance = 0        # final kefka floats for good ("dance" in a monster's data): its float is dark marvels'
 
     def scripts_mod(self, scripts):
@@ -93,11 +102,12 @@ class DarkUnicorn(FinalBoss):
         EndTurn, EndIf, Misc, Message = ai_instr.EndTurn, ai_instr.EndIf, ai_instr.Misc, ai_instr.Message
 
         (battle, nothing, rippler, revenger, dischord, polarity, meteor, meteo, doom, delta_hit, lifeshaver,
-         muddle, doom5, quartr, choke_smoke, quasar, stone, disaster, x_zone, ultima, mute, stampede) = (
+         muddle3, doom5, quartr, choke_smoke, quasar, stone, disaster, x_zone, ultima, mute, stampede,
+         ice, muddle, roulette, dispel) = (
             name_id[name] for name in [
                 "Battle", "Nothing", "Rippler", "Revenger", "Dischord", "R.Polarity", "Meteor", "Meteo", "Doom",
                 "Delta Hit", "Lifeshaver", "L.3 Muddle", "L.5 Doom", "Quartr", "ChokeSmoke", "Quasar", "Stone",
-                "Disaster", "X-Zone", "Ultima", "Mute", "Goner"])
+                "Disaster", "X-Zone", "Ultima", "Mute", "Goner", "Ice 3", "Muddle", "Roulette", self.AEGIS_LOOKS])
         impale, frenzy, marvels = (name_id[name] for name in (self.IMPALE, self.FRENZY, self.DARK_MARVELS))
 
         def below(percent):
@@ -129,56 +139,52 @@ class DarkUnicorn(FinalBoss):
         # conditions are all true is the turn (up to an EndTurn in it, from where it goes on the
         # next time it is reached). a turn with more than one way to go is blocks of its own, by
         # the number of the turn that comes next in its stage
+        # what the script does not say is the battle's (casting_mod): its ice 3, mute and muddle
+        # are cast on itself while it has reflect and is not clear; chokesmoke is cast on
+        # a dead character, and not at all when there is none; and rippler prefers a hasted
+        # character. (muddled, a monster's script is not read: data_mod)
         turns = [
-            # deathaegis is up: the last stage's turns
-            below(self.LAST_STAGE), turn(self.AEGIS, 1),
-            party, Spell(choke_smoke), Rand(impale, quasar, frenzy), EndTurn(),
-            party, Spell(choke_smoke), Rand(frenzy, delta_hit, stone), EndTurn(),
-            party, Spell(disaster), Spell(frenzy), EndTurn(),
-            party, Spell(x_zone), EndTurn(),
-            party, Spell(ultima), EndIf(),
+            # deathaegis is up, for good: the last stage's turns, whatever its hp
+            turn(self.AEGIS, 1),
+            Spell(choke_smoke), Rand(impale, quasar, frenzy), EndTurn(),
+            Spell(choke_smoke), Rand(frenzy, delta_hit, stone), EndTurn(),
+            Spell(disaster), Spell(frenzy), EndTurn(),
+            Spell(x_zone), EndTurn(),
+            Spell(ultima), EndIf(),
 
-            # deathaegis, once (the animation is what raises it: battle_mod)
+            # deathaegis, once (the animation is what raises it: battle_mod). it casts dispel on
+            # itself, in dark red (the condition on its hp has left it as the target): its
+            # reflect is gone with the rest, and it gains safe and shell
             below(self.LAST_STAGE),
             Message(self.AEGIS_TEXT_ID), Message(self.AEGIS_TEXT_2_ID),
+            Spell(dispel),
             ai_instr.Animate(self.AEGIS_ANIMATION, 0x01, 0x00),
-            Misc(self.SET_STATUS, self.SAFE_STATUS), Misc(self.SET_STATUS, self.SHELL_STATUS),
-            Misc(self.SET_STATUS, self.REFLECT_STATUS), EndIf(),
-
-            # the aegis is up and its hp are not in the last stage (the two blocks above are not
-            # its turn): it was healed out of it, and the aegis is lowered. this is not its turn:
-            # a condition that is never true sends the script on to the blocks below
-            turn(self.AEGIS, 1), ai_instr.Animate(self.AEGIS_DOWN_ANIMATION, 0x01, 0x00), If(CHANCE, 0, 0), EndIf(),
+            Misc(self.REMOVE_STATUS, self.REFLECT_STATUS),
+            Misc(self.SET_STATUS, self.SAFE_STATUS), Misc(self.SET_STATUS, self.SHELL_STATUS), EndIf(),
 
             # the second stage's fifth turn, and its fourth: one of three
             turn(self.SECOND_STAGE_TURN, 2), next_turn(self.SECOND_STAGE_TURN, 0),
-            Spell(doom), Spell(delta_hit), EndIf(),
+            Spell(roulette), Spell(delta_hit), EndIf(),
             turn(self.SECOND_STAGE_TURN, 1), If(CHANCE, self.ONE_IN_THREE, 0), next_turn(self.SECOND_STAGE_TURN, 2),
             Spell(stampede), EndIf(),
             turn(self.SECOND_STAGE_TURN, 1), If(CHANCE, self.ONE_IN_TWO, 0), next_turn(self.SECOND_STAGE_TURN, 2),
-            Spell(meteo), EndIf(),
+            Spell(ice), EndIf(),
             turn(self.SECOND_STAGE_TURN, 1), next_turn(self.SECOND_STAGE_TURN, 2),
             Spell(polarity), Spell(doom5), EndIf(),
             # and its first three
             below(self.SECOND_STAGE),
             party, Spell(stampede), EndTurn(),
-            party, Spell(muddle), Rand(meteo, meteor, quartr), EndTurn(),
+            party, Spell(muddle3), Rand(ice, meteor, quartr), EndTurn(),
             *dark_marvels(), party, Spell(choke_smoke), next_turn(self.SECOND_STAGE_TURN, 1), EndIf(),
 
-            # the first stage's fourth turn, and its third: doom on itself when it has reflect
-            turn(self.FIRST_STAGE_TURN, 2), next_turn(self.FIRST_STAGE_TURN, 0),
-            Spell(delta_hit), Rand(marvels, impale, lifeshaver), EndIf(),
-            turn(self.FIRST_STAGE_TURN, 1), If(self.HAS_STATUS, self.SELF, self.REFLECT_STATUS),
-            next_turn(self.FIRST_STAGE_TURN, 2),
-            Target(self.SELF), Spell(doom), Target(self.DEFAULT), Rand(dischord, polarity, battle), EndIf(),
-            turn(self.FIRST_STAGE_TURN, 1), next_turn(self.FIRST_STAGE_TURN, 2),
-            Spell(doom), Rand(dischord, polarity, battle), EndIf(),
-            # and its first two
-            Spell(polarity), Rand(impale, battle, nothing), EndTurn(),
-            *dark_marvels(), Rand(meteor, battle, dischord), next_turn(self.FIRST_STAGE_TURN, 1),
+            # the first stage's four turns
+            Spell(polarity), Rand(impale, nothing, nothing), EndTurn(),
+            *dark_marvels(), Rand(meteor, nothing, muddle), EndTurn(),
+            Spell(doom), Rand(dischord, polarity, nothing), EndTurn(),
+            Spell(delta_hit), Rand(marvels, impale, lifeshaver),
         ]
 
-        # hit: nothing in the last stage (deathaegis is its answer). before it, one of three by
+        # hit: nothing with deathaegis up (it is its answer). before it, one of three by
         # what it was hit with: magic (a spell, a lore or an esper), or anything else
         def counters(magical, physical, stage = None):
             hit = [below(stage)] if stage else []
@@ -188,9 +194,9 @@ class DarkUnicorn(FinalBoss):
                         ([If(self.HIT, 0x00, 0x00)], physical))
                     for instruction in hit + conditions + [Target(self.ATTACKER), Rand(*attacks), EndIf()]]
         hit = (
-            [below(self.LAST_STAGE), EndIf()]
+            [turn(self.AEGIS, 1), EndIf()]          # (the aegis is up: it stays up whatever its hp)
             + counters((mute, doom, dischord), (revenger, impale, dischord), self.SECOND_STAGE)
-            + counters((dischord, doom, nothing), (impale, battle, frenzy))
+            + counters((dischord, doom, nothing), (impale, nothing, frenzy))
         )
         assert isinstance(hit[-1], ai_instr.EndIf)
 
@@ -222,7 +228,7 @@ class DarkUnicorn(FinalBoss):
             data.rom.set_bytes(attack + byte, [(data.rom.get_bytes(attack + byte, 1)[0] | on) & ~off & 0xff])
 
         # impale and frenzy: blows on one of the party with the power of its battle, which their
-        # special effects make 4 times as much (blows_mod). impale is dodged as its battle is
+        # special effects make 3 times as much (blows_mod). impale is dodged as its battle is
         impale = self.new_attack_mod(data, name_id[self.IMPALE], name_id[self.BLOW_SOURCE], self.IMPALE_NAME)
         frenzy = self.new_attack_mod(data, name_id[self.FRENZY], name_id[self.BLOW_SOURCE], self.FRENZY_NAME)
         for blow, effect in ((impale, self.IMPALE_EFFECT), (frenzy, self.FRENZY_EFFECT)):
@@ -241,6 +247,12 @@ class DarkUnicorn(FinalBoss):
             self.CLEAR, 0x00, self.REGEN | self.HASTE | self.SHELL | self.SAFE | self.REFLECT, self.FLOAT])
         change(marvels, self.FLAGS2_BYTE, on = self.NOT_REFLECTED)
 
+        # muddled (which it can be with deathaegis up) a monster does not follow its script: it
+        # does one of the four attacks of its enemy in this table, on its own side. its own are
+        # all delta hit, which petrifies it
+        data.rom.set_bytes(self.MUDDLED_ATTACKS + self.enemy_id * self.MUDDLED_ATTACKS_SIZE,
+                           [name_id[self.MUDDLED_ATTACK]] * self.MUDDLED_ATTACKS_SIZE)
+
         # stampede: goner with these statuses (and stampede_mod)
         stampede = ABILITY_DATA_START + name_id["Goner"] * AbilityData.DATA_SIZE
         assert data.rom.get_bytes(stampede + self.EFFECT_BYTE, 1)[0] == 0xff, "the attack has a special effect"
@@ -258,6 +270,8 @@ class DarkUnicorn(FinalBoss):
         self.blows_mod()
         self.stampede_mod()
         self.death_aegis_mod()
+        self.casting_mod()
+        self.attack_colors_mod(name_id[self.AEGIS_LOOKS], dark_unicorn_sprite.aegis_color)
         self.attack_special_animation_mod({
             name_id[self.IMPALE]    : self.impale_looks,
             name_id[self.FRENZY]    : self.frenzy_looks,
@@ -279,7 +293,7 @@ class DarkUnicorn(FinalBoss):
             list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     def blows_mod(self):
-        # impale and frenzy: 4 times the damage (steps of a half more, as a monster's special
+        # impale and frenzy: 3 times the damage (steps of a half more: a monster's special
         # attack has), and impale makes a zombie of its target 1 time in 4 unless it is protected
         RANDOM_TABLE, random_index = 0xc0fd00, 0xbe     # the battle's random numbers, and its index in them
         damage_steps = 0xbc
@@ -341,7 +355,7 @@ class DarkUnicorn(FinalBoss):
     def death_aegis_mod(self):
         # deathaegis. it is raised by an animation its script asks for (as king pug's steps are:
         # carried out in its turn, after what was said has been shown), which shows nothing:
-        #   - the script's variable AEGIS is 1 (its turns are the last stage's, and see below)
+        #   - the script's variable AEGIS is 1, for good (its turns are the last stage's, and see below)
         #   - it is no longer protected from zombie, petrify, death and muddle (nor from what
         #     kills outright, which protection from death is) nor from control
         # it is the first monster of its battle
@@ -365,36 +379,26 @@ class DarkUnicorn(FinalBoss):
         eye = (MONSTER_PALETTE * 16 + dark_unicorn_sprite.EYE_COLOR) * 2
         eye_colors = [PALETTES + eye, PALETTES_KEPT + eye]
 
-        # it is lowered by another animation, which its script asks for when the aegis is up and
-        # its hp are no longer in the last stage (it was healed): all of the above is undone
-        red, green, blue = dark_unicorn_sprite.palette()[dark_unicorn_sprite.EYE_COLOR]
-        eye_color = red | (green << 5) | (blue << 10)
-
-        def protection(lowered):
-            # (the bits of what it is not protected from are set with the aegis up)
-            change = (lambda bits: asm.AND(~bits & 0xff, asm.IMM8)) if lowered else (lambda bits: asm.ORA(bits, asm.IMM8))
-            undo = (lambda bits: asm.ORA(bits, asm.IMM8)) if lowered else (lambda bits: asm.AND(~bits & 0xff, asm.IMM8))
-            return [
-                asm.LDA(vulnerable_1, asm.ABS),
-                change(self.ZOMBIE | self.PETRIFY),     # (death itself is never blocked: its protection is the relic effect below)
-                asm.STA(vulnerable_1, asm.ABS),
-                asm.LDA(vulnerable_2, asm.ABS),
-                change(self.MUDDLE),
-                asm.STA(vulnerable_2, asm.ABS),
-                asm.LDA(relic_effects, asm.ABS),
-                undo(death_protection),
-                asm.STA(relic_effects, asm.ABS),
-                asm.LDA(monster_flags, asm.ABS),
-                undo(no_control),
-                asm.STA(monster_flags, asm.ABS),
-            ]
+        protection = [
+            # (the bits of what it is not protected from are set)
+            asm.LDA(vulnerable_1, asm.ABS),
+            asm.ORA(self.ZOMBIE | self.PETRIFY, asm.IMM8),      # (death itself is never blocked: its protection is the relic effect below)
+            asm.STA(vulnerable_1, asm.ABS),
+            asm.LDA(vulnerable_2, asm.ABS),
+            asm.ORA(self.MUDDLE, asm.IMM8),
+            asm.STA(vulnerable_2, asm.ABS),
+            asm.LDA(relic_effects, asm.ABS),
+            asm.AND(~death_protection & 0xff, asm.IMM8),
+            asm.STA(relic_effects, asm.ABS),
+            asm.LDA(monster_flags, asm.ABS),
+            asm.AND(~no_control & 0xff, asm.IMM8),
+            asm.STA(monster_flags, asm.ABS),
+        ]
 
         src = [
             asm.LDA(kind, asm.DIR),
             asm.CMP(self.AEGIS_ANIMATION, asm.IMM8),
             asm.BEQ("RAISE"),
-            asm.CMP(self.AEGIS_DOWN_ANIMATION, asm.IMM8),
-            asm.BEQ("LOWER"),
             Read(ANIMATE_START, ANIMATE_END),
             asm.RTL(),
 
@@ -402,19 +406,7 @@ class DarkUnicorn(FinalBoss):
             asm.LDA(0x01, asm.IMM8),
             asm.STA(aegis, asm.ABS),
             asm.STA(shaking, asm.ABS),
-        ] + [asm.STZ(address + byte, asm.ABS) for address in eye_colors for byte in range(2)] + protection(False) + [
-            asm.BRA("DONE"),
-
-            "LOWER",
-            asm.STZ(aegis, asm.ABS),
-            asm.STZ(shaking, asm.ABS),
-            asm.A16(),
-            asm.LDA(eye_color, asm.IMM16),
-        ] + [asm.STA(address, asm.ABS) for address in eye_colors] + [
-            asm.A8(),
-        ] + protection(True) + [
-
-            "DONE",
+        ] + [asm.STZ(address + byte, asm.ABS) for address in eye_colors for byte in range(2)] + protection + [
             asm.PLA(),                          # nothing more of this animation: back to who asked for
             asm.PLA(),                          # it, not to where this was called from
             asm.PLA(),
@@ -426,15 +418,16 @@ class DarkUnicorn(FinalBoss):
             asm.JSL(raise_aegis.start_address_snes),
         )
 
-        # with deathaegis up, the damage of an attack is not dealt to it but to the attacker:
-        # where a strike's damage is applied (C2/62EF, for every entity that has some: a word each,
-        # 0xffff for none), before it is. the damage it would have taken is added to the
-        # attacker's, 9999 at the most, and its own is 0 (which is shown). when it is the
-        # attacker (its own quake, the sap it has) it takes none.
+        # with deathaegis up, the damage of an attack is dealt to the attacker, and it takes a
+        # third of it: where a strike's damage is applied (C2/62EF, for every entity that has
+        # some: a word each, 0xffff for none), before it is. what it would have taken is added
+        # to the attacker's, 9999 at the most, and its own is a third of that. when it is the
+        # attacker, or no one is (the sap or poison it has), it takes the third and no one the rest.
         # x = the attacker. 16 bit a, 8 bit x and y
         APPLY_START, APPLY_END = 0x262f1, 0x262f4           # stz $f0 / stz $f2
         assert Read(APPLY_START, APPLY_END) == [0x64, 0xf0, 0x64, 0xf2]
         damage_taken, NONE, MOST = 0x33d0, 0xffff, 9999
+        DIVIDEND, DIVISOR, QUOTIENT = 0x4204, 0x4206, 0x4214
 
         src = [
             Read(APPLY_START, APPLY_END),
@@ -449,7 +442,16 @@ class DarkUnicorn(FinalBoss):
             asm.LDA(damage_taken + monster, asm.ABS),
             asm.CMP(NONE, asm.IMM16),
             asm.BEQ("DONE"),
-            asm.STZ(damage_taken + monster, asm.ABS),
+            asm.PHA(),
+            asm.STA(DIVIDEND, asm.LNG),         # it takes a third (the console's divider, by long addresses:
+            asm.A8(),                           # the battle's data bank is 7e)
+            asm.LDA(self.AEGIS_PART, asm.IMM8),
+            asm.STA(DIVISOR, asm.LNG),
+        ] + [asm.NOP() for _ in range(8)] + [   # (16 cycles for a division)
+            asm.A16(),
+            asm.LDA(QUOTIENT, asm.LNG),
+            asm.STA(damage_taken + monster, asm.ABS),
+            asm.PLA(),
             asm.CPX(monster, asm.IMM8),
             asm.BGE("DONE"),                    # (a monster's attack: not a character's)
             asm.PHA(),
@@ -474,3 +476,117 @@ class DarkUnicorn(FinalBoss):
         reverse = Write(Bank.F0, src, "dark unicorn: deathaegis turns damage on the attacker")
         Reserve(APPLY_START, APPLY_END, "dark unicorn: deathaegis hook").write(
             asm.JSL(reverse.start_address_snes))
+
+    def casting_mod(self):
+        # what its script casts, as the script reader queues it (C2/1B2C: the targets a
+        # condition left are made the attack's; the command and the attack are on the stack).
+        # for the final boss alone:
+        #   - ice 3, mute and muddle, which reflect sends back: while it has reflect and is not
+        #     clear it casts them on itself, and they go to one of the party whatever reflect
+        #     that one has. its reflect wears off as the game's does, and dark marvels gives it
+        #     back. (not doom, the fourth it has that reflect sends back: cast on itself it
+        #     misses, as it is protected from death, before its reflect is asked)
+        #   - chokesmoke on a dead character; with none it is not queued at all (the attack
+        #     "Nothing" of a script is not one to queue: the reader skips it, and cast it heals)
+        #   - rippler on a hasted character, if there is one
+        # x = the caster. 16 bit a, 8 bit x and y
+        from data.spell_names import name_id
+        TARGETS_START, TARGETS_END = 0x21b2c, 0x21b2f       # lda $fc / sta $b8
+        assert Read(TARGETS_START, TARGETS_END) == [0xa5, 0xfc, 0x85, 0xb8]
+        ATTACK = 5                              # on the stack, from here (the command is under it)
+        NEXT_COMMAND = 0xc21ab4                 # where the script reader goes on once an attack is queued
+        assert Read(0x21b44, 0x21b46) == [0x4c, 0xb4, 0x1a], "jmp $1ab4"
+        condition_targets, targets = 0xfc, 0xb8
+        enemy_ids, entity_bit, alive, character = 0x33a8, 0x3018, 0x3a74, 0x3ed8
+        status_1, status_3 = 0x3ee4, 0x3ef8
+        monster, LAST_CHARACTER, NO_ONE = 8, 6, 0xff
+
+        reflected = [name_id[name] for name in ("Ice 3", "Mute", "Muddle")]
+        src = [
+            asm.LDA(condition_targets, asm.DIR),
+            asm.STA(targets, asm.DIR),
+            asm.CPX(monster, asm.IMM8),
+            asm.BNE("NOT_IT"),
+            asm.LDA(enemy_ids, asm.ABS_X),
+            asm.CMP(self.enemy_id, asm.IMM16),
+            asm.BEQ("IT"),
+            "NOT_IT",
+            asm.RTL(),
+
+            "IT",
+            asm.A8(),
+            asm.LDA(ATTACK, asm.S),
+            asm.CMP(name_id["ChokeSmoke"], asm.IMM8),
+            asm.BEQ("CHOKESMOKE"),
+            asm.CMP(name_id["Rippler"], asm.IMM8),
+            asm.BEQ("RIPPLER"),
+        ] + [instruction for attack in reflected for instruction in (asm.CMP(attack, asm.IMM8), asm.BEQ("REFLECTED"))] + [
+            "OUT_8",
+            asm.A16(),
+            asm.RTL(),
+
+            "REFLECTED",
+            asm.LDA(status_3, asm.ABS_X),
+            asm.BPL("OUT_8"),                   # (reflect is the sign)
+            asm.LDA(status_1, asm.ABS_X),
+            asm.AND(self.CLEAR, asm.IMM8),
+            asm.BNE("OUT_8"),
+            asm.A16(),
+            asm.LDA(entity_bit, asm.ABS_X),
+            asm.STA(targets, asm.DIR),
+            asm.BRA("DONE"),
+
+            "RIPPLER",
+            asm.PHX(),
+            asm.LDX(LAST_CHARACTER, asm.IMM8),
+            "HASTED",
+            asm.LDA(status_3, asm.ABS_X),
+            asm.AND(self.HASTE_BIT, asm.IMM8),
+            asm.BEQ("NOT_HASTED"),
+            asm.LDA(entity_bit, asm.ABS_X),
+            asm.BIT(alive, asm.ABS),
+            asm.BEQ("NOT_HASTED"),
+            asm.STA(targets, asm.DIR),
+            asm.STZ(targets + 1, asm.DIR),
+            "NOT_HASTED",
+            asm.DEX(),
+            asm.DEX(),
+            asm.BPL("HASTED"),
+            asm.PLX(),
+            asm.BRA("DONE_8"),
+
+            "CHOKESMOKE",
+            asm.PHX(),
+            asm.STZ(targets, asm.DIR),
+            asm.STZ(targets + 1, asm.DIR),
+            asm.LDX(LAST_CHARACTER, asm.IMM8),
+            "DEAD",
+            asm.LDA(character, asm.ABS_X),
+            asm.CMP(NO_ONE, asm.IMM8),
+            asm.BEQ("NOT_DEAD"),
+            asm.LDA(status_1, asm.ABS_X),
+            asm.BPL("NOT_DEAD"),                # (death is the sign)
+            asm.LDA(entity_bit, asm.ABS_X),
+            asm.STA(targets, asm.DIR),
+            "NOT_DEAD",
+            asm.DEX(),
+            asm.DEX(),
+            asm.BPL("DEAD"),
+            asm.PLX(),
+            asm.LDA(targets, asm.DIR),
+            asm.BNE("DONE_8"),
+            asm.PLA(),                          # no one is dead: nothing is queued. back to the
+            asm.PLA(),                          # script reader where it goes on after an attack,
+            asm.PLA(),                          # not to where this was called from (which has
+            asm.PLA(),                          # the command and the attack on the stack)
+            asm.PLA(),
+            asm.JMP(NEXT_COMMAND, asm.LNG),
+
+            "DONE_8",
+            asm.A16(),
+            "DONE",
+            asm.RTL(),
+        ]
+        cast = Write(Bank.F0, src, "dark unicorn: what it casts, and on whom")
+        Reserve(TARGETS_START, TARGETS_END, "dark unicorn: casting hook").write(
+            asm.JSL(cast.start_address_snes))

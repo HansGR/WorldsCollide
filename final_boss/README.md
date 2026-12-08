@@ -480,63 +480,74 @@ Final bosses that can be asked for by name and are never chosen by `-fb random`.
 
 `-fb darkunicorn`. The Unicorn esper's own sprite at 2x size, recolored: silver, with a violet mane and tail, strands of gold and a red eye. Little raw damage: chaos through statuses, row and level changes, and the party's own attacks turned on it. Shown in battle as "Dk Unicorn" (an enemy's name is 10 letters).
 
-- **Stats:** +5 levels.
+- **Stats:** final Kefka's, at 0.8x speed (58): it is hasted most of the time.
 - **Elements:** none: no weakness, and unlike Kefka it takes poison damage.
-- **Statuses:** Poison, Seizure, Slow, Regen, Haste, Safe, Shell, Reflect, Image, Clear and Float can be set on it. It does not float until Dk.Marvels. The vanish/doom fix is on for its seeds whether `-fvd` is set or not.
+- **Statuses:** Poison, Seizure, Slow, Regen, Haste, Safe, Shell, Reflect, Image, Clear and Float can be set on it. It does not float until Dk.Marvels, and nothing of its own gives it Image. The vanish/doom fix is on for its seeds whether `-fvd` is set or not.
 - **Sketch:** Delta Hit.
 
 ### Battle program
 
-**First turn:** it appears Clear, sapped, slow and with Reflect (so it is not seen coming down). Then Rippler on a random character, Revenger on the whole party, and Dischord on a random character. Rippler trades statuses: that character takes its four and it takes theirs, so after the opener it usually has none of them.
+**First turn:** it is Clear from the moment the battle loads it, so it is not seen coming down; then sapped, slow and with Reflect. Rippler on a hasted character if there is one (otherwise a random one), Revenger on the whole party, and Dischord on a random character. Rippler trades statuses: that character takes its four and it takes theirs, so after the opener it usually has none of them.
 
-**Below 13% HP, once: DeathAegis.** "The body defies destruction," "yet the soul lies bare..." It gains Safe, Shell and Reflect, its eye turns black, and the battlefield starts to shake as it does while Kefka charges up for Goner. Neither stops before the battle does. From then on:
-- it takes no damage from anything. What an attack would have dealt to it is dealt to the attacker instead (added to anything the attacker was already taking, 9999 at most), and 0 is shown on it;
-- it is no longer protected from Zombie, Petrify, Death (so anything that kills outright works) or Muddle, and it can be controlled.
+**Its reflectable spells.** Ice 3, Mute and Muddle are sent back by Reflect. While it has Reflect and is not Clear it casts them on itself, and they bounce to one of the party whatever Reflect that character has. Otherwise it casts them straight at one character, whose own Reflect sends them back at it (Stampede gives the party Reflect). Its Reflect wears off as the game's does; Dk.Marvels gives it back. **Doom is always cast straight at the party**: cast on itself it would miss, as it is protected from death, before its Reflect is asked.
 
-So it is killed by taking it from above 13% HP to nothing in one go, or after the Aegis by death, petrify or zombie.
+**Above 53% HP:**
+1. R.Polarity, then Impale / nothing / nothing
+2. Dk.Marvels, then Meteor / nothing / Muddle
+3. Doom, then Dischord / R.Polarity / nothing
+4. Delta Hit, then Dk.Marvels / Impale / Lifeshaver
 
-**Healed back to 13% HP or more:** at its next turn DeathAegis ends, without costing it the turn. It takes damage again and is protected again from Zombie, Petrify, Death, Muddle and control; its eye is red and the shaking stops. It keeps the Safe, Shell and Reflect it gained. If its HP falls below 13% again, DeathAegis is raised again.
+**At 53% HP and below:**
+1. Stampede
+2. L.3 Muddle, then Ice 3 / Meteor / Quartr
+3. Dk.Marvels, then ChokeSmoke
+4. Stampede / Ice 3 / (R.Polarity, then L.5 Doom)
+5. Roulette, then Delta Hit
 
-**Below 13% HP, after DeathAegis:**
+Turns 4 and 5 of this list, once begun, are finished even if its HP has left that stage.
+
+**ChokeSmoke**, wherever it is in a list, is cast on a dead character. With no one dead it is left out: the rest of the turn is done without it.
+
+**Below 13% HP, once: DeathAegis.** It is raised on its next turn, so attacks that land before then can still kill it outright. "The body defies destruction," "yet the soul lies bare..." It casts a dark red Dispel on itself, losing Reflect and whatever else Dispel takes, then gains Safe and Shell. Its eye turns black, and the battlefield starts to shake as it does while Kefka charges up for Goner. The Aegis stays up for the rest of the battle: healing it back above 13% does not lower it. From then on:
+- the attacker takes what the attack would have dealt to it (after its Safe, Shell and defenses; added to anything the attacker was already taking, 9999 at most), and it takes a third of that. Its own sap or poison does it a third as well;
+- it is no longer protected from Zombie, Petrify, Death (so anything that kills outright works) or Muddle, and it can be controlled;
+- muddled, it uses Delta Hit on itself, which petrifies it: the battle is won.
+
+So it is killed before the Aegis by taking it from above 13% HP to nothing before its turn, or under the Aegis by death, petrify, zombie, Muddle, or by outlasting it at a third of the damage.
+
+**With DeathAegis up:**
 1. ChokeSmoke, then Impale / Quasar / Frenzy
 2. ChokeSmoke, then Frenzy / Delta Hit / Stone
 3. Disaster, then Frenzy
 4. X-Zone
 5. Ultima
 
-**At 53% HP and below:**
-1. Stampede
-2. L.3 Muddle, then Meteo / Meteor / Quartr
-3. Dk.Marvels, then ChokeSmoke
-4. Stampede / Meteo / (R.Polarity, then L.5 Doom)
-5. Doom, then Delta Hit
-
-**Above 53% HP:**
-1. R.Polarity, then Impale / Battle / nothing
-2. Dk.Marvels, then Meteor / Battle / Dischord
-3. Doom, then Dischord / R.Polarity / Battle. While it has Reflect it casts the Doom on itself, which sends it to one of the party.
-4. Delta Hit, then Dk.Marvels / Impale / Lifeshaver
-
-Turns 4 and 5 of the middle list, once begun, are finished even if its HP has left that stage.
-
 **When hit:**
-- Below 13% HP: nothing (DeathAegis is its answer).
+- With DeathAegis up: nothing.
 - At 53% HP and below: by Magic, X-Magic, a Lore or an Esper, Mute / Doom / Dischord; by anything else, Revenger / Impale / Dischord.
-- Above 53% HP: by Magic, X-Magic, a Lore or an Esper, Dischord / Doom / nothing; by anything else, Impale / Battle / Frenzy.
+- Above 53% HP: by Magic, X-Magic, a Lore or an Esper, Dischord / Doom / nothing; by anything else, Impale / nothing / Frenzy.
+
+A spell of its own that the party's Reflect sends back counts as a hit by magic: it answers it.
 
 ### Attacks
 
-- **Impale** (new): a blow on one character at 4x Battle, as a monster's special. Dodgeable, taken by Image, misses Clear. 1/4 of the time it makes a zombie of its target, unless protected.
-- **Frenzy** (new): a blow on one character at 4x Battle that is not dodged and goes through Image (as a blow it still misses Clear). It berserks.
+- **Impale** (new): a blow on one character at 3x Battle. Dodgeable, taken by Image, misses Clear. 1/4 of the time it makes a zombie of its target, unless protected.
+- **Frenzy** (new): a blow on one character at 3x Battle that is not dodged and goes through Image (as a blow it still misses Clear). It berserks.
 - **Dk.Marvels** (new, "Dark Marvels"; an attack's name is 10 letters): Regen, Haste, Safe, Shell, Float, Reflect and Clear on itself. Regen and Haste end its Sap and Slow, and its Poison is cured. Its own Reflect does not bounce it.
 - **Stampede**: Goner's animation with no charge-up. 666 to each character whatever their defenses, with Reflect, Clear, Slow and Sap. Every dead character rises as a zombie, unless protected.
-- **Rippler**, **Revenger**, **Dischord** (halves a character's level), **R.Polarity** (swaps the party's rows), **Delta Hit** (petrifies), **L.3 Muddle**, **L.5 Doom**, **ChokeSmoke** (a dead character rises as a zombie), **Stone**, **Disaster**, **Lifeshaver**, **Quasar**, **Meteo**, **Meteor**, **Quartr**, **Mute**, **Doom**, **X-Zone** and **Ultima** are the game's own.
+- **Rippler**, **Revenger**, **Dischord** (halves a character's level), **R.Polarity** (swaps the party's rows), **Delta Hit** (petrifies), **Muddle**, **L.3 Muddle**, **L.5 Doom**, **Roulette**, **ChokeSmoke** (a dead character rises as a zombie), **Stone**, **Disaster**, **Lifeshaver**, **Quasar**, **Ice 3**, **Meteor**, **Quartr**, **Mute**, **Doom**, **X-Zone**, **Ultima** and **Dispel** are the game's own.
+
+### Side effects in its seeds
+
+- Dispel is dark red for everyone, the party's own included: the Aegis uses the spell itself, recolored.
 
 ### Where it departs from its design
 
 - The design asks for the ATB to pause during DeathAegis. It does not: the two lines are shown and the Aegis goes up.
 - "Physical" and "magical" counters are told apart by the command it was hit with: Magic, X-Magic, Lore and espers are magical, everything else is physical.
-- The starting statuses are set by its script as it appears, not in its data: a monster's own Sap, Slow and Reflect are permanent in this game, and Dk.Marvels could not have taken them off.
+- Sap, Slow and Reflect at the start are set by its script as it appears, not in its data: those in a monster's data are permanent in this game, and Dk.Marvels could not have taken them off. (Clear is in its data: a monster's Clear is not permanent.)
+- Stone is on one character, not the whole party as the designer's notes ask. The game aims an attack at everyone only if the attack's own data says so; Stone is also Strago's Lore and five other enemies' attack, and no attack slot is free for a copy (it uses all three that only final Kefka has, and both unused ones).
+- Doom is not bounced off its own Reflect (see above).
 
 ---
 
@@ -622,6 +633,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-08**
 
+- Dark Unicorn, after its designer's playtest: no extra levels, 0.8x speed; Impale and Frenzy at 3x (were 4x); no Battle in its lists or counters; Meteo is Ice 3, and one Dischord is Muddle; Roulette in place of Doom before Delta Hit. It is hidden from the moment it loads. Ice 3, Mute and Muddle are bounced off its own Reflect when it has it; ChokeSmoke is cast only on a dead character; Rippler prefers a hasted one. DeathAegis is permanent, takes its Reflect away, has a dark red Dispel, and lets a third of the damage through; muddled, it petrifies itself.
 - Ultimaro: Enrager's hit rate is 50 (was 75): it hit too often.
 - Ultimaro: his last Train is a Battle (Train is not his kind of attack).
 - The objective result `Secret Book` (76): a rare item whose description names the final boss, as a quoted line from the book.
