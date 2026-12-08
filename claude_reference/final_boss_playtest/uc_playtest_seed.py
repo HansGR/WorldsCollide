@@ -1,4 +1,4 @@
-"""a playtest seed: wc.py with an npc on the airship deck (map 0x06, at 15, 4) who heals the party
+"""a playtest seed: wc.py with every character recruited from the start and an npc on the airship deck (map 0x06, at 15, 4) who heals the party
 and starts the final boss's fight (the last tier alone, its own background, no game over).
 run from a WorldsCollide checkout with wc.py's arguments"""
 import sys, os
@@ -31,6 +31,26 @@ def patch():
         self.maps.append_npc(0x06, npc)
         return events
     Events.mod = mod
+
+    # every character recruited from the start (the flags' starting party is the party; the
+    # others wait on the airship, at the party's average level with -sal). their own events
+    # still offer them: nobody plays these seeds through
+    from event.start import Start
+    original_start_party_mod = Start.start_party_mod
+    def start_party_mod(self):
+        original_start_party_mod(self)
+        from memory.space import Bank, Write
+        import instruction.field as field
+        from instruction.field.custom import RecruitCharacter
+        from event.event import RewardType
+        party = [reward.id for reward in self.rewards if reward.type == RewardType.CHARACTER]
+        src = [field.Call(self.start_party)]
+        for character in range(self.characters.CHARACTER_COUNT):
+            if character not in party:
+                src += [RecruitCharacter(character)]
+        src += [field.Return()]
+        self.start_party = Write(Bank.CC, src, "playtest: everyone recruited").start_address
+    Start.start_party_mod = start_party_mod
 
 
 
