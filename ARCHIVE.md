@@ -3669,7 +3669,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 152 (with `-fb atmorpheus -fbhm`).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261207k`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261208a`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4269,3 +4269,11 @@ The man on the first floor of the Fanatics' Tower (event `CC/51FF`; offer is dia
 ### Atmorpheus: no aftershock when the Quake spared no one (2026-12-07)
 
 An attack whose strike routine removes every target is still named and animated (Hans saw a Blow Fish "on all targets" for no damage after an opening Quake that hit everyone). The fix is in the script, not the engine: `spared_condition_mod()` puts a condition of his own in the unused condition 0x0a (the slot `chance_condition_mod` and `damaged_condition_mod` use for other bosses, so a boss has only one of the three): true when a living character (`$3A74`) floats or absorbs or nullifies earth. A condition failing mid-block skips to the next block in the same turn, so "Quake, then If(SPARED), Blow Fish" would let him act again; the opening move is two whole blocks instead (not opened and spared: Quake + Blow Fish; not opened: Quake). Checked: no float, Quake only; slots 0 and 2 floating, Quake on the others then Blow Fish on those two.
+
+### Atmorpheus: a charge that a stage change interrupted (2026-12-08)
+
+Playtest bug: "if you do enough damage during the first Empower, it will charge Empower again". The charge and Empower were two turns (`FD` between) of one HP block. A block's conditions are tested every turn, bookmark or not: taken below 13% while charging in the 53% list, the last list's block was true first and started at its first entry, another charge. (The old guard, clearing the charging bit at the top of the above-53% list, was the same problem seen from the other side.)
+
+Now (normal mode only; hard mode has no charge): `If(charging)`: release, Empower, clear, `FE` is a block of its own above the stages. A block that runs to `FE` clears the bookmark, so a list cannot simply "go on" after it: each stage is two blocks, the continuation first. Two bits of his own variable (0x24), set by the charge: bit 2 "has charged" (the last stage's continuation, Despoil/Quasar/Flare then Meteo/Raid/Quasar, tests it: after any Empower he does not charge twice running below 13%), bit 3 "charged in the second stage" (its continuation, Ravage/Despoil/Quake). The fresh 53% block clears bit 2, the above-53% list clears both. **The continuation clears its bits at its end, not its start**: cleared at the start, the block's own condition failed on its second turn and the list restarted (seen: Despoil, then a charge instead of Meteo/Raid/Quasar).
+
+Checked with `uc_recoil.py` (`DROP=pct` sets his HP at the glow): 45% dropped to 10% at the glow: Empower, then Ravage, list from the top. Dropped to 1%: Empower (still below 13%), Despoil, Quasar, then charge. 11%: charge, Empower, 53% list from its first entry. Hits during the charge: no counters.
