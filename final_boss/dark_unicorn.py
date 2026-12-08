@@ -53,7 +53,6 @@ class DarkUnicorn(FinalBoss):
     # turns that are blocks of their own (those with more than one way to go); deathaegis is up
     SECOND_STAGE_TURN, AEGIS = 1, 3
     AEGIS_ANIMATION = 0x12                  # a script's animation: none of the game's (king pug's are 0x10 and 0x11)
-    AEGIS_LOOKS = "Dispel"                  # the spell it casts on itself as the aegis goes up, in dark red
     HASTE_BIT = 0x08                        # of the third status byte
     MUDDLED_ATTACKS, MUDDLED_ATTACKS_SIZE = 0xf3d00, 4      # what a muddled monster does, for each enemy (the game's table: control has a copy)
     MUDDLED_ATTACK = "Delta Hit"
@@ -103,11 +102,11 @@ class DarkUnicorn(FinalBoss):
 
         (battle, nothing, rippler, revenger, dischord, polarity, meteor, meteo, doom, delta_hit, lifeshaver,
          muddle3, doom5, quartr, choke_smoke, quasar, stone, disaster, x_zone, ultima, mute, stampede,
-         ice, muddle, roulette, dispel) = (
+         ice, muddle, roulette) = (
             name_id[name] for name in [
                 "Battle", "Nothing", "Rippler", "Revenger", "Dischord", "R.Polarity", "Meteor", "Meteo", "Doom",
                 "Delta Hit", "Lifeshaver", "L.3 Muddle", "L.5 Doom", "Quartr", "ChokeSmoke", "Quasar", "Stone",
-                "Disaster", "X-Zone", "Ultima", "Mute", "Goner", "Ice 3", "Muddle", "Roulette", self.AEGIS_LOOKS])
+                "Disaster", "X-Zone", "Ultima", "Mute", "Goner", "Ice 3", "Muddle", "Roulette"])
         impale, frenzy, marvels = (name_id[name] for name in (self.IMPALE, self.FRENZY, self.DARK_MARVELS))
 
         def below(percent):
@@ -152,12 +151,10 @@ class DarkUnicorn(FinalBoss):
             Spell(x_zone), EndTurn(),
             Spell(ultima), EndIf(),
 
-            # deathaegis, once (the animation is what raises it: battle_mod). it casts dispel on
-            # itself, in dark red (the condition on its hp has left it as the target): its
-            # reflect is gone with the rest, and it gains safe and shell
+            # deathaegis, once (the animation is what raises it: battle_mod). its reflect is
+            # gone, and it gains safe and shell
             below(self.LAST_STAGE),
             Message(self.AEGIS_TEXT_ID), Message(self.AEGIS_TEXT_2_ID),
-            Spell(dispel),
             ai_instr.Animate(self.AEGIS_ANIMATION, 0x01, 0x00),
             Misc(self.REMOVE_STATUS, self.REFLECT_STATUS),
             Misc(self.SET_STATUS, self.SAFE_STATUS), Misc(self.SET_STATUS, self.SHELL_STATUS), EndIf(),
@@ -271,7 +268,6 @@ class DarkUnicorn(FinalBoss):
         self.stampede_mod()
         self.death_aegis_mod()
         self.casting_mod()
-        self.attack_colors_mod(name_id[self.AEGIS_LOOKS], dark_unicorn_sprite.aegis_color)
         self.attack_special_animation_mod({
             name_id[self.IMPALE]    : self.impale_looks,
             name_id[self.FRENZY]    : self.frenzy_looks,

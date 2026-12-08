@@ -508,7 +508,7 @@ Turns 4 and 5 of this list, once begun, are finished even if its HP has left tha
 
 **ChokeSmoke**, wherever it is in a list, is cast on a dead character. With no one dead it is left out: the rest of the turn is done without it.
 
-**Below 13% HP, once: DeathAegis.** It is raised on its next turn, so attacks that land before then can still kill it outright. "The body defies destruction," "yet the soul lies bare..." It casts a dark red Dispel on itself, losing Reflect and whatever else Dispel takes, then gains Safe and Shell. Its eye turns black, and the battlefield starts to shake as it does while Kefka charges up for Goner. The Aegis stays up for the rest of the battle: healing it back above 13% does not lower it. From then on:
+**Below 13% HP, once: DeathAegis.** It is raised on its next turn, so attacks that land before then can still kill it outright. "The body defies destruction," "yet the soul lies bare..." It loses Reflect and gains Safe and Shell. Its eye turns black, and the battlefield starts to shake as it does while Kefka charges up for Goner. The Aegis stays up for the rest of the battle: healing it back above 13% does not lower it. From then on:
 - the attacker takes what the attack would have dealt to it (after its Safe, Shell and defenses; added to anything the attacker was already taking, 9999 at most), and it takes a third of that. Its own sap or poison does it a third as well;
 - it is no longer protected from Zombie, Petrify, Death (so anything that kills outright works) or Muddle, and it can be controlled;
 - muddled, it uses Delta Hit on itself, which petrifies it: the battle is won.
@@ -535,18 +535,15 @@ A spell of its own that the party's Reflect sends back counts as a hit by magic:
 - **Frenzy** (new): a blow on one character at 3x Battle that is not dodged and goes through Image (as a blow it still misses Clear). It berserks.
 - **Dk.Marvels** (new, "Dark Marvels"; an attack's name is 10 letters): Regen, Haste, Safe, Shell, Float, Reflect and Clear on itself. Regen and Haste end its Sap and Slow, and its Poison is cured. Its own Reflect does not bounce it.
 - **Stampede**: Goner's animation with no charge-up. 666 to each character whatever their defenses, with Reflect, Clear, Slow and Sap. Every dead character rises as a zombie, unless protected.
-- **Rippler**, **Revenger**, **Dischord** (halves a character's level), **R.Polarity** (swaps the party's rows), **Delta Hit** (petrifies), **Muddle**, **L.3 Muddle**, **L.5 Doom**, **Roulette**, **ChokeSmoke** (a dead character rises as a zombie), **Stone**, **Disaster**, **Lifeshaver**, **Quasar**, **Ice 3**, **Meteor**, **Quartr**, **Mute**, **Doom**, **X-Zone**, **Ultima** and **Dispel** are the game's own.
-
-### Side effects in its seeds
-
-- Dispel is dark red for everyone, the party's own included: the Aegis uses the spell itself, recolored.
+- **Rippler**, **Revenger**, **Dischord** (halves a character's level), **R.Polarity** (swaps the party's rows), **Delta Hit** (petrifies), **Muddle**, **L.3 Muddle**, **L.5 Doom**, **Roulette**, **ChokeSmoke** (a dead character rises as a zombie), **Stone**, **Disaster**, **Lifeshaver**, **Quasar**, **Ice 3**, **Meteor**, **Quartr**, **Mute**, **Doom**, **X-Zone** and **Ultima** are the game's own.
 
 ### Where it departs from its design
 
 - The design asks for the ATB to pause during DeathAegis. It does not: the two lines are shown and the Aegis goes up.
 - "Physical" and "magical" counters are told apart by the command it was hit with: Magic, X-Magic, Lore and espers are magical, everything else is physical.
 - Sap, Slow and Reflect at the start are set by its script as it appears, not in its data: those in a monster's data are permanent in this game, and Dk.Marvels could not have taken them off. (Clear is in its data: a monster's Clear is not permanent.)
-- Stone is on one character, not the whole party as the designer's notes ask. The game aims an attack at everyone only if the attack's own data says so; Stone is also Strago's Lore and five other enemies' attack, and no attack slot is free for a copy (it uses all three that only final Kefka has, and both unused ones).
+- Stone is on one character, not the whole party as the designer's notes ask. The game aims a monster's attack at everyone only if the attack's own data says so (no enemy of the game casts Stone on the party; Strago can, as a Lore); Stone is also five other enemies' attack, and no attack slot is free for a copy (it uses all three that only final Kefka has, and both unused ones).
+- DeathAegis has no animation of its own (the notes suggest a dark red Dispel): with no free attack slot, recoloring Dispel would recolor the party's too. The black eye and the shaking mark it.
 - Doom is not bounced off its own Reflect (see above).
 
 ---
@@ -633,7 +630,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-08**
 
-- Dark Unicorn, after its designer's playtest: no extra levels, 0.8x speed; Impale and Frenzy at 3x (were 4x); no Battle in its lists or counters; Meteo is Ice 3, and one Dischord is Muddle; Roulette in place of Doom before Delta Hit. It is hidden from the moment it loads. Ice 3, Mute and Muddle are bounced off its own Reflect when it has it; ChokeSmoke is cast only on a dead character; Rippler prefers a hasted one. DeathAegis is permanent, takes its Reflect away, has a dark red Dispel, and lets a third of the damage through; muddled, it petrifies itself.
+- Dark Unicorn, after its designer's playtest: no extra levels, 0.8x speed; Impale and Frenzy at 3x (were 4x); no Battle in its lists or counters; Meteo is Ice 3, and one Dischord is Muddle; Roulette in place of Doom before Delta Hit. It is hidden from the moment it loads. Ice 3, Mute and Muddle are bounced off its own Reflect when it has it; ChokeSmoke is cast only on a dead character; Rippler prefers a hasted one. DeathAegis is permanent, takes its Reflect away, and lets a third of the damage through; muddled, it petrifies itself.
 - Ultimaro: Enrager's hit rate is 50 (was 75): it hit too often.
 - Ultimaro: his last Train is a Battle (Train is not his kind of attack).
 - The objective result `Secret Book` (76): a rare item whose description names the final boss, as a quoted line from the book.
