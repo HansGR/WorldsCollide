@@ -49,6 +49,10 @@ def _atmorpheus():
     from final_boss.atmorpheus import Atmorpheus
     return Atmorpheus
 
+def _star_eater():
+    from final_boss.star_eater import StarEater
+    return StarEater
+
 def _dark_unicorn():
     from final_boss.dark_unicorn import DarkUnicorn
     return DarkUnicorn
@@ -70,6 +74,7 @@ NAMES = list(_FINAL_BOSSES)
 # the extended catalog: final bosses that can be asked for by name and are never the random one
 _EXTENDED_BOSSES = {
     "darkunicorn": _dark_unicorn,
+    "stareater"  : _star_eater,
 }
 EXTENDED_NAMES = list(_EXTENDED_BOSSES)
 ALL_NAMES = NAMES + EXTENDED_NAMES

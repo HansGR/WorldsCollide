@@ -15,6 +15,7 @@
 | `atmorpheus` | [Atmorpheus](#atmorpheus): big brother of AtmaWeapon, high defenses, many weaknesses, and attacks that hurt him too |
 | `random` | One of the above, at random. The spoiler log names it |
 | `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never the random one |
+| `stareater` | [Star Eater](#star-eater), from the extended catalog too: it calls Spirits that heal it |
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. Only [Atmorpheus](#hard-mode--fbhm) has one so far; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
@@ -547,6 +548,84 @@ A spell of its own that the party's Reflect sends back counts as a hit by magic:
 - DeathAegis has no animation of its own (the notes suggest a dark red Dispel): with no free attack slot, recoloring Dispel would recolor the party's too. The black eye and the shaking mark it.
 - Doom is not bounced off its own Reflect (see above).
 
+## Star Eater
+
+`-fb stareater`. A design from the community, after FlameEater: it calls Spirits, which heal it when they are hurt and not finished off. Its sprite and the Spirits' were drawn for it. Few counters; a last stage that does not end.
+
+- **Stats:** 55000 HP; 1.1x defense (129), 0.9x magic defense (122), 1.1x speed (79). Final Kefka's level.
+- **Elements:** nullifies pearl; half damage from fire; weak to water. Unlike Kefka it takes poison damage.
+- **Statuses:** Safe can be set on it (its own). It floats, as final Kefka does.
+- **Steal:** Ice Shld. **Sketch:** Ultima.
+
+### Spirits
+
+Up to four, around it. 4500 HP, level 39 (not scaled), defense 60, magic defense 130. Half damage from pearl, weak to water. They can be petrified, killed outright, muddled, slowed, put to sleep and controlled.
+
+- **Each turn:** Battle 6 times in 12, Scar Beam 3, Pearl 2, Pearl Wind 1. Pearl Wind heals every monster by the Spirit's HP: up to 4500 to Star Eater.
+- **Hit while below 3510 HP (78%):** Imploder on Star Eater.
+- **Once Star Eater is in its last stage:** Imploder on it, on their next turn.
+- **Sketch:** Imploder. **Control:** Pearl Wind, Pearl, Battle, Supernova.
+
+**Calling them.** As it appears, before the party can act, it calls four. After that it calls when one or none is left and about 35 seconds have passed since its last call: 2, then 3, 2, 3, 4, and again from the 2. A call brings in Spirits that are not in the battle, so with one left a call for 4 brings 3. Calling does not cost it its turn. It calls none in its last stage.
+
+### Battle program
+
+**First turn:** it calls four Spirits.
+
+**Below 16% HP (8800), for good: the last stage.** It does not leave it, whatever its HP after.
+1. "The light cedes to darkness...", it charges up (the battlefield shakes), then Flash: the tool's attack, which blinds and damages the whole party
+2. Supernova
+3. Ultima
+
+Then Supernova and Ultima in turn.
+
+**Below 36% HP (19800), once:** Safe on itself, before its turn's own action.
+
+**At 51% HP and below (28050):**
+1. Supernova
+2. Pearl / L? Pearl / Starburst
+3. Judgment
+4. L.4 Flare / Flare / Starburst
+5. Meteor / Battle / Grav Bomb
+6. (Quasar, then Judgment) / (Judgment, then Battle), one as likely as the other
+7. Starburst
+
+Turns 6 and 7, once begun, are finished even if its HP has left that stage.
+
+**Above 51% HP:**
+1. Solar Wind, once in the battle, and only if four characters are alive
+2. Starburst / Quasar / Battle
+3. Judgment / Battle, one as likely as the other
+4. Starburst / Pearl / Flare
+5. Starburst / Judgment / Flare
+6. Starburst / Meteor / Battle
+
+Then again from 2.
+
+**When hit:**
+- By Ultima, Meteor or Flare, in any stage: the same spell at the one who cast it.
+- In the last stage: 1 time in 4 Battle.
+- At 51% HP and below: nothing / nothing / Starburst.
+- Above 51% HP: nothing / nothing / Battle.
+
+### Attacks
+
+- **Supernova**: Flare Star in white, gold and purple, of the pearl element. As Flare Star, its damage is by its targets' level, shared between them.
+- **Starburst** (new): Star Prism's stars in white. 1200 to 3200 to each of the party, whatever their defenses. It takes off what Dispel takes off, and sets Sleep and Slow 1 time in 3 each. Not dodged; a character's Reflect sends it back.
+- **Judgment**: Demi's spheres in cream, on the whole party: each loses a third to two thirds of their current HP, chosen for each. Not dodged, and it hits those protected from instant death too.
+- **Solar Wind** (new): BabaBreath in white. It takes one character, chosen at random, out of the battle.
+- **Imploder** (the Spirits'): Exploder that heals. The caster's HP to an ally, and the caster dies.
+- **Flash**: the tool's attack, cast as a monster's own (for Star Eater it is not barred from hitting characters).
+- **Pearl**, **L? Pearl**, **Flare**, **L.4 Flare**, **Meteor**, **Quasar**, **Grav Bomb**, **Ultima**, **Safe**, **Scar Beam** and **Pearl Wind** are the game's own.
+
+### Where it departs from its design
+
+- The stages are percentages of its HP, as a script's conditions are: 28050, 19800 and 8800, for the design's 28000, 20000 and 9000. The Spirits implode below 3510, for 3499.
+- Starburst is an attack of its own, not its special ("Havoc Wing"): a special is a blow, which could not be sent back by Reflect.
+- "35 seconds" is its script timer, which runs at about 1.7 a second and is tested on its turns: a call comes on its first turn after the time.
+- After the fifth call the design does not say: here the calls start again from the first (2 Spirits).
+- With every Spirit acting, everyone's turns are further apart than against a boss alone: the battle waits while an attack is shown.
+
 ---
 
 # For developers
@@ -612,7 +691,7 @@ Scripts:
 - `chance_condition_mod()`: `If(CHANCE, n, 0)` is true n times in 256. `damaged_condition_mod()`: `If(DAMAGED, 0, 0)` is true when this hit took HP. They share one unused condition slot, so a boss has one or the other. Atmorpheus's own `spared_condition_mod()` (someone living whom his Quake will not harm) takes the same slot.
 - `JUMP`, `THROW`, `WEAKNESS` and `MIRROR_CAST` (`data/enemy_script_custom_commands.py`, `command_attacks_mod`) are attack values a script can choose like any attack.
 
-Helpers in the formation (Grampaluma): `helpers_mod`, `helpers_layout_mod`, `helper_enemy_mod`, `helper_palette_mod`. They add a formation mold with the boss on top and the helpers in a row beneath, and teach the battle 16x16 sprites for it. `no_counters_in_final_death_mod()` hides Condemned counters during the final death, which otherwise draws dark bars over the background.
+Helpers in the formation (Grampaluma, Star Eater): `helpers_mod`, `helpers_layout_mod`, `helper_enemy_mod`, `helper_palette_mod`. They add a formation mold with the boss at the top left and the helpers in a row beneath (or wherever `helper_rectangles` puts them), and teach the battle 16x16 sprites for it. `helper_sprite_mod(pixels, palette)` gives the helpers a 32x32 sprite of their own; `half_damage_mod` takes `helper_elements` for them. A formation's positions are 0 to 15, in steps of 8 pixels. `no_counters_in_final_death_mod()` hides Condemned counters during the final death, which otherwise draws dark bars over the background.
 
 ## Ability scaling
 
@@ -631,6 +710,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-09**
 
+- Star Eater, the second boss of the extended catalog: it calls up to four Spirits, with sprites drawn for both.
 - Dark Unicorn: DeathAegis at 18% HP (was 13%), raised in answer to the hit that takes it there and not on its next turn. Impale 1.5x with a zombie 1 time in 3 (was 3x, 1 in 4); Frenzy 2.5x (was 3x).
 
 **2026-12-08**

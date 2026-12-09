@@ -11,6 +11,7 @@ SMALL_MOLDS = 0x12a824
 LARGE_MOLDS = 0x12ac24
 
 GIANT_SPRITE_POINTER = 0x7fff       # a graphics pointer no monster has
+HELPER_SPRITE_POINTER = 0x7ffe      # and another, for helpers with a sprite of their own (helper_sprite_mod)
 GIANT_SPRITE_SCALE = 2
 
 HELPERS_MOLD = 13                   # the mold of a final boss with helpers (the game has 0 to 12)
@@ -449,6 +450,28 @@ class FinalBoss:
         address = self._spec_address(HELPER_ENEMY)
         Reserve(address, address + GRAPHICS_SPEC_SIZE - 1, "final boss: helpers graphics spec").write(spec)
 
+    def helper_sprite_mod(self, pixels, palette):
+        # (before giant_sprite_mod, which writes the graphics loader)
+        # the helpers have a sprite of their own: 32 rows of 32 palette indices (0 is transparent)
+        # and its 16 colors (r, g, b). as the boss's, its graphics are wherever there is room,
+        # under a pointer no monster has; its mold is one of the game's for a full 32x32 sprite
+        HELPER_SPRITE_MOLD = 27             # a small mold: the top left 4x4 tiles of its 8x8
+        SIZE, TILES = 32, 4
+        assert len(pixels) == SIZE and all(len(row) == SIZE for row in pixels)
+        mold_address = SMALL_MOLDS + HELPER_SPRITE_MOLD * monster_sprite.mold_size(monster_sprite.SMALL_MOLD_TILES)
+        assert Read(mold_address, mold_address + 7) == [0xf0] * TILES + [0x00] * TILES
+
+        graphics = []
+        for row in range(TILES):
+            for column in range(TILES):
+                graphics += monster_sprite.tile_data([pixels[row * 8 + y][column * 8 : column * 8 + 8] for y in range(8)])
+        self.helper_sprite_graphics = Write(Bank.F0, graphics, "final boss: helpers graphics").start_address_snes
+
+        number = self.add_monster_palette(palette)
+        address = self._spec_address(HELPER_ENEMY)
+        Reserve(address, address + GRAPHICS_SPEC_SIZE - 1, "final boss: helpers graphics spec").write(
+            HELPER_SPRITE_POINTER & 0xff, HELPER_SPRITE_POINTER >> 8, number >> 8, number & 0xff, HELPER_SPRITE_MOLD)
+
     def monster_palette(self, enemy):
         # the 16 colors (r, g, b) of a monster with 4bpp graphics
         MONSTER_PALETTES, MONSTER_PALETTE_SIZE = 0x127820, 16
@@ -474,7 +497,8 @@ class FinalBoss:
             formation.enemy_ids[slot] = helper
             formation.enemy_x_positions[slot], formation.enemy_y_positions[slot] = x, y
 
-    def helpers_layout_mod(self, boss_tiles, helper_tiles, helpers = 2):
+    def helpers_layout_mod(self, boss_tiles, helper_tiles, helpers = 2, helper_rectangles = None):
+        # (helper_rectangles: where each helper's tiles are, (row, column) of the 16x16, when not in a row under the boss)
         # (after giant_sprite_mod: the boss has no sprites where his sprite is empty)
         # a formation's monsters share 16x16 tiles of graphics (128x128 pixels), which its mold divides
         # between them: each has a rectangle of the 16x16 (where it is, (row * 16 + column) * 0x20,
@@ -496,10 +520,18 @@ class FinalBoss:
 
         boss_width, boss_height = boss_tiles
         helper_width, helper_height = helper_tiles
-        assert boss_width <= TILES and boss_height + helper_height <= TILES and helpers * helper_width <= TILES
+        assert boss_width <= TILES and boss_height <= TILES
 
         rectangles = [(0, 0, boss_width, boss_height)]
-        rectangles += [(boss_height, index * helper_width, helper_width, helper_height) for index in range(helpers)]
+        if helper_rectangles is None:
+            assert boss_height + helper_height <= TILES and helpers * helper_width <= TILES
+            rectangles += [(boss_height, index * helper_width, helper_width, helper_height) for index in range(helpers)]
+        else:
+            assert len(helper_rectangles) == helpers
+            for row, column in helper_rectangles:
+                assert row + helper_height <= TILES and column + helper_width <= TILES
+                assert row >= boss_height or column >= boss_width, "a helper's tiles are the boss's"
+                rectangles.append((row, column, helper_width, helper_height))
         rectangles += [(0, 0, 0, 0)] * (MONSTERS - len(rectangles))
 
         mold = []
@@ -1163,7 +1195,8 @@ class FinalBoss:
             asm.JSL(final_death.start_address_snes),
         )
 
-    def half_damage_mod(self, elements):
+    def half_damage_mod(self, elements, helper_elements = 0):
+        # (helper_elements: the same for his helpers)
         # he takes half the damage of these elements. an enemy's data has the elements it is weak
         # to, absorbs and takes no damage from, and none for half: that is a character's, from
         # equipment (the high byte of $3be0). where a monster's weak elements are loaded, his get
@@ -1178,10 +1211,22 @@ class FinalBoss:
             asm.ORA(weak, asm.ABS_Y),
             asm.STA(weak, asm.ABS_Y),
             asm.CPX(self.enemy_id * ENEMY_DATA_SIZE, asm.IMM16),
-            asm.BNE("RETURN"),
+            asm.BNE("NOT_HIM" if helper_elements else "RETURN"),
             asm.LDA(elements, asm.IMM8),
             asm.ORA(half, asm.ABS_Y),
             asm.STA(half, asm.ABS_Y),
+        ]
+        if helper_elements:
+            src += [
+                asm.RTL(),
+                "NOT_HIM",
+                asm.CPX(HELPER_ENEMY * ENEMY_DATA_SIZE, asm.IMM16),
+                asm.BNE("RETURN"),
+                asm.LDA(helper_elements, asm.IMM8),
+                asm.ORA(half, asm.ABS_Y),
+                asm.STA(half, asm.ABS_Y),
+            ]
+        src += [
             "RETURN",
             asm.RTL(),
         ]
@@ -1694,6 +1739,17 @@ class FinalBoss:
             asm.CMP(GIANT_SPRITE_POINTER, asm.IMM16),
             asm.A8(),                               # (keeps the zero flag)
             asm.BEQ("GIANT_SPRITE"),
+        ]
+        helper_sprite_graphics = getattr(self, "helper_sprite_graphics", None)
+        if helper_sprite_graphics is not None:
+            src += [
+                asm.A16(),
+                asm.LDA(graphics_pointer, asm.ABS),
+                asm.CMP(HELPER_SPRITE_POINTER, asm.IMM16),
+                asm.A8(),
+                asm.BEQ("HELPER_SPRITE"),
+            ]
+        src += [
             Read(ADD_GRAPHICS_START, ADD_GRAPHICS_END),
             asm.RTL(),
 
@@ -1706,6 +1762,17 @@ class FinalBoss:
             asm.STA(address + 2, asm.DIR),
             asm.RTL(),
         ]
+        if helper_sprite_graphics is not None:
+            src += [
+                "HELPER_SPRITE",
+                asm.LDA(helper_sprite_graphics & 0xff, asm.IMM8),
+                asm.STA(address, asm.DIR),
+                asm.LDA((helper_sprite_graphics >> 8) & 0xff, asm.IMM8),
+                asm.STA(address + 1, asm.DIR),
+                asm.LDA(helper_sprite_graphics >> 16, asm.IMM8),
+                asm.STA(address + 2, asm.DIR),
+                asm.RTL(),
+            ]
         space = Write(Bank.F0, src, "final boss: monster graphics address")
         graphics_address = space.start_address_snes
 
