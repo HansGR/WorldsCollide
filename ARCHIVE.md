@@ -3674,7 +3674,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 153 (with `-fb atmorpheus -fbhm` and a Secret Book objective).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261209c`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261209d`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4376,3 +4376,10 @@ Tool: `se_test.py` (as `du_test.py`, with the helpers' HP and state, `MKILL`, `M
 - A monster's death can be forced in a test by setting its death bit (`$3EE4 + index |= 0x80`) and HP 0: its script's death block then runs (`BKILL`, `MKILL` in `se_test.py`).
 - **A counter script runs for the hit that kills**: the Spirit's "hit below 78%: Imploder" fired at 0 HP. `FC 12 00 00 / FE` first in its counters stops that.
 - The party's cursor starts on a helper, not the boss, when helpers are in the formation: an unaimed test party attacks a Spirit.
+
+### Star Eater, first playtest feedback (2026-12-09, later still)
+
+- **Starburst** on one character (target byte 0x41); it was written for the whole party by my reading of the design.
+- **A monster's "vigor" in this codebase is the power of its Battle** (data byte 1). The design's "Str 10" as that gave 130 damage through good armor; 80 (final Kefka's) gives about 3.7 times that.
+- **Formation as FlameEater's**: Star Eater at 1x (`scale = (1, 1)`, `lower = 40` in a 6x12 tile rectangle) with the Spirits' 4x4 tile blocks at (row, column) (0, 7), (4, 11), (8, 11), (12, 7), and each Spirit on the screen at the boss's position plus its block's. The final death draws the whole tile area at the boss's position, so sprites and that picture now agree: living Spirits crumble where they stand. `_helpers_death_mod` empties only the blocks of helpers whose bit in `$3A75` is clear. This replaces the "blank them all" of the note above.
+- **The Spirits' weights are as designed** (1/2, 1/4, 1/6, 1/12): the playtester thought them equal. Counted over 332 Spirit actions with `se_debug_seed.py` (Star Eater does nothing): Battle 43%, Scar Beam 23%, Pearl 20%, Pearl Wind 14%, by damage seen, which misses the Battles and Pearls that missed. Counting by the attack shown (`$B6`) undercounts repeats: the logger prints only changes.
