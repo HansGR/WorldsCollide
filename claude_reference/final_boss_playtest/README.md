@@ -91,6 +91,7 @@ Each takes `<checkout of this branch> seed.smc` first; the docstring has the res
 | `uc_selfkill.py` | Atmorpheus killed by his own Quake, by recoil on his turn, by recoil in a counter |
 | `uc_charge.py` | Atmorpheus's charged Empower: no answers to hits while he charges, answers after |
 | `uc_recoil.py` | what Atmorpheus's attacks do to him and to the party, and the order of his turns (`FLOAT`, `ATTACK`, `HPPCT`, `HOLD`; `DROP=pct` sets his HP when he glows, for a stage change during the charge) |
+| `se_test.py` | Star Eater's fight logged, with its Spirits (`MKILL`, `MHP`, `TIMER`) |
 | `du_test.py` | Dark Unicorn's fight logged, with switches for every case of its rules (see its docstring); `du_evade.py` counts blows landed |
 | `du_debug_seed.py` | a Dark Unicorn seed whose first turn is Ice 3, Muddle, Mute, Doom, to watch the Reflect rule |
 | `uc_roster.py` | who is recruited at the start and at what level (playtest seeds recruit everyone) |

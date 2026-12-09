@@ -3648,7 +3648,7 @@ repeat limits). Nothing of that is built yet; this is the groundwork.
 
 The sections below are a log, oldest first: later ones correct earlier ones. The state of the bosses themselves is `final_boss/README.md` on branch `final-boss` (kept exact; fact-checked against built ROMs 2026-12-07). This index says where the engine knowledge is and which older statements no longer hold.
 
-**Roster** (`-fb`, drawn by `random`): Ultimaro, Uncle Ulty, Grampaluma, King Pug, CzarDragon, Juggernaut, Negarapa, Atmorpheus. **Extended catalog** (by name only): Dark Unicorn (`darkunicorn`). `bugfix/sal-starting-party` (off ff6wc `dev`, merged into `final-boss`; Hans opened the upstream PR) fixes `-sal` raising the starting party.
+**Roster** (`-fb`, drawn by `random`): Ultimaro, Uncle Ulty, Grampaluma, King Pug, CzarDragon, Juggernaut, Negarapa, Atmorpheus. **Extended catalog** (by name only): Dark Unicorn (`darkunicorn`), Star Eater (`stareater`). `bugfix/sal-starting-party` (off ff6wc `dev`, merged into `final-boss`; Hans opened the upstream PR) fixes `-sal` raising the starting party.
 
 **Where things are, by topic**
 - Reading a monster's script, bookmarks, blocks: "King Pug's walk: how a script moves a monster, and how a script is read". Conditions with a target argument retarget his next attacks: "Extended catalog and Dark Unicorn". A never-true condition after a command makes a block that does not cost the turn: "DeathAegis ... ends when he is healed".
@@ -3674,7 +3674,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 153 (with `-fb atmorpheus -fbhm` and a Secret Book objective).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261209a`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261209b`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4333,3 +4333,38 @@ Later the same day Hans had the dark red Dispel taken out (he does not want the 
 ### Dark Unicorn: the Aegis as a counter (2026-12-09)
 
 The designer still saw it die from 5000 to 7000 hits before the Aegis. The same raise block (`below(18%)`, set the AEGIS variable, the two texts, `FA 12`, statuses) is now also in its "when hit" section, after the block for "Aegis up: nothing". A counter is carried out right after the hit and before the party's next queued action: in the emulator the hit landed at frame 2620 and the first text showed at 2708. The variable is set by the script as the block is read (`F8`), not only by the animation when it is carried out, so the turn block and the counter block cannot both raise it. The turn block stays for damage that is not a hit (poison, sap). An action that takes it from above 18% to 0 still kills it: Hans wants overkill to stay a win. Threshold 18% (Hans; the designer and he discussed 25%). Impale 1.5x and zombie 85/256, Frenzy 2.5x (`IMPALE_STEPS`, `FRENZY_STEPS`: half steps of `$BC`); Frenzy still misses Clear (Hans).
+
+### Star Eater (2026-12-09, branch `final-boss`)
+
+Second boss of the extended catalog, from a community design after FlameEater: `final_boss/star_eater.py`, `graphics/star_eater.py`. What is in is in the README; what was learned building it:
+
+**FlameEater's own script** (enemy 278, formation 449): hidden Bombs, Grenades and Balloons in his formation; `F5 01 00 mask` brings a group in when he is the only monster left (`FC 13 01 01`), the group chosen by a counter (variable 3) that a timer raises (`FC 0B`); Safe and Rflect when the counter is high; `FC 12 00 00 ; F5 0C 01 FF` kills them all when he dies.
+
+**Script conditions, corrected** (the table at C2/1D55 is indexed by the condition, two bytes each):
+- `FC 0B n`: the monster's timer (`$3DC0,Y`, 16 bit) / 2 is at least n. The timer counts about 1.7 a second (8.5 per 300 frames), so n = 30 is about 35 seconds. `FB 00 00` resets it.
+- `FC 0C var n`: variable below n. `FC 0D var n`: at least n. `FC 14 var bit` / `FC 15 var bit`: bit set / clear. Variables below 0x24 are the battle's (`$3EB0 + n`: every monster reads them: the Spirits read Star Eater's "last stage" bit), from 0x24 the monster's own (`$3DAC,Y`).
+- `FC 13 0 n`: n or more characters alive (`$3A76`). `FC 13 1 n`: n or fewer monsters alive (`$3A77`).
+- `FC 12 mask`: the monsters of the mask are dead (0: the caster).
+- `FC 01 a b` / `FC 02 a b` / `FC 03 a b`: last hit by command / spell / item a or b (`$3D48,Y`, `$3D49,Y`...), and only if the attacker is recorded (`$3290,Y`, `$3291,Y`: not negative). They leave the attacker as the target. Faking these in RAM does not survive a real hit, which rewrites them: the answers to Ultima, Meteor and Flare are **not tested in the emulator**.
+- `FC 06 target n` is a percentage of the target's most HP in this randomizer for every enemy (`hp_check_command_mod`), not n x 128.
+
+**`F5 anim type mask`** (bring monsters in): handled at C2/1B57, which reads the mask from `$3A2F` (0: the caster). `call_mod()` hooks there: when Star Eater asks for all four Spirits, the mask becomes as many as the wave's number of those not in the battle (`$3A75`: monsters alive, a bit each). One script block for all the waves, where conditions would have needed a block per case.
+
+**A formation's positions are nibbles**: 0 to 15, in steps of 8 pixels. (19, 5) wrote bytes above 255 into the formation and the ROM could not be saved; `/tmp`-style check: find the bad bytes in `rom.data` before `write`.
+
+**Order of the mods**: `battle_mod` runs before `data_mod` (the battle package is imported first). An attack whose animation is copied in `data_mod` (`new_attack_mod`) and recolored in `battle_mod` loses the recolor: Star Eater copies its animation records in `battle_mod` (`Space.rom.set_bytes`, not `Reserve`: `attack_colors_mod` reserves the palette bytes inside the record) and calls `new_attack_mod(animation = False)`.
+
+**Animation palettes**: 8 are free (`FREE_PALETTES`), and the blank laughing head takes one. Flare Star has 3 layers with 3 palettes, Star Prism 2 layers with one, BabaBreath 2, Demi 1: `_attack_colors` shares one new palette between layers that had the same, which makes it fit exactly. Demi's spheres are black: a recolor that keeps brightness leaves them black, so "cream" lifts the dark colors.
+
+**Battle text**: a longer text for Goner's line needs `goner_text_mod(room = True)`; the failure is `DataList write(): Not enough space (-3 bytes)`, which looks like the scripts' but is the texts'.
+
+**A tool's attack from a monster**: attacks 0x7D to 0x81 go through the Tools command (C2/1DBF), which does not do them for a monster. `command_attacks_mod({value: (0x0C, attack)})` casts attack 126 ("Flash?") as a monster's own. Tools' attacks have "abort on characters" (flags1 0x80): the hook at C2/2905 (`flash_mod`, as mirror cast's) exempts Star Eater. Then it blinds and damages the whole party.
+
+**Sprites from pictures**: `sprite_tools/convert2.py SRC OUT_PY OUT_PNG CELLS black|white COLORS` (cell medians, background flood filled from the edges, k-means to 15 colors). The Star Eater picture was 64 cells wide with 46x50 of art; the Spirit 32 cells, 32x32. Helpers with a sprite of their own: `helper_sprite_mod` (small mold 27 is a full 4x4; graphics under pointer 0x7FFE, which the graphics loader is taught as it is 0x7FFF). Layout: boss 12x14 tiles at 2x, Spirits 4x4 each in a column at the right of the 16x16 (`helper_rectangles`).
+
+**Pearl Wind from a Spirit heals every monster** by the Spirit's HP: 4500 to Star Eater, 1 turn in 12 per Spirit. In tests this alone kept moving him between stages.
+
+**Battle pace**: with five monsters acting, his turns were about 30 seconds apart in the emulator (the gauges wait while an attack is shown).
+
+**Not tested**: the three spell answers; Sketch and Control on a Spirit; his death with Spirits alive (the party's cursor starts on a Spirit, and the test party could not be aimed); Starburst sent back by Reflect, and that it takes statuses off.
+Tool: `se_test.py` (as `du_test.py`, with the helpers' HP and state, `MKILL`, `MHP`, `TIMER`, `FAKESPELL`).
