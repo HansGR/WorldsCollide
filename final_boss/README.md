@@ -562,7 +562,7 @@ A spell of its own that the party's Reflect sends back counts as a hit by magic:
 Up to four, around it. 4500 HP, level 39 (not scaled), defense 60, magic defense 130. Half damage from pearl, weak to water. They can be petrified, killed outright, muddled, slowed, put to sleep and controlled.
 
 - **Each turn:** Battle 6 times in 12, Scar Beam 3, Pearl 2, Pearl Wind 1. Pearl Wind heals every monster by the Spirit's HP: up to 4500 to Star Eater.
-- **Hit while below 3510 HP (78%):** Imploder on Star Eater.
+- **Hit while below 3510 HP (78%), and not killed by the hit:** Imploder on Star Eater.
 - **Once Star Eater is in its last stage:** Imploder on it, on their next turn.
 - **Sketch:** Imploder. **Control:** Pearl Wind, Pearl, Battle, Supernova.
 
@@ -573,7 +573,7 @@ Up to four, around it. 4500 HP, level 39 (not scaled), defense 60, magic defense
 **First turn:** it calls four Spirits.
 
 **Below 16% HP (8800), for good: the last stage.** It does not leave it, whatever its HP after.
-1. "The light cedes to darkness...", it charges up (the battlefield shakes), then Flash: the tool's attack, which blinds and damages the whole party
+1. "The light cedes to darkness...": the background dims, and stays dim for the rest of the battle. It charges up (the battlefield shakes), then Flash: the tool's attack, which blinds and damages the whole party
 2. Supernova
 3. Ultima
 
@@ -617,6 +617,8 @@ Then again from 2.
 - **Imploder** (the Spirits'): Exploder that heals. The caster's HP to an ally, and the caster dies.
 - **Flash**: the tool's attack, cast as a monster's own (for Star Eater it is not barred from hitting characters).
 - **Pearl**, **L? Pearl**, **Flare**, **L.4 Flare**, **Meteor**, **Quasar**, **Grav Bomb**, **Ultima**, **Safe**, **Scar Beam** and **Pearl Wind** are the game's own.
+
+**When it dies** it crumbles alone. The Spirits still in the battle are gone as its death starts: the death animation shows the whole formation's picture where the boss is, so Spirits would be seen there, the absent ones too, and crumble with it.
 
 ### Where it departs from its design
 
@@ -691,7 +693,7 @@ Scripts:
 - `chance_condition_mod()`: `If(CHANCE, n, 0)` is true n times in 256. `damaged_condition_mod()`: `If(DAMAGED, 0, 0)` is true when this hit took HP. They share one unused condition slot, so a boss has one or the other. Atmorpheus's own `spared_condition_mod()` (someone living whom his Quake will not harm) takes the same slot.
 - `JUMP`, `THROW`, `WEAKNESS` and `MIRROR_CAST` (`data/enemy_script_custom_commands.py`, `command_attacks_mod`) are attack values a script can choose like any attack.
 
-Helpers in the formation (Grampaluma, Star Eater): `helpers_mod`, `helpers_layout_mod`, `helper_enemy_mod`, `helper_palette_mod`. They add a formation mold with the boss at the top left and the helpers in a row beneath (or wherever `helper_rectangles` puts them), and teach the battle 16x16 sprites for it. `helper_sprite_mod(pixels, palette)` gives the helpers a 32x32 sprite of their own; `half_damage_mod` takes `helper_elements` for them. A formation's positions are 0 to 15, in steps of 8 pixels. `no_counters_in_final_death_mod()` hides Condemned counters during the final death, which otherwise draws dark bars over the background.
+Helpers in the formation (Grampaluma, Star Eater): `helpers_mod`, `helpers_layout_mod`, `helper_enemy_mod`, `helper_palette_mod`. They add a formation mold with the boss at the top left and the helpers in a row beneath (or wherever `helper_rectangles` puts them), and teach the battle 16x16 sprites for it. `helper_sprite_mod(pixels, palette)` gives the helpers a 32x32 sprite of their own; `death_without_helpers` empties their tiles as the final death starts (needed when they are beside the boss); `half_damage_mod` takes `helper_elements` for them. A formation's positions are 0 to 15, in steps of 8 pixels. `no_counters_in_final_death_mod()` hides Condemned counters during the final death, which otherwise draws dark bars over the background.
 
 ## Ability scaling
 
@@ -711,6 +713,7 @@ On branch `door_rando_ruin_rewrite`:
 **2026-12-09**
 
 - Star Eater, the second boss of the extended catalog: it calls up to four Spirits, with sprites drawn for both.
+- Star Eater: a Spirit killed by a hit does not implode; the background dims for good as the last stage starts; no Spirits are seen in its death.
 - Dark Unicorn: DeathAegis at 18% HP (was 13%), raised in answer to the hit that takes it there and not on its next turn. Impale 1.5x with a zombie 1 time in 3 (was 3x, 1 in 4); Frenzy 2.5x (was 3x).
 
 **2026-12-08**

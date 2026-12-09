@@ -497,7 +497,8 @@ class FinalBoss:
             formation.enemy_ids[slot] = helper
             formation.enemy_x_positions[slot], formation.enemy_y_positions[slot] = x, y
 
-    def helpers_layout_mod(self, boss_tiles, helper_tiles, helpers = 2, helper_rectangles = None):
+    def helpers_layout_mod(self, boss_tiles, helper_tiles, helpers = 2, helper_rectangles = None, death_without_helpers = False):
+        # (death_without_helpers: the helpers' tiles are emptied as the final death starts: _helpers_death_mod)
         # (helper_rectangles: where each helper's tiles are, (row, column) of the 16x16, when not in a row under the boss)
         # (after giant_sprite_mod: the boss has no sprites where his sprite is empty)
         # a formation's monsters share 16x16 tiles of graphics (128x128 pixels), which its mold divides
@@ -606,7 +607,7 @@ class FinalBoss:
         set_bank(SPRITES_BANK_USERS, lists_space)
         sprite_pointers = list(((lists_space.start_address + len(all_lists)) & 0xffff).to_bytes(2, "little")) * MONSTERS
         self._small_sprites_mod(small)
-        self._helpers_death_mod(boss_height)
+        self._helpers_death_mod(boss_height, rectangles[1 : 1 + helpers] if death_without_helpers else None)
 
         pieces_space = Write(Bank.F0, pieces, "final boss: monster sprites")
         for offset, user in enumerate(PIECES_USERS):
@@ -622,7 +623,7 @@ class FinalBoss:
             Reserve(user, user + 2, "mold sprites address").write(
                 list((table_space.start_address_snes + offset).to_bytes(3, "little")))
 
-    def _helpers_death_mod(self, boss_height):
+    def _helpers_death_mod(self, boss_height, emptied = None):
         # when the final boss dies he crumbles as he sinks. the animation (C2/A96B) crumbles the
         # formation's 16x16 tiles of graphics, which the monsters' sprites show, a row of tiles at a
         # time from the last row up, each row 4 steps after the one under it; what crumbles off is
@@ -652,6 +653,44 @@ class FinalBoss:
             asm.LDA(mold, asm.ABS),
             asm.CMP(HELPERS_MOLD, asm.IMM8),
             asm.BNE("START"),
+        ]
+        if emptied:
+            # helpers whose tiles are beside the boss's: the animation shows all 16x16 tiles where
+            # the boss is, so each helper would be seen there (not where it is on the screen, and
+            # whether it is in the battle or not) and crumble with his rows. their tiles are
+            # emptied in the formation's graphics ($7e:ae3f, 32 bytes a tile) before it starts:
+            # the helpers still in the battle are gone as he starts to die
+            GRAPHICS_BUFFER, TILE_BYTES = 0xae3f, 0x20
+            starts = [GRAPHICS_BUFFER + ((row + tile_row) * TILES + column) * TILE_BYTES
+                      for row, column, width, height in emptied for tile_row in range(height)]
+            row_words = emptied[0][2] * TILE_BYTES // 2
+            table = Write(Bank.F0, [byte for start in starts for byte in start.to_bytes(2, "little")],
+                          "final boss: helpers' tiles to empty")
+            src += [
+                asm.PHX(),
+                asm.A16(),
+                asm.LDX(0x0000, asm.IMM16),
+                "EMPTY_ROW",
+                asm.LDA(table.start_address_snes, asm.LNG_X),
+                asm.TAY(),
+                asm.PHX(),
+                asm.LDX(row_words, asm.IMM16),
+                asm.TDC(),
+                "EMPTY_WORD",
+                asm.STA(0x0000, asm.ABS_Y),
+                asm.INY(),
+                asm.INY(),
+                asm.DEX(),
+                asm.BNE("EMPTY_WORD"),
+                asm.PLX(),
+                asm.INX(),
+                asm.INX(),
+                asm.CPX(len(starts) * 2, asm.IMM16),
+                asm.BNE("EMPTY_ROW"),
+                asm.A8(),
+                asm.PLX(),
+            ]
+        src += [
             asm.LDY(TILES - boss_height, asm.IMM16),    # the rows under the boss
         ]
         for coordinate, layer in ((boss_x, layer_x), (boss_y, layer_y)):

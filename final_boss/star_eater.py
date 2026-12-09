@@ -62,6 +62,7 @@ class StarEater(FinalBoss):
 
     # script
     HP_BELOW, AT_LEAST, BIT_SET, BIT_CLEAR, HIT, HIT_BY_SPELL = 0x06, 0x0d, 0x14, 0x15, 0x05, 0x02    # conditions
+    DEAD = 0x12                             # condition: the monsters of a mask are dead (0: the one whose script it is)
     TIMER_AT_LEAST, ALIVE = 0x0b, 0x13      # conditions: its timer; how many are alive (0, n: n characters or more; 1, n: n monsters or fewer)
     SELF, DEFAULT, ATTACKER, ALL_CHARACTERS = 0x36, 0x47, 0x47, 0x43      # targets (when it is hit, the default is who hit it)
     SET_BIT, CLEAR_BIT = 0x01, 0x02
@@ -73,6 +74,7 @@ class StarEater(FinalBoss):
     CALL_TIME = 30                          # half its timer when it calls spirits: the timer counts about 1.7 a second, so 35 seconds
     CALL_ANIMATION = 1                      # as flameeater's bombs come
     FLASH, FLASH_ATTACK, ATTACK_COMMAND = 0x68, "Flash?", 0x0c     # an attack value for its script (no attack it could use has it)
+    DIM_ANIMATION = 0x15                    # a script's animation of its own: the background dims, for good (dim_mod)
     CHARGE_ANIMATION = 0x0a                 # a script's animation: final kefka's before goner (the battlefield shakes)
     # how many spirits it calls: four as the battle starts, then 2, 3, 2, 3, 4 and again from the 2
     WAVES = [4, 2, 3, 2, 3, 4]
@@ -164,6 +166,7 @@ class StarEater(FinalBoss):
             If(CHANCE, self.ONE_IN_TWO, 0), Spell(scar_beam), EndIf(),
             Rand(pearl, pearl, pearl_wind),
             ai_instr.EndMainLoop(),
+            If(self.DEAD, 0x00, 0x00), EndIf(),     # (the hit killed it: nothing)
             below(self.HELPER_IMPLODES), Target(self.FIRST_MONSTER), Spell(imploder),
             ai_instr.EndScript(),
         ]
@@ -185,7 +188,8 @@ class StarEater(FinalBoss):
             Spell(supernova), EndTurn(), Spell(ultima), EndIf(),
             # and how it starts: it charges up (the battlefield shakes), and flash
             below(self.LAST_STAGE), set_flag(self.LAST),
-            Message(self.GONER_TEXT_ID), ai_instr.Animate(self.CHARGE_ANIMATION, 0x01, 0x00),
+            Message(self.GONER_TEXT_ID), ai_instr.Animate(self.DIM_ANIMATION, 0x01, 0x00),
+            ai_instr.Animate(self.CHARGE_ANIMATION, 0x01, 0x00),
             Target(self.ALL_CHARACTERS), Spell(flash), EndIf(),
 
             # before that: it calls spirits when one or none is left (two monsters or fewer are
@@ -311,12 +315,14 @@ class StarEater(FinalBoss):
         self.helper_sprite_mod(star_eater_sprite.spirit(), star_eater_sprite.SPIRIT_PALETTE)
         self.giant_sprite_mod(self.enemy_id, pixels = star_eater_sprite.star_eater(),
                               palette = star_eater_sprite.STAR_EATER_PALETTE)
-        self.helpers_layout_mod(self.TILES, self.HELPER_TILES, self.HELPERS, self.HELPER_RECTANGLES)
+        self.helpers_layout_mod(self.TILES, self.HELPER_TILES, self.HELPERS, self.HELPER_RECTANGLES,
+                                death_without_helpers = True)
         self.chance_condition_mod()
         self.half_damage_mod(self.FIRE, helper_elements = self.PEARL)
         self.call_mod()
         self.effects_mod()
         self.flash_mod()
+        self.dim_mod()
 
         # its attacks' looks: each has the animation of another attack (an animation record of
         # its own), in other colors where the design asks
@@ -421,6 +427,56 @@ class StarEater(FinalBoss):
         call = Write(Bank.F0, src, "star eater: the spirits it calls")
         Reserve(NAMED_START, NAMED_END, "star eater: call hook", asm.NOP()).write(
             asm.JSL(call.start_address_snes))
+
+    def dim_mod(self):
+        # as its last stage starts the background dims, and stays so: an animation its script
+        # asks for (as king pug's steps are: carried out in its turn, after what was said has
+        # been shown), which shows nothing and halves the background's colors: the sixth of the
+        # battle's palettes, in the one shown and in the one the battle's fades go back to
+        ANIMATE_START, ANIMATE_END = 0x2642d, 0x26433       # rep #$20 / lda $b8 / sta $3a2a
+        RETURN = 0xc262c6                       # an rts of bank c2
+        assert Read(RETURN & 0x3fffff, RETURN & 0x3fffff) == [0x60]
+        kind = 0xb6
+        PALETTES, PALETTES_KEPT, BACKGROUND_PALETTE, PALETTE_SIZE = 0x7c00, 0x7e00, 5, 32
+        HALF = 0x3def                           # (of each of a color's three parts, once shifted)
+        background = BACKGROUND_PALETTE * PALETTE_SIZE
+
+        src = [
+            asm.LDA(kind, asm.DIR),
+            asm.CMP(self.DIM_ANIMATION, asm.IMM8),
+            asm.BEQ("DIM"),
+            Read(ANIMATE_START, ANIMATE_END),
+            asm.RTL(),
+
+            "DIM",
+            asm.PHP(),
+            asm.PHX(),
+            asm.A16(),
+            asm.XY8(),
+            asm.LDX(PALETTE_SIZE - 2, asm.IMM8),
+            "COLOR",
+        ]
+        for palettes in (PALETTES, PALETTES_KEPT):
+            src += [
+                asm.LDA(palettes + background, asm.ABS_X),
+                asm.LSR(),
+                asm.AND(HALF, asm.IMM16),
+                asm.STA(palettes + background, asm.ABS_X),
+            ]
+        src += [
+            asm.DEX(),
+            asm.DEX(),
+            asm.BPL("COLOR"),
+            asm.PLX(),
+            asm.PLP(),
+            asm.PLA(),                          # nothing more of this animation: back to who asked for
+            asm.PLA(),                          # it, not to where this was called from
+            asm.PLA(),
+            asm.JMP(RETURN, asm.LNG),
+        ]
+        dim = Write(Bank.F0, src, "star eater: the background dims")
+        Reserve(ANIMATE_START, ANIMATE_END, "script animation: the kind", asm.NOP()).write(
+            asm.JSL(dim.start_address_snes))
 
     def flash_mod(self):
         # flash, as the tools' other attacks, is not to hit characters (a flag of its data: "abort
