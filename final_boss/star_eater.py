@@ -14,7 +14,7 @@ class StarEater(FinalBoss):
     #   Goner       Supernova: flare star in white, yellow and purple, of the pearl element
     #   HyperDrive  Judgment: demi in cream, on the whole party: a third to two thirds of each one's hp
     #   Revenger    Imploder: exploder that heals: the caster's hp to an ally, and the caster dies (the spirits')
-    #   new         Starburst: star prism in white. 1200 to 3200 to each of the party, dispel, and sleep and slow 1 time in 3 each
+    #   new         Starburst: star prism in white. 1200 to 3200 to one of the party, dispel, and sleep and slow 1 time in 3 each
     #   new         Solar Wind: bababreath in white, on one of the party at random
     #   (havoc wing, its special, is not used: starburst is where the design has it)
     NAME = "Star Eater"
@@ -27,7 +27,7 @@ class StarEater(FinalBoss):
     # the spirits
     HELPER_NAME, HELPER_SOURCE = "Spirit", "Bomb"
     HELPER_HP, HELPER_MP, HELPER_LEVEL = 4500, 1000, 39
-    HELPER_DEFENSE, HELPER_MAGIC_DEFENSE, HELPER_VIGOR, HELPER_MAGIC, HELPER_SPEED = 60, 130, 10, 15, 35
+    HELPER_DEFENSE, HELPER_MAGIC_DEFENSE, HELPER_VIGOR, HELPER_MAGIC, HELPER_SPEED = 60, 130, 80, 15, 35     # ("vigor": the power of its battle, final kefka's)
     HELPER_VULNERABLE = ["petrify", "death", "muddle", "slow", "sleep"]     # and it can be controlled
     HELPER_IMPLODES = 78                    # percent of its hp: hit below this (3499 of 4500), it implodes
     HELPER_CONTROL = ["Pearl Wind", "Pearl", "Battle", "Goner"]
@@ -50,7 +50,7 @@ class StarEater(FinalBoss):
     # attack data
     TARGETS_BYTE, ELEMENT_BYTE, FLAGS1_BYTE, FLAGS2_BYTE, FLAGS3_BYTE = 0, 1, 2, 3, 4
     POWER_BYTE, HIT_RATE_BYTE, EFFECT_BYTE, STATUS_BYTE = 6, 8, 9, 10
-    ALL_OF_THE_PARTY, ONE_ALLY = 0x6e, 0x01
+    ALL_OF_THE_PARTY, ONE_TARGET, ONE_ALLY = 0x6e, 0x41, 0x01
     HEALS, NOT_DODGED = 0x01, 0x20          # of flags 3
     NOT_REFLECTED = 0x02                    # of flags 2
     IGNORES_DEFENSE = 0x20                  # of flags 1
@@ -79,15 +79,20 @@ class StarEater(FinalBoss):
     # how many spirits it calls: four as the battle starts, then 2, 3, 2, 3, 4 and again from the 2
     WAVES = [4, 2, 3, 2, 3, 4]
 
-    # its sprite is 46x50 pixels, shown at twice that. the monsters of the formation share 16x16
-    # tiles of graphics: it has 12x14 of them at the top left, and the spirits 4x4 each in a
-    # column at the right. on the screen, (x, y) in steps of 8 pixels
-    TILES, HELPER_TILES = (12, 14), (4, 4)
-    HELPER_RECTANGLES = [(0, 12), (4, 12), (8, 12), (12, 12)]
-    POSITION = (3, 3)                       # (a formation's positions are 0 to 15)
-    HELPER_POSITIONS = [(0, 3), (15, 3), (0, 10), (15, 10)]
+    # its sprite is 46x50 pixels, shown as it is, with the spirits in front of it in an arc
+    # (flameeater's formation). the monsters of the formation share 16x16 tiles of graphics: it
+    # has 6x12 of them at the top left (its sprite 40 pixels down in them, level with the middle
+    # of the arc), and the spirits 4x4 each. the final death shows all the tiles where the boss
+    # is, so each spirit is on the screen at the boss's position plus its tiles': the living ones
+    # then crumble where they are. on the screen, (x, y) in steps of 8 pixels (0 to 15)
+    TILES, HELPER_TILES, LOWER = (6, 12), (4, 4), 40
+    HELPER_RECTANGLES = [(0, 7), (4, 11), (8, 11), (12, 7)]         # (row, column) of the tiles
+    POSITION = (2, 2)
+    HELPER_POSITIONS = [(9, 2), (13, 6), (13, 10), (9, 14)]         # (x, y): the position plus (column, row)
 
     def enemies_mod(self, enemies):
+        assert self.HELPER_POSITIONS == [(self.POSITION[0] + column, self.POSITION[1] + row)
+                                         for row, column in self.HELPER_RECTANGLES]
         from data.item_names import name_id as item_id
 
         star_eater = self.enemy(enemies)
@@ -238,7 +243,7 @@ class StarEater(FinalBoss):
             flag(self.LAST), If(self.HIT, 0x00, 0x00), If(CHANCE, self.ONE_IN_FOUR, 0),
             Target(self.ATTACKER), Spell(battle), EndIf(),
             flag(self.LAST), EndIf(),
-            If(self.HIT, 0x00, 0x00), below(self.SECOND_STAGE), party, Rand(nothing, nothing, starburst), EndIf(),
+            If(self.HIT, 0x00, 0x00), below(self.SECOND_STAGE), Target(self.ATTACKER), Rand(nothing, nothing, starburst), EndIf(),
             If(self.HIT, 0x00, 0x00), Target(self.ATTACKER), Rand(nothing, nothing, battle),
         ]
 
@@ -282,12 +287,13 @@ class StarEater(FinalBoss):
         # effect's (effects_mod): a part of each target's hp, whatever the defenses
         judgment = self.new_attack_mod(data, name_id[self.JUDGMENT], name_id[self.STARBURST_SOURCE], self.JUDGMENT_NAME,
                                        animation = False)
-        # starburst: star prism's looks, on all of the party, not dodged, and sent back by
+        # starburst: star prism's looks, on one of the party, not dodged, and sent back by
         # reflect. its damage and statuses are its special effect's
         starburst = self.new_attack_mod(data, name_id[self.STARBURST], name_id[self.STARBURST_SOURCE], self.STARBURST_NAME,
                                         animation = False)
-        for attack, effect in ((judgment, self.JUDGMENT_EFFECT), (starburst, self.STARBURST_EFFECT)):
-            put(attack, self.TARGETS_BYTE, self.ALL_OF_THE_PARTY)
+        for attack, effect, targets in ((judgment, self.JUDGMENT_EFFECT, self.ALL_OF_THE_PARTY),
+                                        (starburst, self.STARBURST_EFFECT, self.ONE_TARGET)):
+            put(attack, self.TARGETS_BYTE, targets)
             put(attack, self.ELEMENT_BYTE, 0x00)
             put(attack, self.FLAGS3_BYTE, self.NOT_DODGED)
             put(attack, self.HIT_RATE_BYTE, 0)
@@ -313,7 +319,7 @@ class StarEater(FinalBoss):
         from data.spell_names import name_id
 
         self.helper_sprite_mod(star_eater_sprite.spirit(), star_eater_sprite.SPIRIT_PALETTE)
-        self.giant_sprite_mod(self.enemy_id, pixels = star_eater_sprite.star_eater(),
+        self.giant_sprite_mod(self.enemy_id, pixels = star_eater_sprite.star_eater(), scale = (1, 1), lower = self.LOWER,
                               palette = star_eater_sprite.STAR_EATER_PALETTE)
         self.helpers_layout_mod(self.TILES, self.HELPER_TILES, self.HELPERS, self.HELPER_RECTANGLES,
                                 death_without_helpers = True)

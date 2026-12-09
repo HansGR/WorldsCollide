@@ -498,7 +498,7 @@ class FinalBoss:
             formation.enemy_x_positions[slot], formation.enemy_y_positions[slot] = x, y
 
     def helpers_layout_mod(self, boss_tiles, helper_tiles, helpers = 2, helper_rectangles = None, death_without_helpers = False):
-        # (death_without_helpers: the helpers' tiles are emptied as the final death starts: _helpers_death_mod)
+        # (death_without_helpers: the tiles of the helpers that are not in the battle are emptied as the final death starts: _helpers_death_mod)
         # (helper_rectangles: where each helper's tiles are, (row, column) of the 16x16, when not in a row under the boss)
         # (after giant_sprite_mod: the boss has no sprites where his sprite is empty)
         # a formation's monsters share 16x16 tiles of graphics (128x128 pixels), which its mold divides
@@ -656,21 +656,26 @@ class FinalBoss:
         ]
         if emptied:
             # helpers whose tiles are beside the boss's: the animation shows all 16x16 tiles where
-            # the boss is, so each helper would be seen there (not where it is on the screen, and
-            # whether it is in the battle or not) and crumble with his rows. their tiles are
-            # emptied in the formation's graphics ($7e:ae3f, 32 bytes a tile) before it starts:
-            # the helpers still in the battle are gone as he starts to die
+            # the boss is, so each helper is seen at its tiles' place from there, whether it is
+            # in the battle or not, and crumbles with his rows. (a formation that puts each
+            # helper on the screen at the boss's position plus its tiles' has the living ones
+            # crumble where they are.) the tiles of those that are not in the battle are emptied
+            # in the formation's graphics ($7e:ae3f, 32 bytes a tile) before it starts
             GRAPHICS_BUFFER, TILE_BYTES = 0xae3f, 0x20
-            starts = [GRAPHICS_BUFFER + ((row + tile_row) * TILES + column) * TILE_BYTES
-                      for row, column, width, height in emptied for tile_row in range(height)]
+            monsters_alive = 0x3a75             # a bit for each monster of the formation
+            rows = [(GRAPHICS_BUFFER + ((row + tile_row) * TILES + column) * TILE_BYTES, 0x02 << helper)
+                    for helper, (row, column, width, height) in enumerate(emptied) for tile_row in range(height)]
             row_words = emptied[0][2] * TILE_BYTES // 2
-            table = Write(Bank.F0, [byte for start in starts for byte in start.to_bytes(2, "little")],
+            table = Write(Bank.F0, [byte for start, bit in rows for byte in (start & 0xff, start >> 8, bit, 0x00)],
                           "final boss: helpers' tiles to empty")
             src += [
                 asm.PHX(),
-                asm.A16(),
                 asm.LDX(0x0000, asm.IMM16),
                 "EMPTY_ROW",
+                asm.LDA(table.start_address_snes + 2, asm.LNG_X),      # the helper's bit
+                asm.BIT(monsters_alive, asm.ABS),
+                asm.BNE("NEXT_ROW"),
+                asm.A16(),
                 asm.LDA(table.start_address_snes, asm.LNG_X),
                 asm.TAY(),
                 asm.PHX(),
@@ -683,11 +688,11 @@ class FinalBoss:
                 asm.DEX(),
                 asm.BNE("EMPTY_WORD"),
                 asm.PLX(),
-                asm.INX(),
-                asm.INX(),
-                asm.CPX(len(starts) * 2, asm.IMM16),
-                asm.BNE("EMPTY_ROW"),
                 asm.A8(),
+                "NEXT_ROW",
+                asm.INX(), asm.INX(), asm.INX(), asm.INX(),
+                asm.CPX(len(rows) * 4, asm.IMM16),
+                asm.BNE("EMPTY_ROW"),
                 asm.PLX(),
             ]
         src += [
