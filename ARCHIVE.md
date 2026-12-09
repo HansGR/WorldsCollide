@@ -3674,7 +3674,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 153 (with `-fb atmorpheus -fbhm` and a Secret Book objective).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261209b`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261209c`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4368,3 +4368,11 @@ Second boss of the extended catalog, from a community design after FlameEater: `
 
 **Not tested**: the three spell answers; Sketch and Control on a Spirit; his death with Spirits alive (the party's cursor starts on a Spirit, and the test party could not be aimed); Starburst sent back by Reflect, and that it takes statuses off.
 Tool: `se_test.py` (as `du_test.py`, with the helpers' HP and state, `MKILL`, `MHP`, `TIMER`, `FAKESPELL`).
+
+### Star Eater: dim background, death without Spirits (2026-12-09, later)
+
+- **The battle's palettes**: `$7E7C00` (shown) and `$7E7E00` (what fades go back to), 16 rows of 16 colors. In the final battle row 5 is the background, row 8 the first monster, row 9 the helpers; rows 0 to 4 are the menus and text. Halving row 5 in both dims the background for the rest of the battle (it lasted through Supernova and Ultima). `dim_mod()` does it from a script animation kind of its own (0x15, the C2/642D hook). `se_dim.py` dumps the rows and tries a halving.
+- **The formation's graphics are a buffer at `$7E:AE3F`**: 16x16 tiles, 32 bytes each, in the mold's layout. The final death crumbles it and shows all of it on a background layer placed where the boss is. Helpers whose tiles are beside the boss's (Star Eater's column at the right) were therefore drawn at the boss's right during his death, whether in the battle or not, and crumbled with his rows: the "absent Spirits disintegrating" Hans saw. `_helpers_death_mod(..., emptied)` zeroes their tiles in the buffer as the death starts. Living Spirits then simply vanish. For them to crumble in place their screen positions would have to be the boss's position plus their tile position (a column at his right, touching): offered to Hans, not done.
+- A monster's death can be forced in a test by setting its death bit (`$3EE4 + index |= 0x80`) and HP 0: its script's death block then runs (`BKILL`, `MKILL` in `se_test.py`).
+- **A counter script runs for the hit that kills**: the Spirit's "hit below 78%: Imploder" fired at 0 HP. `FC 12 00 00 / FE` first in its counters stops that.
+- The party's cursor starts on a helper, not the boss, when helpers are in the formation: an unaimed test party attacks a Spirit.

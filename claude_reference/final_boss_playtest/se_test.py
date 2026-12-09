@@ -3,7 +3,7 @@ env: ATTACK=1 (the party attacks), HPAT=frame:pct[,frame:pct] (his hp set then),
 HASTE=slot (hasted from the start), KILL=frame:slot[,..] (a character dies then), MUDDLE=frame (he is muddled from then),
 NOCLEAR=1 (clear kept off him), REFLECT=1 (reflect kept on him), PREFLECT=1 (reflect kept on the party),
 SHOT=frame,frame.. SHOTDIR
-helpers (the formation's second to fifth monsters): MKILL=frame:n[,..] (helper n, 1 to 4, dies then), MHP=frame:n:hp[,..] (its hp set), TIMER=1 (his timer shown)"""
+helpers (the formation's second to fifth monsters): MKILL=frame:n[,..] (helper n, 1 to 4, dies then), MHP=frame:n:hp[,..] (its hp set), TIMER=1 (his timer shown), BKILL=frame (he dies then)"""
 import sys, os, tempfile
 from common import IDLE
 from uc_common import boot, start
@@ -46,6 +46,7 @@ for frame in range(0, int(frames), 2):
     if frame in kill: s = kill[frame]; w[0x3ee4 + 2 * s] |= 0x80; h.core.write_u16(0x3bf4 + 2 * s, 0); print(frame, 'slot', s, 'is killed')
     for n in mkill.get(frame, []): w[0x3ee4 + 8 + 2 * n] |= 0x80; h.core.write_u16(0x3bf4 + 8 + 2 * n, 0); print(frame, 'helper', n, 'is killed')
     for n, v in mhp.get(frame, []): h.core.write_u16(0x3bf4 + 8 + 2 * n, v); print(frame, 'helper', n, 'hp set to', v)
+    if E('BKILL') and frame == int(E('BKILL')): w[0x3ee4 + 8] |= 0x80; h.core.write_u16(0x3bf4 + 8, 0); print(frame, 'he is killed')
     if E('MUDDLE') and frame >= int(E('MUDDLE')): w[0x3ee5 + 8] |= 0x20
     if E('FAKESPELL'): w[0x3d48 + 8] = 0x02; w[0x3d49 + 8] = int(E('FAKESPELL')); w[0x3291 + 8] = 0     # what he was last hit with: magic, this spell, by the first character
     if E('NOCLEAR'): w[0x3ee4 + 8] &= 0xef
@@ -61,6 +62,7 @@ for frame in range(0, int(frames), 2):
             hp0[s] = h.core.read_u16(0x3bf4 + 2 * s)
     boss0 = h.core.read_u16(0x3bf4 + 8)
     h.run(2)
+    if E('DUMP') and frame == int(E('DUMP').split(':')[0]): open(E('DUMP').split(':')[1], 'wb').write(bytes(w[0:0x20000])); print(frame, 'ram dumped')
     if frame in shots: h.screenshot('%s/f%05d.png' % (E('SHOTDIR'), frame))
     b6 = w[0xb6]
     if b6 != last: print(frame, 'shown:', id_name.get(b6, b6), '(%d)' % b6)
@@ -79,4 +81,4 @@ for frame in range(0, int(frames), 2):
     boss = h.core.read_u16(0x3bf4 + 8)
     if boss != boss0 and not E('HOLD'): out.append("HIM %+d (%d)" % (boss - boss0, boss))
     if out: print(frame, '   ', ', '.join(out))
-    if w[0x3ee4 + 8] == 0xff and w[0x3ee5 + 8] == 0xff: print(frame, 'the battle is over'); break
+    if w[0x3ee4 + 8] == 0xff and w[0x3ee5 + 8] == 0xff and not E('NOSTOP'): print(frame, 'the battle is over'); break
