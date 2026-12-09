@@ -16,10 +16,10 @@ class DarkUnicorn(FinalBoss):
     # attacker and it takes a third of it, and it is no longer protected from zombie, petrify,
     # death and muddle, nor from control
     #
-    #   Havoc Wing  Impale: a blow of 3x battle, dodged as blows are, that makes a zombie 1 time in 4
+    #   Havoc Wing  Impale: a blow of 1.5x battle, dodged as blows are, that makes a zombie 1 time in 3
     #   HyperDrive  (it does not have it: impale is where it was)
     #   Goner       Stampede: 666 to each of the party, with reflect, clear, slow and sap; the dead rise as zombies
-    #   new         Frenzy: a blow of 3x battle that is not dodged, and berserks
+    #   new         Frenzy: a blow of 2.5x battle that is not dodged, and berserks
     #   new         Dk.Marvels: regen, haste, safe, shell, float, reflect and clear on itself
     NAME = "Dk Unicorn"                     # (an enemy's name is 10 letters)
     HINT_NAME = "Dark Unicorn"
@@ -44,7 +44,7 @@ class DarkUnicorn(FinalBoss):
     # script
     HP_BELOW, HAS_STATUS, AT_LEAST, HIT_BY, HIT = 0x06, 0x08, 0x0d, 0x01, 0x05      # conditions
     SELF, ALL_CHARACTERS, RANDOM_CHARACTER, DEFAULT, ATTACKER = 0x36, 0x43, 0x44, 0x47, 0x47    # targets
-    SECOND_STAGE, LAST_STAGE = 53, 13       # percentages of its hp, as final kefka's
+    SECOND_STAGE, LAST_STAGE = 53, 18       # percentages of its hp (final kefka's are 53 and 13)
     MAGIC, X_MAGIC, LORE, SUMMON = 0x02, 0x17, 0x0c, 0x19   # commands
     REMOVE_STATUS, SET_STATUS = 0x0c, 0x0b                  # a script's misc commands, on itself
     POISON_STATUS, SHELL_STATUS, SAFE_STATUS, REFLECT_STATUS = 2, 21, 22, 23       # a status's number
@@ -65,12 +65,12 @@ class DarkUnicorn(FinalBoss):
     FLAGS2_BYTE, NOT_REFLECTED = 3, 0x02
     BLOW_HIT_RATE = 100                     # the hit rate of the enemies' own blows
     IMPALE_EFFECT, FRENZY_EFFECT, STAMPEDE_EFFECT = 0x45, 0x46, 0x47       # special effects that do nothing in the game
-    BLOW_STEPS = 4                          # of damage, a half more each: 3x (a monster's special attack is 6: 4x)
+    IMPALE_STEPS, FRENZY_STEPS = 1, 3       # of damage, a half more each: 1.5x and 2.5x (a monster's special attack is 6: 4x)
     ZOMBIE, DEATH, PETRIFY, CLEAR = 0x02, 0x80, 0x40, 0x10      # the first status byte
     BERSERK, MUDDLE, SEIZURE = 0x10, 0x20, 0x40                 # the second
     REGEN, SLOW, HASTE, SHELL, SAFE, REFLECT = 0x02, 0x04, 0x08, 0x20, 0x40, 0x80   # the third
     FLOAT = 0x80                                                # the fourth
-    IMPALE_ZOMBIE = 64                      # of 256
+    IMPALE_ZOMBIE = 85                      # of 256: a third
     STAMPEDE_DAMAGE = 666
     AEGIS_PART = 3                          # with deathaegis up it takes this part of the damage: a third
 
@@ -142,6 +142,19 @@ class DarkUnicorn(FinalBoss):
         # are cast on itself while it has reflect and is not clear; chokesmoke is cast on
         # a dead character, and not at all when there is none; and rippler prefers a hasted
         # character. (muddled, a monster's script is not read: data_mod)
+        # deathaegis, once: when its hp are in the last stage and the aegis is not up (the blocks
+        # before this one, in its turns and in what it does when hit, are for when it is). the
+        # script's variable is set as this is read, so that it is not raised twice (in its turn
+        # and in its answer to a hit); the animation does the rest (battle_mod). its reflect is
+        # gone, and it gains safe and shell
+        raise_aegis = [
+            below(self.LAST_STAGE), next_turn(self.AEGIS, 1),
+            Message(self.AEGIS_TEXT_ID), Message(self.AEGIS_TEXT_2_ID),
+            ai_instr.Animate(self.AEGIS_ANIMATION, 0x01, 0x00),
+            Misc(self.REMOVE_STATUS, self.REFLECT_STATUS),
+            Misc(self.SET_STATUS, self.SAFE_STATUS), Misc(self.SET_STATUS, self.SHELL_STATUS), EndIf(),
+        ]
+
         turns = [
             # deathaegis is up, for good: the last stage's turns, whatever its hp
             turn(self.AEGIS, 1),
@@ -151,13 +164,7 @@ class DarkUnicorn(FinalBoss):
             Spell(x_zone), EndTurn(),
             Spell(ultima), EndIf(),
 
-            # deathaegis, once (the animation is what raises it: battle_mod). its reflect is
-            # gone, and it gains safe and shell
-            below(self.LAST_STAGE),
-            Message(self.AEGIS_TEXT_ID), Message(self.AEGIS_TEXT_2_ID),
-            ai_instr.Animate(self.AEGIS_ANIMATION, 0x01, 0x00),
-            Misc(self.REMOVE_STATUS, self.REFLECT_STATUS),
-            Misc(self.SET_STATUS, self.SAFE_STATUS), Misc(self.SET_STATUS, self.SHELL_STATUS), EndIf(),
+            *raise_aegis,
 
             # the second stage's fifth turn, and its fourth: one of three
             turn(self.SECOND_STAGE_TURN, 2), next_turn(self.SECOND_STAGE_TURN, 0),
@@ -181,7 +188,8 @@ class DarkUnicorn(FinalBoss):
             Spell(delta_hit), Rand(marvels, impale, lifeshaver),
         ]
 
-        # hit: nothing with deathaegis up (it is its answer). before it, one of three by
+        # hit: nothing with deathaegis up, and the aegis itself for the hit that takes it into
+        # the last stage (it does not wait for its turn). before it, one of three by
         # what it was hit with: magic (a spell, a lore or an esper), or anything else
         def counters(magical, physical, stage = None):
             hit = [below(stage)] if stage else []
@@ -192,6 +200,7 @@ class DarkUnicorn(FinalBoss):
                     for instruction in hit + conditions + [Target(self.ATTACKER), Rand(*attacks), EndIf()]]
         hit = (
             [turn(self.AEGIS, 1), EndIf()]          # (the aegis is up: it stays up whatever its hp)
+            + raise_aegis                           # (the hit that takes it into the last stage is answered with the aegis)
             + counters((mute, doom, dischord), (revenger, impale, dischord), self.SECOND_STAGE)
             + counters((dischord, doom, nothing), (impale, nothing, frenzy))
         )
@@ -225,7 +234,7 @@ class DarkUnicorn(FinalBoss):
             data.rom.set_bytes(attack + byte, [(data.rom.get_bytes(attack + byte, 1)[0] | on) & ~off & 0xff])
 
         # impale and frenzy: blows on one of the party with the power of its battle, which their
-        # special effects make 3 times as much (blows_mod). impale is dodged as its battle is
+        # special effects make 1.5 and 2.5 times as much (blows_mod). impale is dodged as its battle is
         impale = self.new_attack_mod(data, name_id[self.IMPALE], name_id[self.BLOW_SOURCE], self.IMPALE_NAME)
         frenzy = self.new_attack_mod(data, name_id[self.FRENZY], name_id[self.BLOW_SOURCE], self.FRENZY_NAME)
         for blow, effect in ((impale, self.IMPALE_EFFECT), (frenzy, self.FRENZY_EFFECT)):
@@ -289,20 +298,21 @@ class DarkUnicorn(FinalBoss):
             list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     def blows_mod(self):
-        # impale and frenzy: 3 times the damage (steps of a half more: a monster's special
-        # attack has), and impale makes a zombie of its target 1 time in 4 unless it is protected
+        # impale and frenzy: 1.5 and 2.5 times the damage (steps of a half more, as a monster's
+        # special attack has), and impale makes a zombie of its target 1 time in 3 unless it is protected
         RANDOM_TABLE, random_index = 0xc0fd00, 0xbe     # the battle's random numbers, and its index in them
         damage_steps = 0xbc
         vulnerable, status_to_set = 0x331c, 0x3dd4      # the first status byte: not protected from, to set
 
-        stronger = [
-            asm.LDA(damage_steps, asm.DIR),
-            asm.CLC(),
-            asm.ADC(self.BLOW_STEPS, asm.IMM8),
-            asm.STA(damage_steps, asm.DIR),
-        ]
-        self._target_effect(self.FRENZY_EFFECT, stronger, "frenzy")
-        self._target_effect(self.IMPALE_EFFECT, stronger + [
+        def stronger(steps):
+            return [
+                asm.LDA(damage_steps, asm.DIR),
+                asm.CLC(),
+                asm.ADC(steps, asm.IMM8),
+                asm.STA(damage_steps, asm.DIR),
+            ]
+        self._target_effect(self.FRENZY_EFFECT, stronger(self.FRENZY_STEPS), "frenzy")
+        self._target_effect(self.IMPALE_EFFECT, stronger(self.IMPALE_STEPS) + [
             asm.INC(random_index, asm.DIR),
             asm.LDX(random_index, asm.DIR),
             asm.LDA(RANDOM_TABLE, asm.LNG_X),

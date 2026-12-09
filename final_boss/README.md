@@ -508,12 +508,12 @@ Turns 4 and 5 of this list, once begun, are finished even if its HP has left tha
 
 **ChokeSmoke**, wherever it is in a list, is cast on a dead character. With no one dead it is left out: the rest of the turn is done without it.
 
-**Below 13% HP, once: DeathAegis.** It is raised on its next turn, so attacks that land before then can still kill it outright. "The body defies destruction," "yet the soul lies bare..." It loses Reflect and gains Safe and Shell. Its eye turns black, and the battlefield starts to shake as it does while Kefka charges up for Goner. The Aegis stays up for the rest of the battle: healing it back above 13% does not lower it. From then on:
+**Below 18% HP, once: DeathAegis.** It is its answer to the hit that takes it below 18%: it goes up at once, before the party's next action. (Taken there by something that is not a hit, such as its poison or sap, it raises it on its next turn.) An action that takes it from above 18% to nothing still kills it outright. "The body defies destruction," "yet the soul lies bare..." It loses Reflect and gains Safe and Shell. Its eye turns black, and the battlefield starts to shake as it does while Kefka charges up for Goner. The Aegis stays up for the rest of the battle: healing it back above 18% does not lower it. From then on:
 - the attacker takes what the attack would have dealt to it (after its Safe, Shell and defenses; added to anything the attacker was already taking, 9999 at most), and it takes a third of that. Its own sap or poison does it a third as well;
 - it is no longer protected from Zombie, Petrify, Death (so anything that kills outright works) or Muddle, and it can be controlled;
 - muddled, it uses Delta Hit on itself, which petrifies it: the battle is won.
 
-So it is killed before the Aegis by taking it from above 13% HP to nothing before its turn, or under the Aegis by death, petrify, zombie, Muddle, or by outlasting it at a third of the damage.
+So it is killed before the Aegis by taking it from above 18% HP to nothing in one action, or under the Aegis by death, petrify, zombie, Muddle, or by outlasting it at a third of the damage.
 
 **With DeathAegis up:**
 1. ChokeSmoke, then Impale / Quasar / Frenzy
@@ -524,6 +524,7 @@ So it is killed before the Aegis by taking it from above 13% HP to nothing befor
 
 **When hit:**
 - With DeathAegis up: nothing.
+- By the hit that takes it below 18% HP: DeathAegis.
 - At 53% HP and below: by Magic, X-Magic, a Lore or an Esper, Mute / Doom / Dischord; by anything else, Revenger / Impale / Dischord.
 - Above 53% HP: by Magic, X-Magic, a Lore or an Esper, Dischord / Doom / nothing; by anything else, Impale / nothing / Frenzy.
 
@@ -531,8 +532,8 @@ A spell of its own that the party's Reflect sends back counts as a hit by magic:
 
 ### Attacks
 
-- **Impale** (new): a blow on one character at 3x Battle. Dodgeable, taken by Image, misses Clear. 1/4 of the time it makes a zombie of its target, unless protected.
-- **Frenzy** (new): a blow on one character at 3x Battle that is not dodged and goes through Image (as a blow it still misses Clear). It berserks.
+- **Impale** (new): a blow on one character at 1.5x Battle. Dodgeable, taken by Image, misses Clear. 1/3 of the time it makes a zombie of its target, unless protected.
+- **Frenzy** (new): a blow on one character at 2.5x Battle that is not dodged and goes through Image (as a blow it still misses Clear). It berserks.
 - **Dk.Marvels** (new, "Dark Marvels"; an attack's name is 10 letters): Regen, Haste, Safe, Shell, Float, Reflect and Clear on itself. Regen and Haste end its Sap and Slow, and its Poison is cured. Its own Reflect does not bounce it.
 - **Stampede**: Goner's animation with no charge-up. 666 to each character whatever their defenses, with Reflect, Clear, Slow and Sap. Every dead character rises as a zombie, unless protected.
 - **Rippler**, **Revenger**, **Dischord** (halves a character's level), **R.Polarity** (swaps the party's rows), **Delta Hit** (petrifies), **Muddle**, **L.3 Muddle**, **L.5 Doom**, **Roulette**, **ChokeSmoke** (a dead character rises as a zombie), **Stone**, **Disaster**, **Lifeshaver**, **Quasar**, **Ice 3**, **Meteor**, **Quartr**, **Mute**, **Doom**, **X-Zone** and **Ultima** are the game's own.
@@ -627,6 +628,10 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-09**
+
+- Dark Unicorn: DeathAegis at 18% HP (was 13%), raised in answer to the hit that takes it there and not on its next turn. Impale 1.5x with a zombie 1 time in 3 (was 3x, 1 in 4); Frenzy 2.5x (was 3x).
 
 **2026-12-08**
 
