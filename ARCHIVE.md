@@ -3674,7 +3674,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 153 (with `-fb atmorpheus -fbhm` and a Secret Book objective).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261208f`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261209a`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4329,3 +4329,7 @@ Implemented from the plan above. What is in is in `final_boss/README.md`; what w
 - Tools: `du_test.py` (the fight logged with statuses by name; env to set his HP, kill a character, haste one, muddle him, force or strip Reflect and Clear, screenshots) and `du_debug_seed.py` (a seed whose first turn casts the reflectable spells in a row).
 
 Later the same day Hans had the dark red Dispel taken out (he does not want the party's Dispel recolored): the Aegis is marked by the black eye and the shaking only, and its Reflect is removed by `FB 0C`. On Stone: no enemy of the game casts it on the whole party (four use it in a random choice with no target named, Ultros with "random character"); the party-wide Stone people remember is Strago's Lore, which a player can spread.
+
+### Dark Unicorn: the Aegis as a counter (2026-12-09)
+
+The designer still saw it die from 5000 to 7000 hits before the Aegis. The same raise block (`below(18%)`, set the AEGIS variable, the two texts, `FA 12`, statuses) is now also in its "when hit" section, after the block for "Aegis up: nothing". A counter is carried out right after the hit and before the party's next queued action: in the emulator the hit landed at frame 2620 and the first text showed at 2708. The variable is set by the script as the block is read (`F8`), not only by the animation when it is carried out, so the turn block and the counter block cannot both raise it. The turn block stays for damage that is not a hit (poison, sap). An action that takes it from above 18% to 0 still kills it: Hans wants overkill to stay a win. Threshold 18% (Hans; the designer and he discussed 25%). Impale 1.5x and zombie 85/256, Frenzy 2.5x (`IMPALE_STEPS`, `FRENZY_STEPS`: half steps of `$BC`); Frenzy still misses Clear (Hans).
