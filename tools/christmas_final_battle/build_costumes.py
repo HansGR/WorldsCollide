@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
-"""Ultros in a santa hat with bells and Chupon in a coat with presents, for christmas_data.json.
+"""Ultros in a santa hat with bells, Chupon in a coat with presents, Phunbaba in a santa hat and
+Madam with a candy cane and a poinsettia, for christmas_data.json.
 
 usage: python3 build_costumes.py VANILLA.smc pictures/costumes.webp christmas_data.json [PREVIEW.png]
+(pictures/phunbaba.png and pictures/madam.png are taken from beside the first picture)
 
 The game's own sprites in costume. Ultros 2 to 4 have one sprite and so do the two Chupons.
 Ultros's hat and bells are drawn here, and he stays in the 64x64 pixels his fights give him. Chupon's
 coat and presents are the picture's, pixel for pixel; with the presents beside him he is 80 pixels
 wide, and the fight he shares with Ultros gets a mold of its own for it. The sprites have more
 tiles than fit where the game's are: christmas_final_battle.py writes them to the empty bank.
+
+Phunbaba and Madam are pictures drawn for this, each enlarged pixel art: their pixels are read
+back from the middle of each cell and brought to 15 colors. Phunbaba's is the size of the game's
+(80x80) and has his mold; Steroidite, who has his graphics, keeps the game's. Madam's is 50x67,
+taller than the 64 pixels her fights give her: three of its rows are left out. Dahling, Barb-e and
+L.80 Magic have her sprite, and all four get the picture's colors.
 """
 import json, sys
 from PIL import Image, ImageDraw
 
 SPECS, GRAPHICS, SMALL_MOLDS, LARGE_MOLDS, PALETTES = 0x127000, 0x297000, 0x12a824, 0x12ac24, 0x127820
 ULTROS, CHUPON = [301, 302, 360], [64, 303]
+PHUNBABA, MADAM = [362, 363, 364, 365], [106, 9, 190, 355]     # (madam, dahling, barb-e and l.80 magic have one sprite)
 
 # ---- sprites of the rom, and back
 def tile_pixels(tile):
@@ -223,6 +232,92 @@ def chupon(rom, picture):
                     out[y][x] = nearest(colors[y, x], palette, range(1, 16))
     return out, palette, spec
 
+# ---- phunbaba and madam: pictures of enlarged pixel art
+PHUNBABA_PITCH, PHUNBABA_SIZE = 4.5, (80, 80)       # the picture is 360x360: the game's sprite, 4.5 times as large
+MADAM_PITCH, MADAM_PHASE = 19.35, (8, 15.25)        # a cell of the picture, and where its first starts
+MADAM_HEIGHT = 64                                   # what her fights give her (8x8 tiles)
+MADAM_RAISE = 8                                     # she is this much higher in them: her feet are where the game's were
+COLORS = 15
+
+def cells(path, pitch, phase, ground):
+    # the picture's art, a pixel for each cell (the median of its middle), and which are drawn:
+    # not the transparent ("alpha") or black ground
+    import numpy
+    image = numpy.asarray(Image.open(path).convert("RGBA")).astype(int)
+    columns, rows = int((image.shape[1] - phase[0]) / pitch), int((image.shape[0] - phase[1]) / pitch)
+    out = numpy.zeros((rows, columns, 4), dtype = int)
+    for y in range(rows):
+        for x in range(columns):
+            top, bottom = int(phase[1] + (y + 0.3) * pitch), int(phase[1] + (y + 0.7) * pitch) + 1
+            left, right = int(phase[0] + (x + 0.3) * pitch), int(phase[0] + (x + 0.7) * pitch) + 1
+            out[y, x] = numpy.median(image[top:bottom, left:right].reshape(-1, 4), axis = 0)
+    drawn = out[..., 3] >= 128 if ground == "alpha" else out[..., :3].sum(axis = 2) >= 45
+    return out[..., :3], drawn
+
+def in_colors(colors, drawn, count = COLORS):
+    # the art in this many colors (k-means, started from the colors furthest from each other):
+    # palette indices (0 where nothing is drawn) and the palette, darkest first
+    import numpy
+    points = colors[drawn].astype(float)
+    centers = [points[points.sum(axis = 1).argmax()]]
+    while len(centers) < count:
+        distance = numpy.min([((points - center) ** 2).sum(axis = 1) for center in centers], axis = 0)
+        centers.append(points[distance.argmax()])
+    centers = numpy.array(centers)
+    for _ in range(40):
+        nearest_center = ((points[:, None, :] - centers[None, :, :]) ** 2).sum(axis = 2).argmin(axis = 1)
+        centers = numpy.array([points[nearest_center == index].mean(axis = 0) if (nearest_center == index).any() else centers[index]
+                               for index in range(count)])
+    centers = centers[centers.sum(axis = 1).argsort()]
+    pixels = [[0] * colors.shape[1] for _ in range(colors.shape[0])]
+    for y in range(colors.shape[0]):
+        for x in range(colors.shape[1]):
+            if drawn[y, x]:
+                pixels[y][x] = 1 + int(((centers - colors[y, x]) ** 2).sum(axis = 1).argmin())
+    palette = [(0, 0, 0)] + [tuple(min(31, int(round(value / 255 * 31))) for value in center) for center in centers]
+    return pixels, palette
+
+def phunbaba(rom, path):
+    # the picture in the game's mold: its few pixels in tiles the game's sprite does not have are left out
+    game, _, spec = sprite(rom, PHUNBABA[0])
+    assert (len(game[0]), len(game)) == PHUNBABA_SIZE
+    colors, drawn = cells(path, PHUNBABA_PITCH, (0, 0), "alpha")
+    assert drawn.shape == PHUNBABA_SIZE[::-1]
+    mold = rom[LARGE_MOLDS + spec[4] * 32:LARGE_MOLDS + spec[4] * 32 + 32]
+    for row in range(16):
+        bits = int.from_bytes(mold[row * 2:row * 2 + 2], "big")
+        for column in range(16):
+            if not bits & (1 << (15 - column)):
+                drawn[row * 8:row * 8 + 8, column * 8:column * 8 + 8] = False
+    pixels, palette = in_colors(colors, drawn)
+    return pixels, palette, spec, mold
+
+def madam(rom, path):
+    import numpy
+    colors, drawn = cells(path, MADAM_PITCH, MADAM_PHASE, "black")
+    rows, columns = numpy.where(drawn.any(axis = 1))[0], numpy.where(drawn.any(axis = 0))[0]
+    colors, drawn = (part[rows[0]:rows[-1] + 1, columns[0]:columns[-1] + 1] for part in (colors, drawn))
+    # she is 3 rows too high: the rows of her skirt and legs that are most like the one above them are left out
+    while colors.shape[0] > MADAM_HEIGHT:
+        like = [(numpy.abs(colors[y] - colors[y - 1]).sum() + 200 * (drawn[y] != drawn[y - 1]).sum(), y) for y in range(colors.shape[0] // 2, colors.shape[0] - 2)]
+        row = min(like)[1]
+        colors, drawn = numpy.delete(colors, row, axis = 0), numpy.delete(drawn, row, axis = 0)
+    assert colors.shape[1] <= 64
+    pixels, palette = in_colors(colors, drawn)
+    return pixels, palette
+
+def mold_data(pixels, mold):
+    # the tiles of a sprite in a mold it is given (16x16 tiles)
+    graphics = bytearray()
+    for row in range(16):
+        bits = int.from_bytes(mold[row * 2:row * 2 + 2], "big")
+        for column in range(16):
+            if bits & (1 << (15 - column)):
+                tile = [line[column * 8:column * 8 + 8] for line in pixels[row * 8:row * 8 + 8]]
+                tile = [line + [0] * (8 - len(line)) for line in tile] + [[0] * 8] * (8 - len(tile))
+                graphics += tile_bytes(tile)
+    return bytes(graphics)
+
 def main():
     rom = open(sys.argv[1], "rb").read()
     costumes, pictures = [], []
@@ -241,6 +336,27 @@ def main():
         })
         pictures.append((pixels, palette))
         print(f"{name}: {len(pixels[0])}x{len(pixels)}, {len(graphics) // 32} tiles")
+    import os
+    folder = os.path.dirname(sys.argv[2])
+    as_bytes = lambda palette: b"".join((red | (green << 5) | (blue << 10)).to_bytes(2, "little") for red, green, blue in palette).hex()
+    specs = lambda enemies: [bytes(rom[SPECS + enemy * 5:SPECS + enemy * 5 + 5]).hex() for enemy in enemies]
+
+    pixels, palette, spec, mold = phunbaba(rom, os.path.join(folder, "phunbaba.png"))
+    graphics = mold_data(pixels, mold)
+    costumes.append({"name": "Phunbaba", "enemies": PHUNBABA, "spec": bytes(spec).hex(), "large": True,
+                     "mold": bytes(mold).hex(), "graphics": graphics.hex(), "raise": 0, "palette": as_bytes(palette)})
+    pictures.append((pixels, palette))
+    print(f"Phunbaba: {len(pixels[0])}x{len(pixels)}, {len(graphics) // 32} tiles")
+
+    pixels, palette = madam(rom, os.path.join(folder, "madam.png"))
+    mold, graphics = sprite_data(pixels, 8)
+    assert mold[0], "nothing in the first row"
+    # (her sprite's enemies have palettes of their own: "specs" are theirs, and each palette gets the picture's)
+    costumes.append({"name": "Madam", "enemies": MADAM, "specs": specs(MADAM), "large": False, "every_palette": True,
+                     "mold": mold.hex(), "graphics": graphics.hex(), "raise": (MADAM_RAISE + 4) // 8, "palette": as_bytes(palette)})
+    pictures.append((pixels, palette))
+    print(f"Madam: {len(pixels[0])}x{len(pixels)}, {len(graphics) // 32} tiles")
+
     data = json.load(open(sys.argv[3]))
     data["costumes"] = costumes
     # the fight ultros and chupon share (formation 0x1dd, chupon then ultros): a mold of its own.
@@ -259,7 +375,7 @@ def main():
     json.dump(data, open(sys.argv[3], "w"))
     if len(sys.argv) > 4:
         scale = 4
-        image = Image.new("RGB", (sum(len(pixels[0]) for pixels, _ in pictures) + 8, max(len(pixels) for pixels, _ in pictures)), (40, 60, 110))
+        image = Image.new("RGB", (sum(len(pixels[0]) + 8 for pixels, _ in pictures), max(len(pixels) for pixels, _ in pictures)), (40, 60, 110))
         left = 0
         for pixels, palette in reversed(pictures):
             for y, line in enumerate(pixels):

@@ -178,7 +178,10 @@ def main():
     if costumes and rom[LOAD_GRAPHICS:LOAD_GRAPHICS + len(LOAD_GRAPHICS_CODE)] != LOAD_GRAPHICS_CODE:
         print("the code that loads a monster's graphics is not the game's: no costumes")
         costumes = []
-    costumes = [costume for costume in costumes if all(rom[SPECS + enemy * 5:SPECS + enemy * 5 + 5] == bytes.fromhex(costume["spec"]) for enemy in costume["enemies"])
+    def is_the_games(costume):       # ("specs": one for each of its enemies, when their palettes are not the same)
+        specs = costume.get("specs", [costume.get("spec")] * len(costume["enemies"]))
+        return all(rom[SPECS + enemy * 5:SPECS + enemy * 5 + 5] == bytes.fromhex(spec) for enemy, spec in zip(costume["enemies"], specs))
+    costumes = [costume for costume in costumes if is_the_games(costume)
                 or print(f"{costume['name']}'s sprite is not the game's: no costume")]
     layout = data.get("layout")
     if costumes and layout:
@@ -236,8 +239,10 @@ def main():
             mold, palette = bytes.fromhex(costume["mold"]), bytes.fromhex(costume["palette"])
             at_mold = LARGE_MOLDS + rom[first + 4] * 32 if costume["large"] else SMALL_MOLDS + rom[first + 4] * 8
             rom[at_mold:at_mold + len(mold)] = mold
-            at_palette = MONSTER_PALETTES + (((rom[first + 2] & 0x03) << 8) | rom[first + 3]) * 16
-            rom[at_palette:at_palette + len(palette)] = palette
+            for enemy in costume["enemies"] if costume.get("every_palette") else costume["enemies"][:1]:
+                at_spec = SPECS + enemy * 5
+                at_palette = MONSTER_PALETTES + (((rom[at_spec + 2] & 0x03) << 8) | rom[at_spec + 3]) * 16
+                rom[at_palette:at_palette + len(palette)] = palette
             for enemy in costume["enemies"]:
                 rom[SPECS + enemy * 5] = (OWN_GRAPHICS + index) & 0xff
                 rom[SPECS + enemy * 5 + 1] = (OWN_GRAPHICS + index) >> 8
