@@ -4070,6 +4070,17 @@ The tool is now in the repo: `tools/christmas_final_battle/` on branch `christma
 - **Free room the script pointers reach:** CF/CF50-D0CF (in `memory/free.py`, still all 0xFF in rolled roms) is inside CF/8700 + 16 bits, and also inside the battle text pointers' reach (base CF/0000). Battle text ids 142-255 all point at the last text: they are free ids. Bank C2's vanilla free room at C2/6469-67FF still has FF runs in a rolled rom (take from the end).
 - **Text before one of three random attacks:** a script cannot attach a text to one outcome of `F0 a b c`. Split into blocks under the same conditions: `[chance 85/256] text, attack` / `[chance 128/256] second` / third, which keeps 1/3 each.
 
+### Christmas patch: Phunbaba and Madam costumes from pictures (2026-12, branch `christmas_boss_special`)
+
+Hans supplied two pictures (upscaled pixel art); `build_costumes.py` reads them back and adds two entries to `data["costumes"]`.
+
+- **Reading a picture back**: find the pitch first. Phunbaba's is 4.5 picture pixels per sprite pixel (80x80, the game's size); Madam's is 19.35 with phase (8, 15.25), giving 50x67. Colors are brought to 15 by k-means (`in_colors`).
+- **Phunbaba** (enemies 362-365) keeps the game's large mold 1: only 7 stray pixels fell outside it. A new large mold is not an option, large molds 34 and up are in use (espers). Steroidite (enemy 22) shares his graphics but not his palette (0x251), and only the Phunbabas get the new graphics pointer, so Steroidite is untouched.
+- **Madam** (106), Dahling (9), Barb-e (190), L.80 Magic (355) are one 48x64 sprite with three palettes (0xbe, 0x10, 0x151). The picture is 3 rows too tall for their formations, so the 3 rows of the lower half most like the row above are removed; she is raised 8 px. All three palettes are overwritten with the picture's colors (`"every_palette"`), so the four look alike.
+- New costume fields in the json: `"specs"` (one per enemy, where the enemies' data differ, checked by the patcher) and `"every_palette"`.
+- Checked in the emulator on a patched rolled rom: formations 420 (Phunbaba), 205, 288, 317, 480 (the four Madam enemies), 430 (Steroidite, unchanged). `formation_shot.py HOME ROM OUT.png FORMATION` in the playtest tools takes such a shot.
+- The session's system Pillow was broken: `python3 -m pip install --target DIR pillow numpy` and `PYTHONPATH=DIR`.
+
 ### Atmorpheus: flat damage, a self-heal inside an attack, targets (2026-11, branch `final-boss`)
 
 - **Check ARCHIVE.md before building a boss.** I did not, and re-learned two things already written here: final Kefka floats for good (Quake never hits a boss made from him), and he is protected from every status (a status in `status_effects` he is protected from is silently not set: natural Reflect needed `status_immunities.reflect = 0`). I also reported "statuses 0080" as Reflect when 0x80 of `$3EF9` is Float; Reflect is 0x80 of `$3EF8`.
