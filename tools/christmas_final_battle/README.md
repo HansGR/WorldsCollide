@@ -11,8 +11,8 @@ onto the reindeer, and final Kefka is named Santa.
 
 Ultros (his second to fourth fights) wears a santa hat and bells, and Chupon a coat, with a
 stack of presents on his claw. Phunbaba (all four of his fights) wears a santa hat, beard and
-belt, and Madam, Dahling, Barb-e and L.80 Magic, who are one sprite, hold a candy cane and a
-poinsettia.
+belt, and Madam, Dahling, Barb-e and L.80 Magic, who are one sprite, wear green with white fur
+and hold a candy cane and a poinsettia.
 
 ![Ultros, Chupon, Phunbaba and Madam](costumes.png)
 
@@ -75,20 +75,24 @@ why and writes nothing.
     does not reach the empty bank: they get pointers no monster has (0x7FF0, 0x7FF1), which the
     graphics loader (C1/210B) takes from a table of its own.
   - Three colors of each palette are the costume's, in the place of ones that were near another.
-- **Phunbaba and Madam** are redrawn sprites, read back from `pictures/phunbaba.png` and
-  `pictures/madam.png` (pixel art made larger: one pixel is 4.5 of the picture's for Phunbaba
-  and 19.35 for Madam) and brought to 15 colors.
-  - Phunbaba is 80x80 as in the game and keeps the game's mold, so nothing moves in his fights.
-    Steroidite has the same graphics in the game: only the four Phunbabas get the new pointer,
-    and their palette is theirs alone, so Steroidite is as he was.
-  - The picture's Madam is 50x67 and the game's 48x64, which is all her formations give her.
-    The three rows of her lower half that are most like the row above are taken out, which
-    makes her 50x64, and she is 8 pixels higher in her fights so her feet are where they were.
+- **Phunbaba** is a redrawn sprite, read back from `pictures/phunbaba.png` (pixel art made
+  larger: one pixel is 4.5 of the picture's) and brought to 15 colors. He is 80x80 as in the
+  game and keeps the game's mold, so nothing moves in his fights. Steroidite has the same
+  graphics in the game: only the four Phunbabas get the new pointer, and their palette is theirs
+  alone, so Steroidite is as he was.
+- **Madam** is the game's sprite with a few changes made by hand in `build_costumes.py` (the
+  shapes and colors are at `MADAM_GREENS`), so she is the size she was and stands where she did.
+  - The four purples of her dress and gloves are greens.
+  - Her wand is a candy cane, from her hand to the right; the half of the wand behind her hand
+    is gone.
+  - Her flame is a poinsettia, in the flame's three colors (now two reds and a yellow), and her
+    hand is no longer lit by it.
+  - The top of her dress has two rows of white fur. Its shadow is a cool grey, in the place of
+    a brown that was next to another, so it does not read as skin.
+  - Her hair tie had the dress's lightest purple, which is a green now: it is red.
   - Madam, Dahling, Barb-e and L.80 Magic had three palettes between them. All three become
-    the picture's colors, so the four look the same now.
-  - These go through the same pointers as Ultros and Chupon (0x7FF2, 0x7FF3).
-  - If the sprites, the formation or the code are not the game's, the costumes are left out and
-    the rest is written.
+    hers, so the four look the same now.
+- Phunbaba and Madam go through the same pointers as Ultros and Chupon (0x7FF2, 0x7FF3).
 - The new tiles and tilemaps go to an empty bank of the ROM (F1 and F3 to FF are empty in a
   rolled ROM). The game takes tilemaps from bank E7 only, so its loader (C1/1C85) is sent to a
   small routine there that reads a pointer table of its own.
@@ -108,8 +112,8 @@ Run it from the repository (it uses `utils/compression.py`); it needs PIL and nu
 
 It writes the whole file, so the costumes are added after it. `build_costumes.py` draws
 Ultros's hat and bells (shapes and colors at its top) and takes Chupon's coat and presents from
-the picture. Phunbaba and Madam come from `phunbaba.png` and `madam.png`, which it looks for
-beside that picture:
+the picture. Phunbaba comes from `phunbaba.png`, which it looks for beside that picture, and
+Madam is drawn from the game's sprite:
 
 ```sh
 python3 tools/christmas_final_battle/build_costumes.py VANILLA.smc \

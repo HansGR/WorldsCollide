@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Ultros in a santa hat with bells, Chupon in a coat with presents, Phunbaba in a santa hat and
-Madam with a candy cane and a poinsettia, for christmas_data.json.
+Madam in green with a candy cane and a poinsettia, for christmas_data.json.
 
 usage: python3 build_costumes.py VANILLA.smc pictures/costumes.webp christmas_data.json [PREVIEW.png]
-(pictures/phunbaba.png and pictures/madam.png are taken from beside the first picture)
+(pictures/phunbaba.png is taken from beside the first picture)
 
 The game's own sprites in costume. Ultros 2 to 4 have one sprite and so do the two Chupons.
 Ultros's hat and bells are drawn here, and he stays in the 64x64 pixels his fights give him. Chupon's
@@ -11,11 +11,13 @@ coat and presents are the picture's, pixel for pixel; with the presents beside h
 wide, and the fight he shares with Ultros gets a mold of its own for it. The sprites have more
 tiles than fit where the game's are: christmas_final_battle.py writes them to the empty bank.
 
-Phunbaba and Madam are pictures drawn for this, each enlarged pixel art: their pixels are read
-back from the middle of each cell and brought to 15 colors. Phunbaba's is the size of the game's
-(80x80) and has his mold; Steroidite, who has his graphics, keeps the game's. Madam's is 50x67,
-taller than the 64 pixels her fights give her: three of its rows are left out. Dahling, Barb-e and
-L.80 Magic have her sprite, and all four get the picture's colors.
+Phunbaba is a picture drawn for this, enlarged pixel art: its pixels are read back from the
+middle of each cell and brought to 15 colors. It is the size of the game's (80x80) and has his
+mold; Steroidite, who has his graphics, keeps the game's.
+
+Madam is the game's sprite, changed here by hand: her dress and gloves green, with white fur at
+its top, a candy cane in the place of her wand and a poinsettia in the place of her flame.
+Dahling, Barb-e and L.80 Magic have her sprite, and all four get her colors.
 """
 import json, sys
 from PIL import Image, ImageDraw
@@ -232,11 +234,8 @@ def chupon(rom, picture):
                     out[y][x] = nearest(colors[y, x], palette, range(1, 16))
     return out, palette, spec
 
-# ---- phunbaba and madam: pictures of enlarged pixel art
+# ---- phunbaba: a picture of enlarged pixel art
 PHUNBABA_PITCH, PHUNBABA_SIZE = 4.5, (80, 80)       # the picture is 360x360: the game's sprite, 4.5 times as large
-MADAM_PITCH, MADAM_PHASE = 19.35, (8, 15.25)        # a cell of the picture, and where its first starts
-MADAM_HEIGHT = 64                                   # what her fights give her (8x8 tiles)
-MADAM_RAISE = 8                                     # she is this much higher in them: her feet are where the game's were
 COLORS = 15
 
 def cells(path, pitch, phase, ground):
@@ -292,19 +291,58 @@ def phunbaba(rom, path):
     pixels, palette = in_colors(colors, drawn)
     return pixels, palette, spec, mold
 
-def madam(rom, path):
-    import numpy
-    colors, drawn = cells(path, MADAM_PITCH, MADAM_PHASE, "black")
-    rows, columns = numpy.where(drawn.any(axis = 1))[0], numpy.where(drawn.any(axis = 0))[0]
-    colors, drawn = (part[rows[0]:rows[-1] + 1, columns[0]:columns[-1] + 1] for part in (colors, drawn))
-    # she is 3 rows too high: the rows of her skirt and legs that are most like the one above them are left out
-    while colors.shape[0] > MADAM_HEIGHT:
-        like = [(numpy.abs(colors[y] - colors[y - 1]).sum() + 200 * (drawn[y] != drawn[y - 1]).sum(), y) for y in range(colors.shape[0] // 2, colors.shape[0] - 2)]
-        row = min(like)[1]
-        colors, drawn = numpy.delete(colors, row, axis = 0), numpy.delete(drawn, row, axis = 0)
-    assert colors.shape[1] <= 64
-    pixels, palette = in_colors(colors, drawn)
-    return pixels, palette
+# ---- madam: the game's sprite with a green dress, fur at its top, a candy cane for her wand and a poinsettia for her flame
+MADAM_GREENS = {13: (18, 27, 10), 9: (9, 22, 5), 10: (5, 15, 4), 11: (3, 9, 3)}     # her dress's four purples, lightest first
+MADAM_YELLOW, MADAM_DARK_RED, MADAM_RED, MADAM_GREY = 12, 14, 15, 8                   # the flame's three colors; 8 was a brown next to 7
+MADAM_COLORS = {MADAM_YELLOW: (30, 26, 3), MADAM_DARK_RED: (18, 2, 4), MADAM_RED: (29, 6, 7), MADAM_GREY: (20, 23, 27)}
+MADAM_TIE = [(18, 3), (18, 4)]              # her hair tie, red now
+MADAM_HAND = (36, 39)                       # the columns of the hand on her wand (row 9)
+MADAM_FLAME = (12, 33, 46)                  # the flame: left of this column, in these rows
+MADAM_KEY = {"W": WHITE, "s": MADAM_GREY, "R": MADAM_RED, "r": MADAM_DARK_RED, "Y": MADAM_YELLOW, "G": 9, "g": 10, "d": 11, "K": OUTLINE}
+CANE = ["WWRRWWR.",
+        "WRRWWRRW",
+        "......WR",
+        "......RW"]
+CANE_AT = (40, 8)
+FUR = ["WWsWWW.",
+       "sWWsWWs"]
+FUR_AT = (22, 15)
+POINSETTIA = ["....rR.....",
+              "....RRr.rR.",
+              ".rR.RRr.RRr",
+              "rRRr.Rr.Rr.",
+              ".rRRr.YrR.g",
+              "g..rRYYR.gG",
+              "Gg.rRrYRRrg",
+              ".gRRr.rRRRr",
+              ".rRRr.Rr.RR",
+              ".rRr.rRRr.r",
+              "..r.g.RRr..",
+              "...gGg.r..."]
+POINSETTIA_AT = (0, 34)
+
+def madam(rom):
+    pixels, palette, _ = sprite(rom, MADAM[0])
+    assert (len(pixels[0]), len(pixels)) == (48, 56)
+    pixels = [[7 if pixel == 8 else pixel for pixel in line] for line in pixels]
+    for x, y in MADAM_TIE:
+        assert pixels[y][x] == 13
+        pixels[y][x] = MADAM_RED
+    # the wand, on both sides of her hand, and the flame; her hand under it is no longer lit
+    for y in (8, 9):
+        for x in range(30, 48):
+            if not (MADAM_HAND[0] <= x <= MADAM_HAND[1] or (y == 8 and x < 46)):
+                pixels[y][x] = 0
+    left, top, bottom = MADAM_FLAME
+    for y in range(top, bottom):
+        for x in range(left):
+            if pixels[y][x] in (2, 12, 15) or x < 4:
+                pixels[y][x] = 0
+    pixels = [[5 if pixel == 14 else pixel for pixel in line] for line in pixels]
+    for picture, (x, y) in ((CANE, CANE_AT), (FUR, FUR_AT), (POINSETTIA, POINSETTIA_AT)):
+        stamp(pixels, picture, MADAM_KEY, x, y)
+    palette = [MADAM_GREENS.get(index, MADAM_COLORS.get(index, color)) for index, color in enumerate(palette)]
+    return pixels, [(0, 0, 0)] + palette[1:]
 
 def mold_data(pixels, mold):
     # the tiles of a sprite in a mold it is given (16x16 tiles)
@@ -348,12 +386,12 @@ def main():
     pictures.append((pixels, palette))
     print(f"Phunbaba: {len(pixels[0])}x{len(pixels)}, {len(graphics) // 32} tiles")
 
-    pixels, palette = madam(rom, os.path.join(folder, "madam.png"))
+    pixels, palette = madam(rom)
     mold, graphics = sprite_data(pixels, 8)
     assert mold[0], "nothing in the first row"
-    # (her sprite's enemies have palettes of their own: "specs" are theirs, and each palette gets the picture's)
+    # (her sprite's enemies have palettes of their own: "specs" are theirs, and each palette gets hers)
     costumes.append({"name": "Madam", "enemies": MADAM, "specs": specs(MADAM), "large": False, "every_palette": True,
-                     "mold": mold.hex(), "graphics": graphics.hex(), "raise": (MADAM_RAISE + 4) // 8, "palette": as_bytes(palette)})
+                     "mold": mold.hex(), "graphics": graphics.hex(), "raise": 0, "palette": as_bytes(palette)})
     pictures.append((pixels, palette))
     print(f"Madam: {len(pixels[0])}x{len(pixels)}, {len(graphics) // 32} tiles")
 
