@@ -29,7 +29,7 @@ for frame in range(0, int(frames), 2):
         if w[0x3ed8 + 2 * c] != 0xff and not w[0x3ee4 + 2 * c] & 0x80:
             h.core.write_u16(0x3c1c + 2 * c, 9999); h.core.write_u16(0x3c08 + 2 * c, 900)
             if h.core.read_u16(0x3bf4 + 2 * c) < 6000: h.core.write_u16(0x3bf4 + 2 * c, 9999)
-    if E("FAKEONCE") and frame == int(E("FAKEONCE")): w[0x3d49 + 8], w[0x3291 + 8] = SPELL, 0; print(frame, "set: he was last hit with", id_name[SPELL], "by the first character")
+    if E("FAKEONCE") and frame == int(E("FAKEONCE")): w[0x3d48 + 8], w[0x3d49 + 8], w[0x3290 + 8], w[0x3291 + 8] = 2, SPELL, 0, 0; print(frame, "set: he was last hit with", id_name[SPELL], "by the first character")
     if E("KILLHELPERS") and frame == int(E("KILLHELPERS")):
         for n in range(1, 5): w[0x3ee4 + 8 + 2 * n] |= 0x80; h.core.write_u16(0x3bf4 + 8 + 2 * n, 0)
     if E("HELPERHP"):
@@ -40,11 +40,11 @@ for frame in range(0, int(frames), 2):
     if E("SHOT") and frame in [int(v) for v in E("SHOT").split(",")]: h.screenshot("%s/c%05d.png" % (E("SHOTDIR"), frame))
     cur = {"shown": (w[0xb5], w[0xb6]), "he was hit with": (w[0x3d48 + 8], w[0x3d49 + 8], w[0x3290 + 8], w[0x3291 + 8]),
            "his hp": h.core.read_u16(0x3bf4 + 8), "spirits": tuple(h.core.read_u16(0x3bf4 + 8 + 2 * n) if w[0x3a75] & (1 << n) else None for n in range(1, 5)),
-           "party hp": tuple(h.core.read_u16(0x3bf4 + 2 * c) for c in range(4))}
+           "spirits were hit by": w[0x3eb0 + 4], "party hp": tuple(h.core.read_u16(0x3bf4 + 2 * c) for c in range(4))}
     for key, value in cur.items():
         if value != prev.get(key):
             text = value
-            if key == "shown": text = "command %02x attack %s" % (value[0], id_name.get(value[1], value[1]))
+            if key == "shown": text = "command %02x attack %s, targets %02x%02x, by %04x" % (value[0], id_name.get(value[1], value[1]), w[0xb9], w[0xb8], h.core.read_u16(0x3a7c))
             if key == "he was hit with": text = "command %02x spell %s by %02x (spell's attacker %02x)" % (value[0], id_name.get(value[1], value[1]), value[2], value[3])
             print(frame, key + ":", text)
     prev = cur
