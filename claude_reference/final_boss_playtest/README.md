@@ -13,8 +13,10 @@ it shows the "Determine order" screen first, the first four of the order fight t
 it is beaten the battle goes on to the final boss with the dead replaced from the rest of the
 order, as in the real thing. A wipe or a win brings the party back to the deck. Up to eight of the
 characters who are not in the party are listed with it (the screen holds twelve). The second NPC
-needs one change to the battle program, in these seeds only: the game takes a battle for the
-four tiers only when it starts with the first tier's formation, and here also with the third's.
+needs two changes to the battle program, in these seeds only: the game takes a battle for the
+four tiers only when it starts with the first tier's formation, in what it does and in what it
+draws, and here also with the third's. The tiers' song (one song for the three, which does not
+follow the tiers) starts with the battle, so tier 3 is heard with its first movement.
 `t3_test.py` runs that NPC's script in the emulator. Run it from a checkout of `final-boss` with
 `wc.py`'s arguments:
 

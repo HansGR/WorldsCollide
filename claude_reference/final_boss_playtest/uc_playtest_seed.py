@@ -6,6 +6,7 @@ import sys, os
 sys.path.insert(0, os.getcwd())
 PACK, FORMATION, BACKGROUND = 0x1ff, 0x202, 0x36
 TIER3_PACK, TIER3_FORMATION, TIER3_BACKGROUND = 0x1fe, 0x201, 0x35
+TIERS_SONG, AIRSHIP_SONG = 0x3b, 0x35
 EVENT_PACKS = 0xf5000
 
 def patch():
@@ -68,7 +69,11 @@ def patch():
             ]
         src += [
             field.InvokeFinalLineup(),
+            # the tiers' music is one song, which the first tier's formation starts and which goes
+            # through its movements by itself, whatever the tier: here it starts with the battle
+            field.StartSong(TIERS_SONG),
             field.InvokeBattle(TIER3_PACK, background = TIER3_BACKGROUND, check_game_over = False),
+            field.StartSong(AIRSHIP_SONG),
         ]
         for character in range(self.characters.CHARACTER_COUNT):
             src += [
@@ -114,6 +119,25 @@ def patch():
         ], "playtest: the final battle's tiers from the third")
         Reserve(TIERS_START, TIERS_END, "playtest: is it the final battle's tiers", asm.NOP()).write(
             asm.JSL(tiers.start_address_snes))
+        # and what is drawn asks the same of the formation: in the tiers the monsters' sprites are
+        # not shown (the statue is the background), nor the next tier's until it has scrolled in
+        SHOWN_START, SHOWN_END = 0x11333, 0x11338       # ldx $11e0 / cpx #$01d7 (then bne)
+        assert Read(SHOWN_START, SHOWN_END) == list(bytes.fromhex("aee011e0d701"))
+        # (the first tier's also takes the monsters out of what can be aimed at, until its
+        # opening has played: not here)
+        tiers_drawn, monsters_shown = 0x6282, 0xe9e6
+        shown = Write(Bank.F0, [
+            asm.LDX(formation, asm.ABS),
+            asm.CPX(TIER3_FORMATION, asm.IMM16),
+            asm.BNE("NOT_THE_THIRD"),
+            asm.INC(tiers_drawn, asm.ABS),
+            asm.STZ(monsters_shown, asm.ABS),
+            "NOT_THE_THIRD",
+            asm.CPX(FIRST_TIER, asm.IMM16),
+            asm.RTL(),
+        ], "playtest: the final battle's tiers from the third, as drawn")
+        Reserve(SHOWN_START, SHOWN_END, "playtest: is it the final battle's tiers, as drawn", asm.NOP()).write(
+            asm.JSL(shown.start_address_snes))
         return events
     Events.mod = mod
 

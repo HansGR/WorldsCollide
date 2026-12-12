@@ -26,7 +26,7 @@ for frame in range(0, int(frames), 2):
     if E("PKILL") and frame == int(E("PKILL")):
         for c in (0, 1): h.core.write_u16(0x3bf4 + 2 * c, 0); w[0x3ee4 + 2 * c] |= 0x80
     if E("END") and frame >= int(E("END")) and frame < int(E("END")) + 300: h.core.write_u16(0x3bf4 + 8, 0); w[0x3ee4 + 8] |= 0x80
-    if E("INFO") and frame in [int(v) for v in E("INFO").split(",")]: print(frame, "party info", " ".join("%02x" % w[0x1850 + c] for c in range(16)), "| order", " ".join("%02x" % w[0x205 + c] for c in range(12)), "| event pc %06x" % (w[0xe5] | w[0xe6] << 8 | w[0xe7] << 16))
+    if E("INFO") and frame in [int(v) for v in E("INFO").split(",")]: print(frame, "party info", " ".join("%02x" % w[0x1850 + c] for c in range(16)), "| order", " ".join("%02x" % w[0x205 + c] for c in range(12)), "| event pc %06x" % (w[0xe5] | w[0xe6] << 8 | w[0xe7] << 16), "| song %02x" % w[0x1305])
     if E("KEEP") and w[0x11e0] == 0x01 and w[0x11e1] == 0x02:       # (in the third tier)
         for c in range(4):
             if w[0x3ed8 + 2 * c] != 0xff and h.core.read_u16(0x3c1c + 2 * c):
