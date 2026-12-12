@@ -603,16 +603,18 @@ Turns 6 and 7, once begun, are finished even if its HP has left that stage.
 Then again from 2.
 
 **When hit:**
-- By Ultima, Meteor or Flare, in any stage: the same spell at the one who cast it.
-  - Only the hit itself is answered. The game remembers the last spell a monster was hit with
-    through every later hit that is not a spell, so it used to answer Flare to any hit after
-    one Flare; with Star Eater a hit without a spell forgets it (`answers_mod`). This is a
-    change to the battle program and not to its script (a script cannot tell an old spell
-    from a new one), and it acts on Star Eater alone: any other target of any attack, in
-    this fight or another, is recorded as the game does it.
-  - A Spirit that Ultima or Meteor leaves hurt answers first, with Imploder on Star Eater.
-    That is not remembered as the spell Star Eater was hit with, so its own answer still comes.
-  - A weapon's spell (Ragnarok's Flare) is a hit by that spell and is answered, once.
+- By Ultima, Meteor or Flare cast as magic (the Magic or X-Magic command), in any stage: the
+  same spell at the one who cast it.
+  - A weapon's spell (Ragnarok's Flare) is not answered: it comes with the Fight command.
+    The command is in the condition because the game remembers the last spell a monster was
+    hit with through every later hit that is not a spell, and the last command through none:
+    with the spell alone, one Flare had it answer Flare to every hit after.
+  - Ultima and Meteor hit the Spirits too, and a Spirit left hurt answers before Star Eater
+    does, with Imploder on it: then Imploder is what it was last hit with, and by a Spirit.
+    So a Spirit hit by either spell says which in a script variable (`SPIRITS_HIT_BY`), and
+    Star Eater answers that first. It no longer knows who cast, so this answer is on all the
+    party, where its own (no Spirit alive, or none hit) is on the caster alone.
+  - This is all script: nothing of the battle program is changed for it.
 - In the last stage: 1 time in 4 Battle.
 - At 51% HP and below: nothing / nothing / Starburst.
 - Above 51% HP: nothing / nothing / Battle.

@@ -62,13 +62,15 @@ class StarEater(FinalBoss):
 
     # script
     HP_BELOW, AT_LEAST, BIT_SET, BIT_CLEAR, HIT, HIT_BY_SPELL = 0x06, 0x0d, 0x14, 0x15, 0x05, 0x02    # conditions
+    HIT_BY_COMMAND, MAGIC, X_MAGIC = 0x01, 0x02, 0x17     # condition: the command it was last hit with
     DEAD = 0x12                             # condition: the monsters of a mask are dead (0: the one whose script it is)
     TIMER_AT_LEAST, ALIVE = 0x0b, 0x13      # conditions: its timer; how many are alive (0, n: n characters or more; 1, n: n monsters or fewer)
     SELF, DEFAULT, ATTACKER, ALL_CHARACTERS = 0x36, 0x47, 0x47, 0x43      # targets (when it is hit, the default is who hit it)
     SET_BIT, CLEAR_BIT = 0x01, 0x02
     SECOND_STAGE, SAFE_BELOW, LAST_STAGE = 51, 36, 16   # percentages of its hp: 28050, 19800 and 8800 of 55000
     # the battle's script variables (the spirits read FLAGS), and FLAGS's bits
-    WAVE, FIRST_STAGE_TURN, FLAGS, SECOND_STAGE_TURN = 0, 1, 2, 3
+    WAVE, FIRST_STAGE_TURN, FLAGS, SECOND_STAGE_TURN, SPIRITS_HIT_BY = 0, 1, 2, 3, 4
+    BY_ULTIMA, BY_METEOR = 1, 2             # SPIRITS_HIT_BY: the spell a spirit was hit by, cast as magic (scripts_mod)
     LAST, SAFE_CAST, SOLAR_WIND_CAST = 0, 1, 2
     ONE_IN_TWO, ONE_IN_FOUR = 128, 64       # of 256
     CALL_TIME = 30                          # half its timer when it calls spirits: the timer counts about 1.7 a second, so 35 seconds
@@ -158,6 +160,7 @@ class StarEater(FinalBoss):
             return If(self.BIT_CLEAR, self.FLAGS, bit)
         def set_flag(bit):
             return Bits(self.SET_BIT, self.FLAGS, bit)
+        cast = If(self.HIT_BY_COMMAND, self.MAGIC, self.X_MAGIC)       # hit by a spell that was cast: not a weapon's
         never = If(CHANCE, 0, 0)
         party = Target(self.DEFAULT)            # (a condition on its own hp leaves it as the target of what follows)
         # it calls spirits: the battle chooses how many and which (call_mod), for all of them asked
@@ -171,6 +174,11 @@ class StarEater(FinalBoss):
             If(CHANCE, self.ONE_IN_TWO, 0), Spell(scar_beam), EndIf(),
             Rand(pearl, pearl, pearl_wind),
             ai_instr.EndMainLoop(),
+            # (ultima or meteor, cast: it says which for star eater, whose answer comes after its
+            # own. the conditions are read in order, and what is between them is done as it is read)
+            cast, If(self.HIT_BY_SPELL, ultima, meteor), next_turn(self.SPIRITS_HIT_BY, self.BY_ULTIMA),
+            If(self.HIT_BY_SPELL, meteor, meteor), next_turn(self.SPIRITS_HIT_BY, self.BY_METEOR),
+            If(self.DEAD, 0x00, 0x00), EndIf(),
             If(self.DEAD, 0x00, 0x00), EndIf(),     # (the hit killed it: nothing)
             below(self.HELPER_IMPLODES), Target(self.FIRST_MONSTER), Spell(imploder),
             ai_instr.EndScript(),
@@ -235,10 +243,19 @@ class StarEater(FinalBoss):
             Rand(starburst, quasar, battle), next_turn(self.FIRST_STAGE_TURN, 1),
         ]
 
-        # hit: by ultima, meteor or flare, the same spell at the one who cast it. otherwise 1 time
-        # in 4 battle in the last stage, 1 in 3 starburst in the second and battle in the first
-        answers = [instruction for spell in (ultima, meteor, flare) for instruction in (
-            If(self.HIT_BY_SPELL, spell, spell), Target(self.ATTACKER), Spell(spell), EndIf())]
+        # hit: by ultima, meteor or flare cast as magic (not a weapon's), the same spell at the
+        # one who cast it. the battle keeps the last spell it was hit with through hits that are
+        # not spells, and the last command through none: without the command, one flare had it
+        # answer flare to every hit after. otherwise 1 time in 4 battle in the last stage, 1 in
+        # 3 starburst in the second and battle in the first
+        # ultima and meteor hit the spirits too, and a spirit left hurt answers before it does,
+        # with imploder on it: then that is what it was last hit with. so the spirits say what
+        # they were hit by (SPIRITS_HIT_BY), and it answers that first. both spells are on all
+        # the party. (the two conditions of its own answers leave the one who cast as the target)
+        answers = [instruction for by, spell in ((self.BY_METEOR, meteor), (self.BY_ULTIMA, ultima)) for instruction in (
+            turn(self.SPIRITS_HIT_BY, by), next_turn(self.SPIRITS_HIT_BY, 0), Target(self.ALL_CHARACTERS), Spell(spell), EndIf())]
+        answers += [instruction for spell in (ultima, meteor, flare) for instruction in (
+            cast, If(self.HIT_BY_SPELL, spell, spell), Spell(spell), EndIf())]
         hit = answers + [
             flag(self.LAST), If(self.HIT, 0x00, 0x00), If(CHANCE, self.ONE_IN_FOUR, 0),
             Target(self.ATTACKER), Spell(battle), EndIf(),
@@ -329,7 +346,6 @@ class StarEater(FinalBoss):
         self.effects_mod()
         self.flash_mod()
         self.dim_mod()
-        self.answers_mod()
 
         # its attacks' looks: each has the animation of another attack (an animation record of
         # its own), in other colors where the design asks
@@ -484,60 +500,6 @@ class StarEater(FinalBoss):
         dim = Write(Bank.F0, src, "star eater: the background dims")
         Reserve(ANIMATE_START, ANIMATE_END, "script animation: the kind", asm.NOP()).write(
             asm.JSL(dim.start_address_snes))
-
-    def answers_mod(self):
-        # its answers to ultima, meteor and flare are for the spell it was last hit with. the
-        # battle keeps that spell, and who cast it, through every hit that is not a spell (a
-        # weapon, a tool, a skill): once hit by flare, it answered flare to whatever hit it after.
-        # and a spirit's imploder on it, which is done before its own answer to the same hit, took
-        # the place of the spell both were hit with. here a hit without a spell forgets the last
-        # spell, and what a monster does to it in answer to a hit is not kept at all. only with
-        # star eater as the target: for every other target the battle does what it did
-        SPELL_START, SPELL_END = 0x235f3, 0x23600       # lda $3410 / cmp #$ff / beq / sta $3d49,y / txa / sta $3291,y
-        assert Read(SPELL_START, SPELL_END) == [0xad, 0x10, 0x34, 0xc9, 0xff, 0xf0, 0x07, 0x99, 0x49, 0x3d, 0x8a, 0x99, 0x91, 0x32]
-        spell, last_spell, spell_attacker = 0x3410, 0x3d49, 0x3291
-        FIRST_MONSTER_INDEX = 0x08
-        attack_kind = 0xb1                      # bit 0: not a turn's attack (an answer to a hit, among others)
-        enemy_ids = 0x33a8
-        src = [
-            # for star eater as the target only: any other target is as the game has it
-            asm.CPY(FIRST_MONSTER_INDEX, asm.IMM8),
-            asm.BLT("GAME"),
-            asm.A16(),
-            asm.LDA(enemy_ids, asm.ABS_Y),
-            asm.CMP(self.enemy_id, asm.IMM16),
-            asm.A8(),                               # (keeps the zero flag)
-            asm.BEQ("STAR_EATER"),
-            "GAME",
-            asm.LDA(spell, asm.ABS),
-            asm.CMP(0xff, asm.IMM8),
-            asm.BNE("KEEP"),
-            asm.RTL(),
-
-            "STAR_EATER",
-            asm.LDA(spell, asm.ABS),
-            asm.CMP(0xff, asm.IMM8),
-            asm.BNE("SPELL"),
-            asm.STA(last_spell, asm.ABS_Y),
-            asm.STA(spell_attacker, asm.ABS_Y),     # (no attacker: no answer)
-            asm.RTL(),
-            "SPELL",
-            asm.CPX(FIRST_MONSTER_INDEX, asm.IMM8),
-            asm.BLT("KEEP"),
-            asm.LDA(attack_kind, asm.DIR),
-            asm.LSR(),
-            asm.LDA(spell, asm.ABS),
-            asm.BCC("KEEP"),                        # (its turn's: kept, as any other hit)
-            asm.RTL(),
-            "KEEP",
-            asm.STA(last_spell, asm.ABS_Y),
-            asm.TXA(),
-            asm.STA(spell_attacker, asm.ABS_Y),
-            asm.RTL(),
-        ]
-        answers = Write(Bank.F0, src, "star eater: the spell it was last hit with")
-        Reserve(SPELL_START, SPELL_END, "the spell a target was last hit with", asm.NOP()).write(
-            asm.JSL(answers.start_address_snes))
 
     def flash_mod(self):
         # flash, as the tools' other attacks, is not to hit characters (a flag of its data: "abort
