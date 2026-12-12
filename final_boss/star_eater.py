@@ -491,13 +491,30 @@ class StarEater(FinalBoss):
         # weapon, a tool, a skill): once hit by flare, it answered flare to whatever hit it after.
         # and a spirit's imploder on it, which is done before its own answer to the same hit, took
         # the place of the spell both were hit with. here a hit without a spell forgets the last
-        # spell, and what a monster does to a monster in answer to a hit is not kept at all
+        # spell, and what a monster does to it in answer to a hit is not kept at all. only with
+        # star eater as the target: for every other target the battle does what it did
         SPELL_START, SPELL_END = 0x235f3, 0x23600       # lda $3410 / cmp #$ff / beq / sta $3d49,y / txa / sta $3291,y
         assert Read(SPELL_START, SPELL_END) == [0xad, 0x10, 0x34, 0xc9, 0xff, 0xf0, 0x07, 0x99, 0x49, 0x3d, 0x8a, 0x99, 0x91, 0x32]
         spell, last_spell, spell_attacker = 0x3410, 0x3d49, 0x3291
         FIRST_MONSTER_INDEX = 0x08
         attack_kind = 0xb1                      # bit 0: not a turn's attack (an answer to a hit, among others)
+        enemy_ids = 0x33a8
         src = [
+            # for star eater as the target only: any other target is as the game has it
+            asm.CPY(FIRST_MONSTER_INDEX, asm.IMM8),
+            asm.BLT("GAME"),
+            asm.A16(),
+            asm.LDA(enemy_ids, asm.ABS_Y),
+            asm.CMP(self.enemy_id, asm.IMM16),
+            asm.A8(),                               # (keeps the zero flag)
+            asm.BEQ("STAR_EATER"),
+            "GAME",
+            asm.LDA(spell, asm.ABS),
+            asm.CMP(0xff, asm.IMM8),
+            asm.BNE("KEEP"),
+            asm.RTL(),
+
+            "STAR_EATER",
             asm.LDA(spell, asm.ABS),
             asm.CMP(0xff, asm.IMM8),
             asm.BNE("SPELL"),
@@ -506,8 +523,6 @@ class StarEater(FinalBoss):
             asm.RTL(),
             "SPELL",
             asm.CPX(FIRST_MONSTER_INDEX, asm.IMM8),
-            asm.BLT("KEEP"),
-            asm.CPY(FIRST_MONSTER_INDEX, asm.IMM8),
             asm.BLT("KEEP"),
             asm.LDA(attack_kind, asm.DIR),
             asm.LSR(),
