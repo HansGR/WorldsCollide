@@ -329,6 +329,7 @@ class StarEater(FinalBoss):
         self.effects_mod()
         self.flash_mod()
         self.dim_mod()
+        self.answers_mod()
 
         # its attacks' looks: each has the animation of another attack (an animation record of
         # its own), in other colors where the design asks
@@ -483,6 +484,45 @@ class StarEater(FinalBoss):
         dim = Write(Bank.F0, src, "star eater: the background dims")
         Reserve(ANIMATE_START, ANIMATE_END, "script animation: the kind", asm.NOP()).write(
             asm.JSL(dim.start_address_snes))
+
+    def answers_mod(self):
+        # its answers to ultima, meteor and flare are for the spell it was last hit with. the
+        # battle keeps that spell, and who cast it, through every hit that is not a spell (a
+        # weapon, a tool, a skill): once hit by flare, it answered flare to whatever hit it after.
+        # and a spirit's imploder on it, which is done before its own answer to the same hit, took
+        # the place of the spell both were hit with. here a hit without a spell forgets the last
+        # spell, and what a monster does to a monster in answer to a hit is not kept at all
+        SPELL_START, SPELL_END = 0x235f3, 0x23600       # lda $3410 / cmp #$ff / beq / sta $3d49,y / txa / sta $3291,y
+        assert Read(SPELL_START, SPELL_END) == [0xad, 0x10, 0x34, 0xc9, 0xff, 0xf0, 0x07, 0x99, 0x49, 0x3d, 0x8a, 0x99, 0x91, 0x32]
+        spell, last_spell, spell_attacker = 0x3410, 0x3d49, 0x3291
+        FIRST_MONSTER_INDEX = 0x08
+        attack_kind = 0xb1                      # bit 0: not a turn's attack (an answer to a hit, among others)
+        src = [
+            asm.LDA(spell, asm.ABS),
+            asm.CMP(0xff, asm.IMM8),
+            asm.BNE("SPELL"),
+            asm.STA(last_spell, asm.ABS_Y),
+            asm.STA(spell_attacker, asm.ABS_Y),     # (no attacker: no answer)
+            asm.RTL(),
+            "SPELL",
+            asm.CPX(FIRST_MONSTER_INDEX, asm.IMM8),
+            asm.BLT("KEEP"),
+            asm.CPY(FIRST_MONSTER_INDEX, asm.IMM8),
+            asm.BLT("KEEP"),
+            asm.LDA(attack_kind, asm.DIR),
+            asm.LSR(),
+            asm.LDA(spell, asm.ABS),
+            asm.BCC("KEEP"),                        # (its turn's: kept, as any other hit)
+            asm.RTL(),
+            "KEEP",
+            asm.STA(last_spell, asm.ABS_Y),
+            asm.TXA(),
+            asm.STA(spell_attacker, asm.ABS_Y),
+            asm.RTL(),
+        ]
+        answers = Write(Bank.F0, src, "star eater: the spell it was last hit with")
+        Reserve(SPELL_START, SPELL_END, "the spell a target was last hit with", asm.NOP()).write(
+            asm.JSL(answers.start_address_snes))
 
     def flash_mod(self):
         # flash, as the tools' other attacks, is not to hit characters (a flag of its data: "abort

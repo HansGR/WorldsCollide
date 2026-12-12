@@ -604,6 +604,12 @@ Then again from 2.
 
 **When hit:**
 - By Ultima, Meteor or Flare, in any stage: the same spell at the one who cast it.
+  - Only the hit itself is answered. The game remembers the last spell a monster was hit with
+    through every later hit that is not a spell, so it used to answer Flare to any hit after
+    one Flare; with Star Eater a hit without a spell forgets it (`answers_mod`).
+  - A Spirit that Ultima or Meteor leaves hurt answers first, with Imploder on Star Eater.
+    That is not remembered as the spell Star Eater was hit with, so its own answer still comes.
+  - A weapon's spell (Ragnarok's Flare) is a hit by that spell and is answered, once.
 - In the last stage: 1 time in 4 Battle.
 - At 51% HP and below: nothing / nothing / Starburst.
 - Above 51% HP: nothing / nothing / Battle.
