@@ -604,7 +604,7 @@ Then again from 2.
 
 **When hit:**
 - By Ultima, Meteor or Flare cast as magic (the Magic or X-Magic command), in any stage: the
-  same spell at the one who cast it.
+  same spell. Ultima and Meteor on all the party, Flare at the one who cast it.
   - A weapon's spell (Ragnarok's Flare) is not answered: it comes with the Fight command.
     The command is in the condition because the game remembers the last spell a monster was
     hit with through every later hit that is not a spell, and the last command through none:
@@ -612,8 +612,7 @@ Then again from 2.
   - Ultima and Meteor hit the Spirits too, and a Spirit left hurt answers before Star Eater
     does, with Imploder on it: then Imploder is what it was last hit with, and by a Spirit.
     So a Spirit hit by either spell says which in a script variable (`SPIRITS_HIT_BY`), and
-    Star Eater answers that first. It no longer knows who cast, so this answer is on all the
-    party, where its own (no Spirit alive, or none hit) is on the caster alone.
+    Star Eater answers that first.
   - This is all script: nothing of the battle program is changed for it.
 - In the last stage: 1 time in 4 Battle.
 - At 51% HP and below: nothing / nothing / Starburst.

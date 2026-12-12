@@ -251,11 +251,13 @@ class StarEater(FinalBoss):
         # ultima and meteor hit the spirits too, and a spirit left hurt answers before it does,
         # with imploder on it: then that is what it was last hit with. so the spirits say what
         # they were hit by (SPIRITS_HIT_BY), and it answers that first. both spells are on all
-        # the party. (the two conditions of its own answers leave the one who cast as the target)
+        # the party, always: flare alone is at the one who cast it (whom its two conditions leave
+        # as the target)
         answers = [instruction for by, spell in ((self.BY_METEOR, meteor), (self.BY_ULTIMA, ultima)) for instruction in (
             turn(self.SPIRITS_HIT_BY, by), next_turn(self.SPIRITS_HIT_BY, 0), Target(self.ALL_CHARACTERS), Spell(spell), EndIf())]
-        answers += [instruction for spell in (ultima, meteor, flare) for instruction in (
-            cast, If(self.HIT_BY_SPELL, spell, spell), Spell(spell), EndIf())]
+        answers += [instruction for spell in (ultima, meteor) for instruction in (
+            cast, If(self.HIT_BY_SPELL, spell, spell), Target(self.ALL_CHARACTERS), Spell(spell), EndIf())]
+        answers += [cast, If(self.HIT_BY_SPELL, flare, flare), Spell(flare), EndIf()]
         hit = answers + [
             flag(self.LAST), If(self.HIT, 0x00, 0x00), If(CHANCE, self.ONE_IN_FOUR, 0),
             Target(self.ATTACKER), Spell(battle), EndIf(),
