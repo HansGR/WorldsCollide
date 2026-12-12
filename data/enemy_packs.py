@@ -143,7 +143,24 @@ class EnemyPacks():
         for index, boss in enumerate(bosses_to_replace):
             self.event_boss_replacements[boss] = bosses_possible[index]
 
+        self._christmas_special_bosses(bosses_to_replace)
         self.phunbaba3_safety_check(bosses_to_replace)
+
+    def _christmas_special_bosses(self, locations):
+        # the christmas special (tools/christmas_final_battle), with WC_CHRISTMAS_SPECIAL set in the
+        # environment: the bosses in costume are where everyone meets them. Ultros/Chupon is at
+        # Guardian's place in Kefka's Tower and Phunbaba 4 at one of the statues'. Each is swapped
+        # there with whoever the shuffle put there, so every boss is still met once.
+        import os, random
+        if not os.environ.get("WC_CHRISTMAS_SPECIAL"):
+            return
+        statues = [statue for statue in bosses.statue_pack_name if statue in locations]
+        guardian, ultros_chupon, phunbaba = self.get_id("Guardian"), self.get_id("Ultros/Chupon"), self.get_id("Phunbaba 4")
+        if not statues or guardian not in locations:
+            raise ValueError("WC_CHRISTMAS_SPECIAL needs -bbs and -stloc mix")
+        for location, boss in ((guardian, ultros_chupon), (random.choice(statues), phunbaba)):
+            now = next(place for place in locations if self.event_boss_replacements[place] == boss)
+            self.event_boss_replacements[now], self.event_boss_replacements[location] = self.event_boss_replacements[location], boss
 
     def randomize_event_bosses(self):
         import args, random, objectives

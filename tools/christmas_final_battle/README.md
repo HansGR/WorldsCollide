@@ -24,6 +24,21 @@ python3 tools/christmas_final_battle/christmas_final_battle.py IN.smc OUT.smc
 
 It needs only python, and `christmas_data.json` beside it.
 
+### Where the costumed bosses are
+
+So that everyone in a race meets them, roll the seed on this branch with `WC_CHRISTMAS_SPECIAL`
+set in the environment:
+
+```sh
+WC_CHRISTMAS_SPECIAL=1 python3 wc.py -i ffiii.smc -o IN.smc <flags>
+```
+
+The flags need `-bbs` and `-stloc mix`. After the boss shuffle, Ultros/Chupon is swapped into
+Guardian's place in Kefka's Tower and Phunbaba 4 into the place of one of the three statues
+(which one is random); the bosses that were there go where those two were. It is not a flag, so
+the flags in the ROM and its log are the race's own, but the same seed and flags rolled without
+the variable give another ROM. (Phunbaba 3 stays in Mobliz unless the flags shuffle him.)
+
 The ROM has to be one Worlds Collide made (4 MB) with the default final boss. If anything is not
 as the tool expects (another final boss, a ROM that is already patched, no empty bank), it says
 why and writes nothing.
