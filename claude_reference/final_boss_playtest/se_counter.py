@@ -1,0 +1,51 @@
+"""star eater's answers to spells: the party really casts (every magic entry of its battle menus is SPELL, default ultima),
+or fights (KEYS=A). usage: HOME ROM FRAMES    env: SPELL=id, KEYS=..., HELPERHP=n (living spirits kept at this hp), CASTUNTIL=frame (then KEYS2)"""
+import sys, os, tempfile
+from common import IDLE
+from uc_common import boot, start
+home, rom_path, frames = sys.argv[1:4]
+sys.path.insert(0, os.environ.get('WC', '.'))
+from data.spell_names import id_name
+rom = bytearray(open(rom_path, "rb").read())
+a = 0xf5000 + (0x165 - 256) * 4
+rom[a:a+4] = bytes([0x02, 0x02, 0x02, 0x02])
+patched = os.path.join(tempfile.mkdtemp(), "t4.smc"); open(patched, "wb").write(rom)
+h, nav = boot(home, patched, {"battle": [0x4d, 0x65, 0x40 | 0x36] + IDLE})
+start(h, "battle"); h.run(300)
+print("commands:", [[h.core.wram[0x202e + c * 12 + 3 * i] for i in range(4)] for c in range(4)])
+w = h.core.wram
+E = os.environ.get
+from data.spell_names import name_id
+SPELL = name_id[E("SPELL", "Ultima")]; target = rom[0x46ac0 + 14 * SPELL]
+KEYS = E("KEYS", "DOWN,DOWN,A,A,A,A").split(","); KEYS2 = E("KEYS2", "A").split(","); until = int(E("CASTUNTIL", 10 ** 9))
+last = None; step = 0; prev = {}
+for frame in range(0, int(frames), 2):
+    keys = KEYS if frame < until else KEYS2
+    if frame % 12 == 0: h.press(keys[step % len(keys)], hold = 2, wait = 0); step += 1
+    for c in range(4):
+        base = 0x208e + c * 0x13c
+        w[0x202e + c * 12 + 6], w[0x202e + c * 12 + 7], w[0x202e + c * 12 + 8] = 2, 0, 0
+        for i in range(1, 55): w[base + 4 * i], w[base + 4 * i + 1], w[base + 4 * i + 2], w[base + 4 * i + 3] = SPELL, 0, target, 0
+        if w[0x3ed8 + 2 * c] != 0xff and not w[0x3ee4 + 2 * c] & 0x80:
+            h.core.write_u16(0x3c1c + 2 * c, 9999); h.core.write_u16(0x3c08 + 2 * c, 900)
+            if h.core.read_u16(0x3bf4 + 2 * c) < 6000: h.core.write_u16(0x3bf4 + 2 * c, 9999)
+    if E("FAKEONCE") and frame == int(E("FAKEONCE")): w[0x3d49 + 8], w[0x3291 + 8] = SPELL, 0; print(frame, "set: he was last hit with", id_name[SPELL], "by the first character")
+    if E("KILLHELPERS") and frame == int(E("KILLHELPERS")):
+        for n in range(1, 5): w[0x3ee4 + 8 + 2 * n] |= 0x80; h.core.write_u16(0x3bf4 + 8 + 2 * n, 0)
+    if E("HELPERHP"):
+        for n in range(1, 5):
+            e = 8 + 2 * n
+            if w[0x3a75] & (1 << n) and not w[0x3ee4 + e] & 0x80 and h.core.read_u16(0x3bf4 + e) > 0: h.core.write_u16(0x3bf4 + e, int(E("HELPERHP")))
+    h.run(2)
+    if E("SHOT") and frame in [int(v) for v in E("SHOT").split(",")]: h.screenshot("%s/c%05d.png" % (E("SHOTDIR"), frame))
+    cur = {"shown": (w[0xb5], w[0xb6]), "he was hit with": (w[0x3d48 + 8], w[0x3d49 + 8], w[0x3290 + 8], w[0x3291 + 8]),
+           "his hp": h.core.read_u16(0x3bf4 + 8), "spirits": tuple(h.core.read_u16(0x3bf4 + 8 + 2 * n) if w[0x3a75] & (1 << n) else None for n in range(1, 5)),
+           "party hp": tuple(h.core.read_u16(0x3bf4 + 2 * c) for c in range(4))}
+    for key, value in cur.items():
+        if value != prev.get(key):
+            text = value
+            if key == "shown": text = "command %02x attack %s" % (value[0], id_name.get(value[1], value[1]))
+            if key == "he was hit with": text = "command %02x spell %s by %02x (spell's attacker %02x)" % (value[0], id_name.get(value[1], value[1]), value[2], value[3])
+            print(frame, key + ":", text)
+    prev = cur
+    if w[0x3ee4 + 8] == 0xff and w[0x3ee5 + 8] == 0xff: print(frame, "the battle is over"); break

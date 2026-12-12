@@ -4070,6 +4070,16 @@ The tool is now in the repo: `tools/christmas_final_battle/` on branch `christma
 - **Free room the script pointers reach:** CF/CF50-D0CF (in `memory/free.py`, still all 0xFF in rolled roms) is inside CF/8700 + 16 bits, and also inside the battle text pointers' reach (base CF/0000). Battle text ids 142-255 all point at the last text: they are free ids. Bank C2's vanilla free room at C2/6469-67FF still has FF runs in a rolled rom (take from the end).
 - **Text before one of three random attacks:** a script cannot attach a text to one outcome of `F0 a b c`. Split into blocks under the same conditions: `[chance 85/256] text, attack` / `[chance 128/256] second` / third, which keeps 1/3 each.
 
+### Star Eater: FC 02 (hit by spell) is sticky, and a helper's counter can replace it (2026-12)
+
+Playtest report: after one Flare he answered Flare to every hit; and an Ultima that left Spirits hurt got no Ultima back. Both come from C2/35E3, which records for each target of each attack the command (`$3D48,Y`, always) but the spell (`$3D49,Y`) and its attacker (`$3291,Y`) **only when the attack has a spell number** (`$3410` not FF).
+
+- **Sticky**: a Fight, tool or skill leaves the last spell and caster in place, and any hit runs the counter script, so `FC 02 spell` stays true until another spell lands. This is the vanilla engine; any script using FC 02 has it.
+- **Replaced**: counter records run from the highest monster index down (loop at C2/4C5D), each to completion. A Spirit's Imploder (a spell, cast on Star Eater as a counter) lands before Star Eater's own counter script is read, and overwrites `$3D49`.
+- **Fix** (`StarEater.answers_mod`, hook over C2/35F3-3600, only in a Star Eater ROM): no spell → write FF to `$3D49,Y` and `$3291,Y` (FC 02 fails on a negative attacker); monster on monster with `$B1` bit 0 set (a counter, not a turn's attack) → not recorded. Monster on monster in its own turn is still recorded: skipping those too left a stale Flare in place through a Spirit's Pearl Wind on him, which does run his counter script.
+- **Testing real casts** (`se_counter.py`): the emulator party knows no magic. Each frame write Magic (02) into command slot 3 (`$202E + c*12 + 6`) and fill the menu spell list (`$208E + c*0x13C`, 4 bytes an entry from the second: spell, 0, aiming byte, MP cost) with one spell; keys DOWN, DOWN, A, A, A, A cast it. `HELPERHP=3000` keeps Spirits under their Imploder threshold; `FAKEONCE=frame` sets "last hit with SPELL by the first character" once, for the sticky case; `KILLHELPERS=frame` so Fights land on him. Adding B presses to the key loop stopped the party acting at all.
+- A weapon's spell (Ragnarok's Flare) has a spell number and is answered once: left as is.
+
 ### Christmas patch: Phunbaba and Madam costumes from pictures (2026-12, branch `christmas_boss_special`)
 
 Hans supplied two pictures (upscaled pixel art); `build_costumes.py` reads them back and adds two entries to `data["costumes"]`.
