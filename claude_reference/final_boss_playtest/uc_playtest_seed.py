@@ -1,9 +1,11 @@
 """a playtest seed: wc.py with every character recruited from the start and an npc on the airship deck (map 0x06, at 15, 4) who heals the party
-and starts the final boss's fight (the last tier alone, its own background, no game over).
+and starts the final boss's fight (the last tier alone, its own background, no game over), and a second (at 17, 4) who asks for the
+final battle's order of the party and starts it at its third tier (Girl and Sleep), from where it goes on to the final boss.
 run from a WorldsCollide checkout with wc.py's arguments"""
 import sys, os
 sys.path.insert(0, os.getcwd())
 PACK, FORMATION, BACKGROUND = 0x1ff, 0x202, 0x36
+TIER3_PACK, TIER3_FORMATION, TIER3_BACKGROUND = 0x1fe, 0x201, 0x35
 EVENT_PACKS = 0xf5000
 
 def patch():
@@ -29,6 +31,89 @@ def patch():
         npc.direction = direction.DOWN
         npc.set_event_address(space.start_address)
         self.maps.append_npc(0x06, npc)
+
+        # the order screen lists the characters who are in a party, twelve at the most (as in
+        # kefka's tower, where everyone is in one of three). so up to eight of those who are not
+        # in the party are put in the second and third parties for it, lowest first, and taken
+        # out again after the battle. (how many have been put: one event bit for each)
+        import data.event_bit as event_bit
+        OTHERS = 8
+        put = [event_bit.multipurpose_map(index) for index in range(OTHERS)]
+        room, third = event_bit.multipurpose_map(OTHERS), event_bit.multipurpose_map(OTHERS + 1)
+        # (a place for one more: is there room, and is it in the third party)
+        place = [field.ClearEventBit(third)]
+        for index, bit in enumerate(put):
+            place += [field.BranchIfEventBitClear(bit, f"PLACE_{index}")]
+        place += [field.ClearEventBit(room), field.Return()]
+        for index, bit in enumerate(put):
+            place += [f"PLACE_{index}", field.SetEventBit(bit), field.SetEventBit(room)]
+            place += [field.SetEventBit(third)] if index >= 4 else []
+            place += [field.Return()]
+        place = Write(Bank.CC, place, "playtest: a place in the second or third party").start_address
+
+        src = [field.Call(HEAL_PARTY_HP_MP_STATUS)]
+        src += [field.ClearEventBit(bit) for bit in put]
+        for character in range(self.characters.CHARACTER_COUNT):
+            src += [
+                field.BranchIfCharacterInParty(character, f"NEXT_{character}"),
+                field.Call(place),
+                field.BranchIfEventBitClear(room, f"NEXT_{character}"),
+                field.CreateEntity(character),              # (the screen lists those who have one)
+                field.BranchIfEventBitSet(third, f"THIRD_{character}"),
+                field.AddCharacterToParty(character, 2),
+                field.Branch(f"NEXT_{character}"),
+                f"THIRD_{character}",
+                field.AddCharacterToParty(character, 3),
+                f"NEXT_{character}",
+            ]
+        src += [
+            field.InvokeFinalLineup(),
+            field.InvokeBattle(TIER3_PACK, background = TIER3_BACKGROUND, check_game_over = False),
+        ]
+        for character in range(self.characters.CHARACTER_COUNT):
+            src += [
+                field.BranchIfCharacterInParty(character, f"KEPT_{character}"),
+                field.AddCharacterToParty(character, 0),
+                field.DeleteEntity(character),
+                f"KEPT_{character}",
+            ]
+        src += [
+            field.Call(HEAL_PARTY_HP_MP_STATUS),
+            field.FadeInScreen(),           # (the order screen left the map faded out, and the battle brings it back as it was)
+            field.Return(),
+        ]
+        space = Write(Bank.CC, src, "playtest: final battle from its third tier npc")
+        print("playtest: the third tier npc's script is at %06x" % space.start_address)
+        npc = NPC()
+        npc.x, npc.y = 17, 4
+        npc.sprite, npc.palette = 21, 1
+        npc.direction = direction.DOWN
+        npc.set_event_address(space.start_address)
+        self.maps.append_npc(0x06, npc)
+
+        # the battle is the final battle's four tiers (it goes on to the next tier when a tier's
+        # monsters are dead, with the party from the order) only when it starts with the first
+        # tier's formation: here also when it starts with the third's
+        from memory.space import Reserve, Read
+        import instruction.asm as asm
+        TIERS_START, TIERS_END = 0x22428, 0x22434     # lda $11e0 / cmp #$01d7 / sep #$30 / bne / stz $3ee0
+        assert Read(TIERS_START, TIERS_END) == list(bytes.fromhex("ade011c9d701e230d0039ce03e"))
+        formation, not_the_tiers, FIRST_TIER = 0x11e0, 0x3ee0, 0x1d7
+        tiers = Write(Bank.F0, [
+            asm.LDA(formation, asm.ABS),
+            asm.CMP(FIRST_TIER, asm.IMM16),
+            asm.BEQ("TIERS"),
+            asm.CMP(TIER3_FORMATION, asm.IMM16),
+            asm.BEQ("TIERS"),
+            asm.A8(), asm.XY8(),
+            asm.RTL(),
+            "TIERS",
+            asm.A8(), asm.XY8(),
+            asm.STZ(not_the_tiers, asm.ABS),
+            asm.RTL(),
+        ], "playtest: the final battle's tiers from the third")
+        Reserve(TIERS_START, TIERS_END, "playtest: is it the final battle's tiers", asm.NOP()).write(
+            asm.JSL(tiers.start_address_snes))
         return events
     Events.mod = mod
 
@@ -103,4 +188,6 @@ memory.write()
 rom = bytearray(open(args.output_file, "rb").read())
 at = EVENT_PACKS + (PACK - 0x100) * 4
 rom[at:at + 4] = (FORMATION.to_bytes(2, "little")) * 2
+at = EVENT_PACKS + (TIER3_PACK - 0x100) * 4
+rom[at:at + 4] = (TIER3_FORMATION.to_bytes(2, "little")) * 2
 open(args.output_file, "wb").write(rom)

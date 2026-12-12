@@ -4086,6 +4086,17 @@ Playtest report: after one Flare he answered Flare to every hit; and an Ultima t
 - **Testing real casts** (`se_counter.py`): the emulator party knows no magic. Each frame write Magic (02) into command slot 3 (`$202E + c*12 + 6`) and fill the menu spell list (`$208E + c*0x13C`, 4 bytes an entry from the second: spell, 0, aiming byte, MP cost) with one spell; keys DOWN, DOWN, A, A, A, A cast it. `HELPERHP=3000` keeps Spirits under their Imploder threshold; `FAKEONCE=frame` sets "last hit with SPELL, by Magic, by the first character" once, for the sticky case; `KILLHELPERS=frame` so Fights land on him. The keys get stuck in a list after two or three casts (the battle then waits): enough for one answer. Adding B presses stopped the party acting at all.
 - **The log is ahead of the screen**: damage and the "shown" attack change when an action is resolved, some 300 frames before its animation plays. Screenshots at a logged frame show the action before.
 
+### Starting the final battle at its third tier (playtest seeds, 2026-12)
+
+Testers wanted to reach the final boss as in the real thing: weakened by tier 3 (Girl and Sleep), with replacements from the order. The playtest seeds have a second airship NPC for it (`uc_playtest_seed.py`).
+
+- **The tiers are chained by the battle program, not by scripts.** `$3EE0` = 0 means "in the four tiers"; it is zeroed only when a battle starts with formation 0x1D7 (C2/2428: `LDA $11E0 / CMP #$01D7 / SEP #$30 / BNE / STZ $3EE0`). When a tier's monsters are dead, C2/4A76 looks the formation up in a table (0x1D7 → 0x200 → 0x201 → 0x202), sets `$3EE1` (the scroll) and restarts the battle. Starting a battle at 0x201 without that flag ends as an ordinary win. The seeds hook the check to accept 0x201 as well (the only engine change, test seeds only).
+- **The party comes from the order** (`$0205`, 12 roster slots, FF = none) for every battle slot whose character is not set: at the first battle of the tiers that is all four, so the first four of the order fight; at a transition the dead, petrified and zombied are taken out (C2/4A22) and filled from the rest. Used entries are set to FF.
+- **The order screen** (event command `9D`, menu C3/A9F8) lists actors with `$1850,X` bit 6 (has an object) and a party number, twelve at the most; it auto-fills what the player did not choose (Start, or "End"). On the airship only the party qualifies, so the NPC's script gives up to eight others an object (`3D`) and party 2 or 3 (`3F`), and takes both away after the battle (`3F c 0`, `3E`): their bytes are 00 before and after. Counting to eight in an event script: one event bit per place, set by a shared subroutine (a block per character was 2.5 KB and did not fit in bank CC).
+- **After `9D` the map stays faded out** through the battle: fade in (`96`) at the end of the script.
+- Checked in the emulator (`t3_test.py`): the screen with twelve names; an order with two picked first; tier 3 with that party; two killed as the tier ends → scroll up, Star Eater, the next two of the order in their places; a wipe in tier 3 and a win over the boss both return to the deck with the party bytes as before.
+- Killing a tier's monsters by writing HP 0 and the dead bit skips the hand-over (it ends as a win): set HP to 1 and let the party hit them.
+
 ### Christmas patch: Phunbaba and Madam costumes from pictures (2026-12, branch `christmas_boss_special`)
 
 Hans supplied two pictures (upscaled pixel art); `build_costumes.py` reads them back and adds two entries to `data["costumes"]`.

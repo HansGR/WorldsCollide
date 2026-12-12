@@ -6,9 +6,17 @@ vanilla ROM is never committed: ask for it to be uploaded again.
 
 ## A playtest seed
 
-`uc_playtest_seed.py` is `wc.py` with one addition: an NPC on the airship deck (map 0x06, at 15, 4)
-who heals the party and starts the final boss's fight (the last tier alone, on its own background,
-with no game over). Run it from a checkout of `final-boss` with `wc.py`'s arguments:
+`uc_playtest_seed.py` is `wc.py` with two NPCs on the airship deck (map 0x06). The one at (15, 4)
+heals the party and starts the final boss's fight (the last tier alone, on its own background,
+with no game over). The one at (17, 4) starts the final battle at its third tier (Girl and Sleep):
+it shows the "Determine order" screen first, the first four of the order fight the tier, and when
+it is beaten the battle goes on to the final boss with the dead replaced from the rest of the
+order, as in the real thing. A wipe or a win brings the party back to the deck. Up to eight of the
+characters who are not in the party are listed with it (the screen holds twelve). The second NPC
+needs one change to the battle program, in these seeds only: the game takes a battle for the
+four tiers only when it starts with the first tier's formation, and here also with the third's.
+`t3_test.py` runs that NPC's script in the emulator. Run it from a checkout of `final-boss` with
+`wc.py`'s arguments:
 
 ```sh
 cd <final-boss checkout>
