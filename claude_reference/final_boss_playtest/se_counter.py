@@ -25,21 +25,26 @@ for frame in range(0, int(frames), 2):
     for c in range(4):
         base = 0x208e + c * 0x13c
         w[0x202e + c * 12 + 6], w[0x202e + c * 12 + 7], w[0x202e + c * 12 + 8] = 2, 0, 0
+        if E("MAGICFIRST"): w[0x202e + c * 12], w[0x202e + c * 12 + 1], w[0x202e + c * 12 + 2] = 2, 0, 0     # (magic in the place of fight: A alone casts)
         for i in range(1, 55): w[base + 4 * i], w[base + 4 * i + 1], w[base + 4 * i + 2], w[base + 4 * i + 3] = SPELL, 0, target, 0
         if w[0x3ed8 + 2 * c] != 0xff and not w[0x3ee4 + 2 * c] & 0x80:
             h.core.write_u16(0x3c1c + 2 * c, 9999); h.core.write_u16(0x3c08 + 2 * c, 900)
+            if E("CLEAN"): w[0x3ee4 + 2 * c] = 0; w[0x3ee5 + 2 * c] = 0
             if h.core.read_u16(0x3bf4 + 2 * c) < 6000: h.core.write_u16(0x3bf4 + 2 * c, 9999)
     if E("FAKEONCE") and frame == int(E("FAKEONCE")): w[0x3d48 + 8], w[0x3d49 + 8], w[0x3290 + 8], w[0x3291 + 8] = 2, SPELL, 0, 0; print(frame, "set: he was last hit with", id_name[SPELL], "by the first character")
     if E("KILLHELPERS") and frame == int(E("KILLHELPERS")):
         for n in range(1, 5): w[0x3ee4 + 8 + 2 * n] |= 0x80; h.core.write_u16(0x3bf4 + 8 + 2 * n, 0)
+    if E("REFLECT"): w[0x3ef8 + 8] |= 0x80
+    if E("NOREFLECT"): w[0x3ef8 + 8] &= 0x7f
     if E("HELPERHP"):
         for n in range(1, 5):
             e = 8 + 2 * n
             if w[0x3a75] & (1 << n) and not w[0x3ee4 + e] & 0x80 and h.core.read_u16(0x3bf4 + e) > 0: h.core.write_u16(0x3bf4 + e, int(E("HELPERHP")))
     h.run(2)
+    if E("DEBUG") and frame in (400, 1500): print(frame, "status", [(hex(w[0x3ee4 + 2 * c]), hex(w[0x3ee5 + 2 * c]), hex(w[0x3ef8 + 2 * c]), hex(w[0x3ef9 + 2 * c])) for c in range(4)], "list", bytes(w[0x208e:0x208e + 16]).hex(), "commands", bytes(w[0x202e:0x202e + 12]).hex(), "mp", [h.core.read_u16(0x3c08 + 2 * c) for c in range(4)])
     if E("SHOT") and frame in [int(v) for v in E("SHOT").split(",")]: h.screenshot("%s/c%05d.png" % (E("SHOTDIR"), frame))
     cur = {"shown": (w[0xb5], w[0xb6]), "he was hit with": (w[0x3d48 + 8], w[0x3d49 + 8], w[0x3290 + 8], w[0x3291 + 8]),
-           "his hp": h.core.read_u16(0x3bf4 + 8), "spirits": tuple(h.core.read_u16(0x3bf4 + 8 + 2 * n) if w[0x3a75] & (1 << n) else None for n in range(1, 5)),
+           "his hp": h.core.read_u16(0x3bf4 + 8), "his reflect": w[0x3ef8 + 8] >> 7, "spirits": tuple(h.core.read_u16(0x3bf4 + 8 + 2 * n) if w[0x3a75] & (1 << n) else None for n in range(1, 5)),
            "spirits were hit by": w[0x3eb0 + 4], "turn variable": w[0x3eb0 + 2], "party hp": tuple(h.core.read_u16(0x3bf4 + 2 * c) for c in range(4))}
     for key, value in cur.items():
         if value != prev.get(key):

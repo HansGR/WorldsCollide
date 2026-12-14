@@ -4086,6 +4086,17 @@ Playtest report: after one Flare he answered Flare to every hit; and an Ultima t
 - **Testing real casts** (`se_counter.py`): the emulator party knows no magic. Each frame write Magic (02) into command slot 3 (`$202E + c*12 + 6`) and fill the menu spell list (`$208E + c*0x13C`, 4 bytes an entry from the second: spell, 0, aiming byte, MP cost) with one spell; keys DOWN, DOWN, A, A, A, A cast it. `HELPERHP=3000` keeps Spirits under their Imploder threshold; `FAKEONCE=frame` sets "last hit with SPELL, by Magic, by the first character" once, for the sticky case; `KILLHELPERS=frame` so Fights land on him. The keys get stuck in a list after two or three casts (the battle then waits): enough for one answer. Adding B presses stopped the party acting at all.
 - **The log is ahead of the screen**: damage and the "shown" attack change when an action is resolved, some 300 frames before its animation plays. Screenshots at a logged frame show the action before.
 
+### Juggernaut: easier on casters, the earlier fight as his hard mode (2026-12-14)
+
+Playtesters: he was hardened against magic too far. Hans had the version as it was kept as `-fbhm` and changed the standard one:
+
+- **Dispel is not answered at all**, not with TekBarrier either, so "Dispel, then cast" is a strategy. Dispel (44) is unreflectable (flags 2, 0x02), so it takes his Reflect off through Reflect. The block is `FC 01 02 17, FC 02 2C 2C, FE` at the top of his counters: the command first, because FC 02 alone is sticky (see Star Eater) and every hit after a Dispel would have gone unanswered.
+- **With Reflect, a spell is answered with Crush 1 time in 3**: `F0 Crush Nothing Nothing` where it was Crush.
+- Hard mode (`self.hard_mode`): no Dispel block, Crush every time. Its script dump is identical to the standard one's before the change.
+- Emulator, real casts with Reflect kept on him: standard 10 Crush for 37 Ultima hits, hard 32 for 32; Dispel never answered, with or without Reflect, and his Reflect went off at each.
+- **Harness, casting reliably**: `MAGICFIRST=1 KEYS=A` in `se_counter.py` puts Magic in the place of Fight for every character, so A alone casts, over and over (the DOWN, DOWN route landed on Item when a character's second command was disabled, and stalled after a few casts). `REFLECT=1` / `NOREFLECT=1` hold the boss's Reflect; `CLEAN=1` clears the party's statuses.
+- Packs now have `juggernaut_hard` beside `atmorpheus_hard` (35 ROMs), and the smoke test builds `-fb juggernaut -fbhm` (155 cases).
+
 ### Negarapa: Last Rites restarted the Condemned counts (2026-12-14)
 
 Playtest report: Last Rites refreshed a low Condemned count to a higher one. The game starts the count whenever Condemned is in an attack's "status to set" for a target (`$3DD5,Y`; side effect C2/463F sets bit 5 of `$3204`, and C2/09B4 then writes the count to `$3B05,X`), whether or not the target has the status already. An ordinary status-only attack never gets that far on such a target (it misses when it changes no status, C2 near the calls at 8884/8987), but Last Rites does damage and sets Condemned in its own special effect, so it always got there. Fix in `last_rites_mod`: the effect passes over a target whose status byte (`$3EE5,Y`) has Condemned. Her own code only, no engine change. `ne_recount.py` shows it: before, counts (1, 7, 5, 11) became (18, 23, 23, 18) at Last Rites; after, they go on down. The README already said "anyone who is not condemned": the code did not do it.
