@@ -4088,7 +4088,7 @@ Playtest report: after one Flare he answered Flare to every hit; and an Ultima t
 
 ### Uncle Ulty: Train out of the second stage (2026-12-14)
 
-Hans is taking Train out of the bosses' scripts as off-theme. Uncle Ulty's turn 4 at 53% HP and below is now `Water Edge / Tentacle / Imp Sonata` (was Train first). Water Edge (attack 82, the skean) cast from a script with the default target hits the whole party: about 900 each on the emulator party. His turns above 53% still have Train twice (`Fire 3 / Train / Tentacle`, `Ice 3 / Train / Tentacle`): not asked for yet.
+Hans is taking Train out of the bosses' scripts as off-theme. Uncle Ulty's turn 4 at 53% HP and below is now `Water Edge / Tentacle / Imp Sonata` (was Train first). Water Edge (attack 82, the skean) cast from a script with the default target hits the whole party: about 900 each on the emulator party. Above 53% the two Trains are Aqua Rake (with Fire 3) and Flash Rain (with Ice 3): Train is out of his script. Aqua Rake was seen in the emulator; Flash Rain did not come up before the emulator party was wiped.
 
 ### Starting the final battle at its third tier (playtest seeds, 2026-12)
 
