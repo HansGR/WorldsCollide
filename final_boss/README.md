@@ -17,7 +17,7 @@
 | `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never the random one |
 | `stareater` | [Star Eater](#star-eater), from the extended catalog too: it calls Spirits that heal it |
 
-`-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. Only [Atmorpheus](#hard-mode--fbhm) has one so far; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
+`-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. [Atmorpheus](#hard-mode--fbhm) and [Juggernaut](#hard-mode--fbhm-juggernaut) have one; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
 ## Learning who the final boss is
 
@@ -345,7 +345,8 @@ TunnelArmr at 1.33x size, in chrome.
 7. Launcher
 
 **When hit:**
-- By Magic, X-Magic, a Lore or an Esper, always, even while he charges up: TekBarrier if he has no Reflect, otherwise Crush. Nothing else below.
+- By Dispel: nothing at all, and no TekBarrier after it. Dispel is not reflected, so it takes his Reflect off and a spell can follow.
+- By any other Magic or X-Magic, a Lore or an Esper, even while he charges up: TekBarrier if he has no Reflect, otherwise Crush / nothing / nothing. Nothing else below.
 - Below 17% HP, when damaged: nothing / Battle / Blaster
 - Below 49% HP, when damaged: nothing / Battle / Crush
 
@@ -361,6 +362,12 @@ TunnelArmr at 1.33x size, in chrome.
 - **Blaster**: instant death for each character it hits (hit rate 70 against magic block); misses those protected.
 - **Schiller**: blinds the party.
 - **Spells**, at magic defense 100: Shrapnel 3700 to 4100 and Giga Volt 3400 on one character; WaveCannon 1850 and Diffuser 1000 on each of four. Atomic Ray is fire on the whole party; Flare Star as CzarDragon's.
+
+### Hard mode (`-fbhm`): Juggernaut
+
+As he was before playtesters found him too hard on spell casters. The only difference is what he does when hit by a spell:
+
+- By Magic, X-Magic, a Lore or an Esper, always, even while he charges up: TekBarrier if he has no Reflect, otherwise Crush, every time. Dispel is answered as any other spell: he puts his Reflect back with TekBarrier at once.
 
 ---
 
@@ -739,7 +746,7 @@ On branch `door_rando_ruin_rewrite`:
 
 - Atmorpheus: when his opening Quake harms the whole party, the Blow Fish after it is not used (it was named and shown, on no one).
 - With `-fb`, the 100000 GP hint in the Fanatics' Tower names the final boss (`event/fanatics_tower.py`; a boss's `HINT_NAME` and `HINT_PRONOUN`).
-- `-fbhm`, the final boss's hard mode. Atmorpheus's is his earlier fight: Empower first in both lower lists, not charged up, counters never off.
+- `-fbhm`, the final boss's hard mode. Atmorpheus's is his earlier fight: Empower first in both lower lists, not charged up, counters never off. Juggernaut's is his earlier fight too: every spell answered, Dispel included, and Crush every time he has Reflect.
 - Atmorpheus: Empower is the third turn of the list for 53% and below (was the first), the charge is half a turn, and its text is "Vast cosmic energy focused!".
 - Atmorpheus: Empower is charged up for a turn (AtmaWeapon's text and glow), during which he does not counter, and is shown with Mind Blast's animation. Its damage is back to 1/2 of maximum HP.
 - Atmorpheus: Empower takes 1/4 of maximum HP (was 1/2): his last stage was too hard.

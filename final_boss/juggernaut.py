@@ -68,6 +68,7 @@ class Juggernaut(FinalBoss):
     NO_MIRROR_CAST = "Diffuser"
 
     HIT_BY_COMMAND, NOT_CHARGING = 0x01, 0x15                   # script conditions
+    HIT_BY_SPELL = 0x02                                         # script condition: the spell he was last hit with
     LACKS_STATUS, SELF, REFLECT = 0x09, 0x36, 23                # a script condition, its target and the status's number
     SET_STATUS, SHELL = 0x0b, 21                                # a script's misc command: a status on himself (its number)
     DEFAULT, ALL_CHARACTERS, RANDOM_CHARACTER = 0x47, 0x43, 0x44    # targets: the attack's own, the party, one of it
@@ -166,7 +167,18 @@ class Juggernaut(FinalBoss):
         instructions = script.instructions
         counters = instructions.index(ai_instr.EndIf(), instructions.index(ai_instr.EndMainLoop()))
         barrier, crush_answer = (name_id[name] for name in self.MAGIC_ANSWERS)
-        answer = []
+        # in his hard mode (-fbhm) that is every time, dispel too. otherwise dispel is not
+        # answered at all (so it can take his reflect off, and a spell can follow), and with
+        # reflect he answers 1 time in 3
+        # (the spell he was last hit with is kept through hits that are not spells, the command
+        # is not: the command first, or every hit after a dispel would go unanswered)
+        nothing, dispel = name_id["Nothing"], name_id["Dispel"]
+        crush_spell = ai_instr.Spell(crush_answer) if self.hard_mode else ai_instr.RandomAttack(crush_answer, nothing, nothing)
+        answer = [] if self.hard_mode else [
+            ai_instr.If(self.HIT_BY_COMMAND, self.MAGIC, self.X_MAGIC),
+            ai_instr.If(self.HIT_BY_SPELL, dispel, dispel),
+            ai_instr.EndIf(),
+        ]
         for commands in ((self.MAGIC, self.X_MAGIC), (self.LORE, self.SUMMON)):
             answer += [
                 # without reflect: tekbarrier (it can be reflected itself: with reflect it would bounce to the party)
@@ -178,7 +190,7 @@ class Juggernaut(FinalBoss):
                 # with it: crush
                 ai_instr.If(self.HIT_BY_COMMAND, *commands),
                 ai_instr.SetTarget(self.DEFAULT),
-                ai_instr.Spell(crush_answer),
+                crush_spell,
                 ai_instr.EndIf(),
             ]
         script.insert(counters + 1, answer)
