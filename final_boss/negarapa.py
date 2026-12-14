@@ -233,7 +233,9 @@ class Negarapa(FinalBoss):
 
     def last_rites_mod(self):
         # last rites' special effect, for each target hit: condemned, unless the target is
-        # protected from instant death (as the condemned attack itself misses them) or from the status
+        # protected from instant death (as the condemned attack itself misses them) or from the
+        # status, or is condemned already: setting the status again starts its count again,
+        # which gave one whose count was low a new, higher one
         # y = the target. 8 bit a, x and y
         from memory.space import Bank, Write
         import instruction.asm as asm
@@ -241,6 +243,7 @@ class Negarapa(FinalBoss):
         NOTHING = 0x388c
         relic_effects, death_protection = 0x3aa1, 0x04
         vulnerable, status_to_set = 0x331d, 0x3dd5      # the second status byte: not protected from, to set
+        status = 0x3ee5                                 # and as it is now
 
         pointer = TARGET_EFFECTS + self.LAST_RITES_EFFECT * 2
         assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
@@ -248,6 +251,9 @@ class Negarapa(FinalBoss):
             asm.LDA(relic_effects, asm.ABS_Y),
             asm.AND(death_protection, asm.IMM8),
             asm.BNE("DONE"),
+            asm.LDA(status, asm.ABS_Y),
+            asm.AND(self.CONDEMNED_STATUS, asm.IMM8),
+            asm.BNE("DONE"),                        # (condemned already: the count goes on as it is)
             asm.LDA(self.CONDEMNED_STATUS, asm.IMM8),
             asm.AND(vulnerable, asm.ABS_Y),
             asm.ORA(status_to_set, asm.ABS_Y),
