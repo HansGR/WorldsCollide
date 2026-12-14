@@ -4086,6 +4086,10 @@ Playtest report: after one Flare he answered Flare to every hit; and an Ultima t
 - **Testing real casts** (`se_counter.py`): the emulator party knows no magic. Each frame write Magic (02) into command slot 3 (`$202E + c*12 + 6`) and fill the menu spell list (`$208E + c*0x13C`, 4 bytes an entry from the second: spell, 0, aiming byte, MP cost) with one spell; keys DOWN, DOWN, A, A, A, A cast it. `HELPERHP=3000` keeps Spirits under their Imploder threshold; `FAKEONCE=frame` sets "last hit with SPELL, by Magic, by the first character" once, for the sticky case; `KILLHELPERS=frame` so Fights land on him. The keys get stuck in a list after two or three casts (the battle then waits): enough for one answer. Adding B presses stopped the party acting at all.
 - **The log is ahead of the screen**: damage and the "shown" attack change when an action is resolved, some 300 frames before its animation plays. Screenshots at a logged frame show the action before.
 
+### Uncle Ulty: Train out of the second stage (2026-12-14)
+
+Hans is taking Train out of the bosses' scripts as off-theme. Uncle Ulty's turn 4 at 53% HP and below is now `Water Edge / Tentacle / Imp Sonata` (was Train first). Water Edge (attack 82, the skean) cast from a script with the default target hits the whole party: about 900 each on the emulator party. His turns above 53% still have Train twice (`Fire 3 / Train / Tentacle`, `Ice 3 / Train / Tentacle`): not asked for yet.
+
 ### Starting the final battle at its third tier (playtest seeds, 2026-12)
 
 Testers wanted to reach the final boss as in the real thing: weakened by tier 3 (Girl and Sleep), with replacements from the order. The playtest seeds have a second airship NPC for it (`uc_playtest_seed.py`).
