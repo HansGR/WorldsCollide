@@ -124,6 +124,8 @@ class UncleUlty(FinalBoss):
         # at 53% hp and below, the turns after goner
         script.replace(ai_instr.RandomAttack(special, train, revenger),      # (revenger is imp sonata)
                        ai_instr.RandomAttack(special, clean_sweep, revenger))
+        script.replace(ai_instr.RandomAttack(train, special, revenger),
+                       ai_instr.RandomAttack(name_id["Water Edge"], special, revenger))
 
     def data_mod(self, data):
         from data.spell_names import name_id

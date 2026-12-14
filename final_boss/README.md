@@ -120,7 +120,7 @@ Ultros at 2x size.
 1. "Gwee-hee-hee...", "It's my special recipe!", and he charges up as a shrimp appears
 2. Gumbo
 3. Tentacle / CleanSweep / Imp Sonata, then Tentacle / nothing / nothing
-4. Train / Tentacle / Imp Sonata, then Tentacle / Tentacle / nothing
+4. Water Edge / Tentacle / Imp Sonata, then Tentacle / Tentacle / nothing
 
 **Above 53% HP:**
 1. Tsunami
