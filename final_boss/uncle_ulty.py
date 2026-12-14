@@ -58,9 +58,6 @@ class UncleUlty(FinalBoss):
     GRAB_TIME, HOLD_TIME = 8, 10            # (a unit of the timer is about 2 seconds)
     SEIZING_VARIABLE, SEIZING_BIT = 36, 7   # the game sets it while he holds someone
     BIT_SET, BIT_CLEAR, TIMER_ABOVE, HAS_STATUS, LACKS_STATUS = 0x14, 0x15, 0x0b, 0x08, 0x09     # script conditions
-    AT_LEAST, TURN = 0x0d, 2                # condition: a script variable is at least; the variable for his turns above 53% hp
-    ONE_IN_THREE, ONE_IN_TWO = 85, 128      # of 256
-    THROW, TRIDENT = 0x01, 30               # a script's item command: thrown, not used; the item
     SLOW_STATUS = 18                        # a status's number: 16 to 23 are the third byte's
     CHARACTERS, DEFAULT = [0x48, 0x49, 0x4a, 0x4b], 0x47    # targets: each of the party, the attack's own
     RESET_TIMER = (0x00, 0x00)              # a script's misc command
@@ -124,32 +121,10 @@ class UncleUlty(FinalBoss):
         script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special),
                        ai_instr.RandomAttack(clean_sweep, nothing, special))
 
-        # and el nino where train was, in the turn with fire 3
-        script.replace(ai_instr.RandomAttack(name_id["Fire 3"], train, special),
-                       ai_instr.RandomAttack(name_id["Fire 3"], name_id["El Nino"], special))
-        # in the turn with ice 3 he throws a trident where train was. a throw is a command of
-        # its own, which a choice of three attacks cannot hold: that turn is three blocks, one
-        # for each (1 in 3, then 1 in 2, then what is left), above the turns before it. the
-        # turns' block ends by saying that this turn is next (TURN = 1), each of the three that
-        # the turns after it are (2), and those, a block of their own, that it starts again (0)
-        instructions = script.instructions
-        ice = instructions.index(ai_instr.RandomAttack(name_id["Ice 3"], train, special))
-        end = instructions.index(ai_instr.EndMainLoop())
-        start = max(index for index in range(ice) if instructions[index] == ai_instr.EndIf()) + 1
-        before, after = instructions[start : ice - 1], instructions[ice + 2 : end]
-        assert instructions[ice - 1] == instructions[ice + 1] == ai_instr.EndTurn() and ice < end
-        assert not any(instruction == ai_instr.EndIf() for instruction in after)
-        def turn(number):
-            return ai_instr.If(self.AT_LEAST, self.TURN, number)
-        def next_turn(number):
-            return ai_instr.Arithmetic(self.TURN, number)
-        trident = ai_instr.RandomItem(self.THROW, self.TRIDENT, self.TRIDENT)
-        instructions[start : end] = (
-            [turn(2)] + after + [next_turn(0), ai_instr.EndIf()]
-            + [turn(1), ai_instr.If(CHANCE, self.ONE_IN_THREE, 0), next_turn(2), trident, ai_instr.EndIf()]
-            + [turn(1), ai_instr.If(CHANCE, self.ONE_IN_TWO, 0), next_turn(2), ai_instr.Spell(name_id["Ice 3"]), ai_instr.EndIf()]
-            + [turn(1), next_turn(2), ai_instr.Spell(special), ai_instr.EndIf()]
-            + before + [next_turn(1)])
+        # and el nino and water edge where train was, in the turns with fire 3 and ice 3
+        for spell, water in (("Fire 3", "El Nino"), ("Ice 3", "Water Edge")):
+            script.replace(ai_instr.RandomAttack(name_id[spell], train, special),
+                           ai_instr.RandomAttack(name_id[spell], name_id[water], special))
 
         # at 53% hp and below, the turns after goner
         script.replace(ai_instr.RandomAttack(special, train, revenger),      # (revenger is imp sonata)

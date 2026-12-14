@@ -127,7 +127,7 @@ Ultros at 2x size.
 2. Battle / nothing / Tentacle
 3. Fire 3 / El Nino / Tentacle
 4. Battle / nothing / Tentacle
-5. Ice 3 / a thrown Trident / Tentacle (the Trident is on one character and does 9999: a throw's damage grows with the square of the thrower's level and ignores defense)
+5. Ice 3 / Water Edge / Tentacle
 6. Battle / nothing / Tentacle
 7. CleanSweep / nothing / Tentacle
 
