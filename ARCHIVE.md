@@ -4086,9 +4086,27 @@ Playtest report: after one Flare he answered Flare to every hit; and an Ultima t
 - **Testing real casts** (`se_counter.py`): the emulator party knows no magic. Each frame write Magic (02) into command slot 3 (`$202E + c*12 + 6`) and fill the menu spell list (`$208E + c*0x13C`, 4 bytes an entry from the second: spell, 0, aiming byte, MP cost) with one spell; keys DOWN, DOWN, A, A, A, A cast it. `HELPERHP=3000` keeps Spirits under their Imploder threshold; `FAKEONCE=frame` sets "last hit with SPELL, by Magic, by the first character" once, for the sticky case; `KILLHELPERS=frame` so Fights land on him. The keys get stuck in a list after two or three casts (the battle then waits): enough for one answer. Adding B presses stopped the party acting at all.
 - **The log is ahead of the screen**: damage and the "shown" attack change when an action is resolved, some 300 frames before its animation plays. Screenshots at a logged frame show the action before.
 
-### Uncle Ulty: Train out of the second stage (2026-12-14)
+### Uncle Ulty: Train out of his script, and the water attacks (2026-12-14)
 
-Hans is taking Train out of the bosses' scripts as off-theme. Uncle Ulty's turn 4 at 53% HP and below is now `Water Edge / Tentacle / Imp Sonata` (was Train first). Water Edge (attack 82, the skean) cast from a script with the default target hits the whole party: about 900 each on the emulator party. Above 53% the two Trains are Aqua Rake (with Fire 3) and Flash Rain (with Ice 3): Train is out of his script. Aqua Rake was seen in the emulator; Flash Rain did not come up before the emulator party was wiped.
+Hans is taking Train out of the bosses' scripts as off-theme. Uncle Ulty has none left:
+
+- At 53% HP and below, turn 4: `Water Edge / Tentacle / Imp Sonata` (was Train first).
+- Above 53%: `Fire 3 / El Nino / Tentacle` and `Ice 3 / Flash Rain / Tentacle` (were Train second). Aqua Rake was there for an hour and Hans replaced it with El Nino once the split damage was pointed out.
+- Seen in the emulator, cast from his script with the default target, on the party: Water Edge about 900 each, Aqua Rake about 650, El Nino about 1100. Flash Rain did not come up before the emulator party was wiped.
+
+**Water-elemental attacks (vanilla data), and what power means.** An attack's flags byte 1 (record byte 2; attacks are 14 bytes at `0x46ac0`: targets, elements, flags 1-3, MP, power, flags 4, hit rate, special effect, 4 status bytes) has 0x40 "damage is not split": without it, damage is halved when the attack has more than one target. Compare powers only after that.
+
+| Attack (id) | Elements | Power | Split | On a party |
+|---|---|---|---|---|
+| El Nino (111) | water | 61 | no | 61 |
+| CleanSweep (141) | water | 50 | no | 50 |
+| Water Edge (82) | water | 100 | yes | ~50 |
+| Aqua Rake (142) | water, wind | 71 | yes | ~35 |
+| Flash Rain (190) | water, ice | 60 | yes | ~30 |
+| Sea Song / Bismark (61) | water | 58 | yes | ~29 |
+| Acid Rain (169) | water, poison | 25 | no | 25, and Seizure |
+
+Trident (item 30, power 93) is the only water weapon. **A weapon's elements are byte 15 of its item record** (30 bytes at `0x185000`; byte 20 power, 21 hit rate), not byte 4: the first scan read byte 4 and found nothing, and Hans caught it. Check a known case (Trident, Flame Sabre) before trusting a scan of item data.
 
 ### Starting the final battle at its third tier (playtest seeds, 2026-12)
 
