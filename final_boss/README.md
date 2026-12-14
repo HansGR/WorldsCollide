@@ -125,9 +125,9 @@ Ultros at 2x size.
 **Above 53% HP:**
 1. Tsunami
 2. Battle / nothing / Tentacle
-3. Fire 3 / Train / Tentacle
+3. Fire 3 / Aqua Rake / Tentacle
 4. Battle / nothing / Tentacle
-5. Ice 3 / Train / Tentacle
+5. Ice 3 / Flash Rain / Tentacle
 6. Battle / nothing / Tentacle
 7. CleanSweep / nothing / Tentacle
 

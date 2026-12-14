@@ -117,9 +117,14 @@ class UncleUlty(FinalBoss):
         first_turn = script.instructions.index(ai_instr.EndIf())
         script.insert(first_turn + 1, blocks)
 
-        # above 53% hp, every other turn (fire 3 and ice 3 stay)
+        # above 53% hp, his last turn
         script.replace(ai_instr.RandomAttack(name_id["Bolt 3"], nothing, special),
                        ai_instr.RandomAttack(clean_sweep, nothing, special))
+
+        # and aqua rake and flash rain where train was, in the turns with fire 3 and ice 3
+        for spell, water in (("Fire 3", "Aqua Rake"), ("Ice 3", "Flash Rain")):
+            script.replace(ai_instr.RandomAttack(name_id[spell], train, special),
+                           ai_instr.RandomAttack(name_id[spell], name_id[water], special))
 
         # at 53% hp and below, the turns after goner
         script.replace(ai_instr.RandomAttack(special, train, revenger),      # (revenger is imp sonata)
