@@ -754,6 +754,22 @@ On branch `door_rando_ruin_rewrite`:
 
 # Change history
 
+**2026-12-17**
+
+- King Pug: the Weakness spell is a turn of its own twice in each of his three lists (it was one choice of three in one turn), so his weakness can be read and used; Train is in two turns (was seven). The spell for a weakness to bolt is Aero (was W Wind, which is not of the wind element).
+- King Pug: Grudge Ray is no longer his first turn. It comes once, the first time his HP is at 53% or below, after a turn of charging up in which he answers no hit.
+- King Pug has a hard mode (`-fbhm`): his fight as it was before these two changes.
+
+**2026-12-14**
+
+- Juggernaut: Dispel is not answered at all (it takes his Reflect off, and a spell can follow), and with Reflect he answers a spell with Crush 1 time in 3 (was every time). His fight as it was is his hard mode (`-fbhm`).
+- **Fix:** Negarapa's Last Rites started the count of a character who was condemned already again, so a low count became a new, higher one. It now leaves that count alone.
+- Uncle Ulty: no Train left. Below 53% HP it is Water Edge; above, El Nino (with Fire 3) and Water Edge (with Ice 3). (Aqua Rake and Flash Rain were tried: their damage is split between targets. A thrown Trident was tried: it does 9999.)
+
+**2026-12-12**
+
+- **Fix:** Star Eater, once hit by Flare, answered Flare to every hit after; and an Ultima that left Spirits hurt got no Ultima back. Its answers to Ultima, Meteor and Flare are now for spells cast as magic only (a weapon's spell is not answered), a Spirit tells it which spell they were hit by, and its Ultima and Meteor are on the whole party.
+
 **2026-12-09**
 
 - Star Eater, the second boss of the extended catalog: it calls up to four Spirits, with sprites drawn for both.
