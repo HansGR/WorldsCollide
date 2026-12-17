@@ -17,7 +17,7 @@
 | `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never the random one |
 | `stareater` | [Star Eater](#star-eater), from the extended catalog too: it calls Spirits that heal it |
 
-`-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. [Atmorpheus](#hard-mode--fbhm) and [Juggernaut](#hard-mode--fbhm-juggernaut) have one; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
+`-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. [Atmorpheus](#hard-mode--fbhm), [Juggernaut](#hard-mode--fbhm-juggernaut) and [King Pug](#hard-mode--fbhm-king-pug) have one; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
 ## Learning who the final boss is
 
@@ -265,6 +265,31 @@ After a Cleaver his list starts again at its first turn. When his HP crosses int
 - **Weakness spell**: the spell Master Pug casts for his current weakness (fire: Ice 3, ice: Fire 3, bolt: Aero, poison: Pearl, wind: Bolt 3, pearl: Bio, earth: CleanSweep, water: Quake). Battle before his first WallChange.
 - **Lullaby**: Sleep on the whole party at a hit rate of 90; not stopped by Reflect or Runic.
 - **Stop** (one character) and **Slow 2** (whole party): the spells.
+
+### Hard mode (`-fbhm`): King Pug
+
+As he was before playtesters asked for a way to use magic against him and for time before Grudge Ray. His attacks and what he does when hit are the same, except that he never charges up, so he answers every hit. (The Weakness spell for bolt is Aero here too.)
+
+**First turn:** "......", his lantern lights up, and Grudge Ray, before the party can act. It does not come again.
+
+**Below 13% HP** (3 steps):
+1. Stab, then Stab / Train / Stop
+2. Stab, then Stab / Train / Stop
+3. Stab, then Stab / Train / Stop
+
+**At 53% HP and below** (4 steps):
+1. Stab / Life Mine / Lullaby, then Stab / Battle / Battle
+2. Train / Stab / Stop, then Stab / Stab / Battle
+3. Stab / Life Mine / Slow 2, then Stab / Battle / Battle
+4. Train / Stab / Lullaby, then Stab / Stab / Battle
+
+**Above 53% HP** (6 steps):
+1. Battle / Slow 2 / Stab
+2. Weakness spell / Train / Stab
+3. Battle / Stop / Stab
+4. Life Mine / Train / Stab
+5. Battle / Slow 2 / Stab
+6. Stop / Lullaby / Stab
 
 ---
 
@@ -748,7 +773,7 @@ On branch `door_rando_ruin_rewrite`:
 
 - Atmorpheus: when his opening Quake harms the whole party, the Blow Fish after it is not used (it was named and shown, on no one).
 - With `-fb`, the 100000 GP hint in the Fanatics' Tower names the final boss (`event/fanatics_tower.py`; a boss's `HINT_NAME` and `HINT_PRONOUN`).
-- `-fbhm`, the final boss's hard mode. Atmorpheus's is his earlier fight: Empower first in both lower lists, not charged up, counters never off. Juggernaut's is his earlier fight too: every spell answered, Dispel included, and Crush every time he has Reflect.
+- `-fbhm`, the final boss's hard mode. Atmorpheus's is his earlier fight: Empower first in both lower lists, not charged up, counters never off. Juggernaut's is his earlier fight too: every spell answered, Dispel included, and Crush every time he has Reflect. King Pug's as well: Grudge Ray as his first turn, the Weakness spell in one turn only, more Train.
 - Atmorpheus: Empower is the third turn of the list for 53% and below (was the first), the charge is half a turn, and its text is "Vast cosmic energy focused!".
 - Atmorpheus: Empower is charged up for a turn (AtmaWeapon's text and glow), during which he does not counter, and is shown with Mind Blast's animation. Its damage is back to 1/2 of maximum HP.
 - Atmorpheus: Empower takes 1/4 of maximum HP (was 1/2): his last stage was too hard.

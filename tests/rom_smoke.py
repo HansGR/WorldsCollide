@@ -34,6 +34,7 @@ EXTRA_FLAGS = [
     "-fb atmorpheus",
     "-fb atmorpheus -fbhm",
     "-fb juggernaut -fbhm",
+    "-fb kingpug -fbhm",
     "-fb darkunicorn",
     "-fb stareater",
     "-fb random",

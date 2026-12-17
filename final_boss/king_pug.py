@@ -153,6 +153,37 @@ class KingPug(FinalBoss):
             ai_instr.EndIf(),
         ]
 
+        # his turns, by his hp. in his hard mode (-fbhm) they are as they were before he was made
+        # easier: the weakness spell in one turn only and 1 time in 3, more train, and grudge
+        # ray as his first turn (below)
+        if self.hard_mode:
+            grudge = []
+            last_turns = walk(*[[special, (special, train, stop)]] * self.STEPS_LAST_PHASE)
+            second_turns = walk([(special, life_mine, lullaby), (special, battle, battle)],
+                                [(train, special, stop), (special, special, battle)],
+                                [(special, life_mine, slow), (special, battle, battle)],
+                                [(train, special, lullaby), (special, special, battle)])
+            first_turns = walk((battle, slow, special),
+                               (WEAKNESS, train, special),
+                               (battle, stop, special),
+                               (life_mine, train, special),
+                               (battle, slow, special),
+                               (stop, lullaby, special), target = False)
+        else:
+            last_turns = walk([WEAKNESS, (special, slow, stop)],
+                              [special, (special, train, stop)],
+                              [WEAKNESS, (special, slow, stop)])
+            second_turns = walk([(special, life_mine, lullaby), (special, battle, nothing)],
+                                [WEAKNESS, (special, battle, nothing)],
+                                [(special, train, slow), (special, battle, nothing)],
+                                [WEAKNESS, (special, battle, nothing)])
+            first_turns = walk((battle, slow, special),
+                               WEAKNESS,
+                               (battle, stop, special),
+                               (battle, life_mine, special),
+                               WEAKNESS,
+                               (battle, lullaby, special), target = False)   # (as kefka's own turns there: no room for more)
+
         instructions[first_turn + 1:end] = (
             grudge
             # the cleaver, when he has the steps of his hp
@@ -160,26 +191,22 @@ class KingPug(FinalBoss):
             + [second_phase] + cleaver_after(self.STEPS_SECOND_PHASE)
             + cleaver_after(self.STEPS_FIRST_PHASE)
             # below 13% hp
-            + [last_phase]
-            + walk([WEAKNESS, (special, slow, stop)],
-                   [special, (special, train, stop)],
-                   [WEAKNESS, (special, slow, stop)])
-            + [ai_instr.EndIf()]
+            + [last_phase] + last_turns + [ai_instr.EndIf()]
             # at 53% hp and below
-            + [second_phase]
-            + walk([(special, life_mine, lullaby), (special, battle, nothing)],
-                   [WEAKNESS, (special, battle, nothing)],
-                   [(special, train, slow), (special, battle, nothing)],
-                   [WEAKNESS, (special, battle, nothing)])
-            + [ai_instr.EndIf()]
+            + [second_phase] + second_turns + [ai_instr.EndIf()]
             # above 53% hp
-            + walk((battle, slow, special),
-                   WEAKNESS,
-                   (battle, stop, special),
-                   (battle, life_mine, special),
-                   WEAKNESS,
-                   (battle, lullaby, special), target = False)   # (as kefka's own turns there: no room for more)
+            + first_turns
         )
+
+        if self.hard_mode:
+            # his first turn (where the battle's first turn is known, once, as he appears: before
+            # the party has a turn): "......" as his lantern lights up, and grudge ray at once
+            script.insert(first_turn, [
+                message,
+                ai_instr.Animate(self.LAUGHING_HEAD, self.HIM, 0x00),
+                ai_instr.SetTarget(self.DEFAULT),
+                ai_instr.Spell(grudge_ray),
+            ])
 
         # hit below 49% hp: life mine for hyperdrive (master pug answers with step mine)
         script.replace(ai_instr.RandomAttack(nothing, battle, name_id["HyperDrive"]),
@@ -207,7 +234,9 @@ class KingPug(FinalBoss):
         script.insert(counters + 1, [
             ai_instr.If(DAMAGED, 0x00, 0x00),           # the hit damaged him (tested for every hit)
             ai_instr.If(0x04, self.ANY_ELEMENT, 0x00),  # and it had an element
+        ] + ([] if self.hard_mode else [
             ai_instr.If(self.BIT_CLEAR, *charging),     # not while he charges up
+        ]) + [
             ai_instr.SetTarget(self.SELF),
             ai_instr.Spell(name_id["WallChange"]),
             ai_instr.EndIf(),
