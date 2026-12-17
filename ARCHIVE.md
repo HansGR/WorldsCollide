@@ -3644,7 +3644,7 @@ repeat limits). Nothing of that is built yet; this is the groundwork.
 
 ---
 
-## Final bosses: what is current (index, 2026-12-08) — read this first
+## Final bosses: what is current (index, 2026-12-17) — read this first
 
 The sections below are a log, oldest first: later ones correct earlier ones. The state of the bosses themselves is `final_boss/README.md` on branch `final-boss` (kept exact; fact-checked against built ROMs 2026-12-07). This index says where the engine knowledge is and which older statements no longer hold.
 
@@ -3661,6 +3661,13 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Flags and ways to learn the boss: `-fbhm` in "Hard mode (`-fbhm`), half-turn charge"; the Fanatics' Tower hint in "The final boss hint in the Fanatics' Tower"; the objective result in "The Secret Book objective result" (rare items, their names and descriptions).
 - Monster ATB and a half-length wait: "Hard mode (`-fbhm`), half-turn charge". Two turns that must follow each other across HP stages, and what a block that runs to its `FE` does to the lists below: "Atmorpheus: a charge that a stage change interrupted". A script condition of a boss's own (slot 0x0a, shared with CHANCE and DAMAGED): "Atmorpheus: no aftershock when the Quake spared no one".
 - Field dialog (TEXT1, `<wait 60 frame>`) against battle text (TEXT3, `<wait 60 frames>`), and reading a dialog back from a ROM: "The final boss hint in the Fanatics' Tower".
+- Hard modes (`-fbhm`): Atmorpheus, Juggernaut and King Pug each keep an earlier, harder form: "Hard mode (`-fbhm`), half-turn charge", "Juggernaut: easier on casters ...", "King Pug's hard mode". Ask whether to keep a hard mode before changing a boss for difficulty.
+- "Hit by spell" (`FC 02`) keeps the last spell through hits that are not spells; test the command (`FC 01`) first. Counters run from the last monster to the first, so a helper's answer lands before the boss's: "Star Eater: FC 02 (hit by spell) is sticky ...".
+- Change a boss's script, not the battle program, when the script can do it, and scope any hook to the boss: same section.
+- Split damage (compare powers only after it), the water attacks, a weapon's element byte, a thrown item in a script and why it does 9999: "Uncle Ulty: Train out of his script, and the water attacks". `WEAKNESS` and `THROW` attack values: "King Pug: the Weakness spell for sure, less Train".
+- Condemned's count starts again whenever the status is set: "Negarapa: Last Rites restarted the Condemned counts".
+- The final battle's four tiers (how they are chained, drawn and scored; the order screen; starting at tier 3 in test seeds): "Starting the final battle at its third tier".
+- Driving real casts in the emulator (`se_counter.py`: `MAGICFIRST`, `REFLECT`, `WEAK`, `HPFROM`, `HOLDHP`): "Star Eater: FC 02 ...", "Juggernaut: easier on casters ...", "King Pug: the Weakness spell ...".
 - Openers and the three rules for them: "Openers review". Design direction from playtests: "Final bosses, 2026-11-30 and 12-01".
 
 **Superseded statements in the sections below**
@@ -3669,12 +3676,16 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Atmorpheus's charge and Empower are no longer two turns of one list ("Hard mode ..." describes them so): Empower is a block of its own above the stages, see "Atmorpheus: a charge that a stage change interrupted". His opening Blow Fish is not queued when the Quake spares no one.
 - Dark Unicorn was reworked 2026-12-08 ("Dark Unicorn, third pass"): the Aegis is permanent and lets a third of the damage through, nothing lowers it, levels +0, blows 3x. Earlier sections describe invulnerability, the lowering animation (0x13, gone) and +5 levels.
 - Dark Unicorn's "Doom Aegis" is DeathAegis; its sprite is the game's Unicorn esper at 2x, not a conversion of the picture (`sprite_tools/convert.py` is for pictures that are *not* a game sprite: compare with the ROM first).
-- King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage.
+- King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage. Since 2026-12-17 it is not his opener: once, at 53% HP, after a turn of charging up (the opener is his hard mode's). His lists have the Weakness spell twice each, and Aero for bolt.
+- Train is out of Uncle Ulty's script (Water Edge, El Nino) and is rarer in King Pug's; Ultimaro's went earlier. Earlier lists with Train are out of date.
+- Juggernaut no longer answers Dispel, and with Reflect answers a spell with Crush 1 time in 3 ("Juggernaut never answers magic" and later notes describe every time: that is his hard mode).
+- Star Eater answers Ultima, Meteor and Flare only when cast as magic; Ultima and Meteor answers are on the whole party.
+- Negarapa's Last Rites leaves a condemned character's count alone.
 - Negarapa has no charge-up and never stops countering; her stages are 60% and 25%.
-- Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 153 (with `-fb atmorpheus -fbhm` and a Secret Book objective).
+- Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 156 since 2026-12-17 (was 153; with `-fb atmorpheus -fbhm` and a Secret Book objective).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: `261209d`). The roster zip also holds `..._atmorpheus_hard.smc` (`-fbhm`).
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: roster `261217c`, extended `261212f`). The roster zip also holds the hard modes (`-fbhm`): `..._atmorpheus_hard.smc`, `..._juggernaut_hard.smc`, `..._kingpug_hard.smc`; 39 ROMs in all. Every playtest ROM has two NPCs on the airship deck: the final boss alone, and the final battle from its third tier.
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4070,100 +4081,6 @@ The tool is now in the repo: `tools/christmas_final_battle/` on branch `christma
 - **Free room the script pointers reach:** CF/CF50-D0CF (in `memory/free.py`, still all 0xFF in rolled roms) is inside CF/8700 + 16 bits, and also inside the battle text pointers' reach (base CF/0000). Battle text ids 142-255 all point at the last text: they are free ids. Bank C2's vanilla free room at C2/6469-67FF still has FF runs in a rolled rom (take from the end).
 - **Text before one of three random attacks:** a script cannot attach a text to one outcome of `F0 a b c`. Split into blocks under the same conditions: `[chance 85/256] text, attack` / `[chance 128/256] second` / third, which keeps 1/3 each.
 
-### Star Eater: FC 02 (hit by spell) is sticky, and a helper's counter can replace it (2026-12)
-
-Playtest report: after one Flare he answered Flare to every hit; and an Ultima that left Spirits hurt got no Ultima back. Both come from C2/35E3, which records for each target of each attack the command (`$3D48,Y`, always) but the spell (`$3D49,Y`) and its attacker (`$3291,Y`) **only when the attack has a spell number** (`$3410` not FF).
-
-- **Sticky**: a Fight, tool or skill leaves the last spell and caster in place, and any hit runs the counter script, so `FC 02 spell` stays true until another spell lands. This is the vanilla engine; any script using FC 02 has it.
-- **Replaced**: counter records run from the highest monster index down (loop at C2/4C5D), each to completion. A Spirit's Imploder (a spell, cast on Star Eater as a counter) lands before Star Eater's own counter script is read, and overwrites `$3D49`.
-- **First fix, taken out**: a hook over C2/35F3-3600 (no spell → forget the last one; a monster's counter on a monster not recorded), then scoped to Star Eater as the target by enemy id (`$33A8,Y`). It worked, but Hans: do not change the battle program for a boss when the script can do it, even at the cost of a behaviour (weapon procs are no longer answered).
-- **Final fix, script only**:
-  - Answers are `FC 01 02 17` (hit by the Magic or X-Magic command) and then `FC 02 spell`. `$3D48` is rewritten on every hit, so a Fight after a Flare fails the first condition. Ragnarok's Flare comes with command 00 and is not answered. Both conditions leave the caster as the target, so no `F1` is needed.
-  - The Spirits' counter script starts `FC 01 02 17, FC 02 ultima meteor, F8 var=1, FC 02 meteor meteor, F8 var=2, FC 12 (dead), FE`: statements between conditions are carried out as they are read, so one block records which spell without a never-true condition per case (23 bytes where two blocks were 34). Star Eater's counter starts with `FC 0D var 2 → var=0, F1 43, Meteor` and the same for 1 and Ultima.
-  - Hans: Ultima and Meteor always target the whole party (their animation says so, and the player cannot aim them at one), so every answer with them has `F1 43`; only Flare goes to the caster. A real Flare cast was tested: answered at the caster.
-  - That deferred answer is on all the party (`F1 43`). `F1 44` (one character at random) with Ultima played the animation and damaged nobody; with Meteor it hit one. Not looked into.
-  - Script room: 56 bytes were free with default flags before this; the first draft (two flag bits, a clearing block each turn) needed 91. The final one builds with default, heavy and testing flags, margin not measured.
-- **Testing real casts** (`se_counter.py`): the emulator party knows no magic. Each frame write Magic (02) into command slot 3 (`$202E + c*12 + 6`) and fill the menu spell list (`$208E + c*0x13C`, 4 bytes an entry from the second: spell, 0, aiming byte, MP cost) with one spell; keys DOWN, DOWN, A, A, A, A cast it. `HELPERHP=3000` keeps Spirits under their Imploder threshold; `FAKEONCE=frame` sets "last hit with SPELL, by Magic, by the first character" once, for the sticky case; `KILLHELPERS=frame` so Fights land on him. The keys get stuck in a list after two or three casts (the battle then waits): enough for one answer. Adding B presses stopped the party acting at all.
-- **The log is ahead of the screen**: damage and the "shown" attack change when an action is resolved, some 300 frames before its animation plays. Screenshots at a logged frame show the action before.
-
-### King Pug: the Weakness spell for sure, less Train (2026-12-17)
-
-A playtester and Hans: the script implied his WallChange weakness could be read and used, but the Weakness spell was one choice of three in one turn of one list. Hans's lists (in the README): the Weakness spell alone as a turn, twice in each of the three lists (above 53%: turns 2 and 5; at 53% and below: first action of turns 2 and 4; below 13%: first action of turns 1 and 3), Train once in the lower two lists and gone from the first, "nothing" where the second list had a second Battle. Bolt's spell is Aero (143): Master Pug's W Wind is not wind-elemental.
-
-- `WEAKNESS` (0x65, `data/enemy_script_custom_commands.py`) works alone as an attack as well as in an `F0` choice. A script dump shows it as "Wind Slash".
-- The same file has `THROW` (0x64), an attack value that throws an item, usable inside an `F0`: the three-block construction made for Uncle Ulty's Trident was not needed. Look there first next time.
-- Emulator (`se_counter.py` with `WEAK=04` etc., which holds `$3BE0 + 8`, his weak elements; `HOLDHP=percent`): weak to bolt → Aero twice a cycle; weak to fire at 40% HP → Ice 3 in turns 2 and 4; no weakness at 10% → Battle in turns 1 and 3.
-- **Grudge Ray is no longer his opener** (the playtester: stop and slow before the party can act, no chance to get Haste 2 up). Hans chose: once, the first time his HP is at 53% or below, with the charge back so the party has a turn without counters. The block is first in his turns (above the Cleaver, which would otherwise run between the two turns and clear the block's place): `HP <= 53%, FC 15 flags 1 (not done) → set bit 0 (charging), "......", lantern, FD, Grudge Ray, clear bit 0, set bit 1, FE`. The "done" bit is set last because the block's conditions are read again for its second turn. Variable 0 bit 0 is final Kefka's own charging bit, which his when-hit blocks already ask about (`FC 15 00 00`); the WallChange answer got the same condition. Emulator (`HPFROM=frame:percent`): charge on his next turn, three hits in it unanswered, Grudge Ray, then answers again; one Grudge Ray in the fight; nothing on his first turn.
-
-### King Pug's hard mode (2026-12-17)
-
-Hans, after the two changes above: keep King Pug as he was before them as his `-fbhm` form. Done with `self.hard_mode` in `scripts_mod` (the old turn lists, Grudge Ray as his first turn, no charging-up condition on WallChange). The hard mode's script dump is identical to the one of the commit before the changes (`4bf04f7`). The bolt spell is Aero in both modes: it is a table outside the script, and W Wind was a mistake, not difficulty. Three bosses have a hard mode now (Atmorpheus, Juggernaut, King Pug); packs have 37 ROMs and the smoke test 156 cases.
-
-**Ask about a hard mode before changing a boss for difficulty.** Hans wanted the earlier form kept both times this week; the second time he had to ask after the fact.
-
-### Juggernaut: easier on casters, the earlier fight as his hard mode (2026-12-14)
-
-Playtesters: he was hardened against magic too far. Hans had the version as it was kept as `-fbhm` and changed the standard one:
-
-- **Dispel is not answered at all**, not with TekBarrier either, so "Dispel, then cast" is a strategy. Dispel (44) is unreflectable (flags 2, 0x02), so it takes his Reflect off through Reflect. The block is `FC 01 02 17, FC 02 2C 2C, FE` at the top of his counters: the command first, because FC 02 alone is sticky (see Star Eater) and every hit after a Dispel would have gone unanswered.
-- **With Reflect, a spell is answered with Crush 1 time in 3**: `F0 Crush Nothing Nothing` where it was Crush.
-- Hard mode (`self.hard_mode`): no Dispel block, Crush every time. Its script dump is identical to the standard one's before the change.
-- Emulator, real casts with Reflect kept on him: standard 10 Crush for 37 Ultima hits, hard 32 for 32; Dispel never answered, with or without Reflect, and his Reflect went off at each.
-- **Harness, casting reliably**: `MAGICFIRST=1 KEYS=A` in `se_counter.py` puts Magic in the place of Fight for every character, so A alone casts, over and over (the DOWN, DOWN route landed on Item when a character's second command was disabled, and stalled after a few casts). `REFLECT=1` / `NOREFLECT=1` hold the boss's Reflect; `CLEAN=1` clears the party's statuses.
-- Packs now have `juggernaut_hard` beside `atmorpheus_hard` (35 ROMs), and the smoke test builds `-fb juggernaut -fbhm` (155 cases).
-
-### Negarapa: Last Rites restarted the Condemned counts (2026-12-14)
-
-Playtest report: Last Rites refreshed a low Condemned count to a higher one. The game starts the count whenever Condemned is in an attack's "status to set" for a target (`$3DD5,Y`; side effect C2/463F sets bit 5 of `$3204`, and C2/09B4 then writes the count to `$3B05,X`), whether or not the target has the status already. An ordinary status-only attack never gets that far on such a target (it misses when it changes no status, C2 near the calls at 8884/8987), but Last Rites does damage and sets Condemned in its own special effect, so it always got there. Fix in `last_rites_mod`: the effect passes over a target whose status byte (`$3EE5,Y`) has Condemned. Her own code only, no engine change. `ne_recount.py` shows it: before, counts (1, 7, 5, 11) became (18, 23, 23, 18) at Last Rites; after, they go on down. The README already said "anyone who is not condemned": the code did not do it.
-
-### Uncle Ulty: Train out of his script, and the water attacks (2026-12-14)
-
-Hans is taking Train out of the bosses' scripts as off-theme. Uncle Ulty has none left:
-
-- At 53% HP and below, turn 4: `Water Edge / Tentacle / Imp Sonata` (was Train first).
-- Above 53%: `Fire 3 / El Nino / Tentacle` and `Ice 3 / Water Edge / Tentacle` (were Train second; a thrown Trident was tried there, see below). Aqua Rake and Flash Rain were there first; Hans replaced them once the split damage was pointed out (Flash Rain "too weak for a final boss").
-- **A thrown item in a script** is `F6 01 a b` (`RandomItem(1, item, item)`; 00 uses the item). It is a command, so it cannot be one of the three of an `F0` choice. The turn became three blocks above the default one (`FC 0D var 1` + chance 85 → throw; + chance 128 → Ice 3; else Tentacle, each setting var = 2), the two turns after it a block on var ≥ 2 that ends with var = 0, and the default block (turns 1 to 4) ends with var = 1. Variable 2. About 45 script bytes; builds with default, testing and heavy flags.
-- **A monster's throw does 9999.** Throw damage grows with the square of the thrower's level and ignores defense: at boss levels any weapon is a kill on one character. Seen in the emulator (forced by setting the chance byte to FF in a copy of the rom). The playtesters turned it down ("too spicy"): taken out the same day (commit after it on `final-boss` has the blocks, if a throw is wanted elsewhere). The turn is `Ice 3 / Water Edge / Tentacle`.
-- Seen in the emulator, cast from his script with the default target, on the party: Water Edge about 900 each, Aqua Rake about 650, El Nino about 1100. Flash Rain did not come up before the emulator party was wiped.
-
-**Water-elemental attacks (vanilla data), and what power means.** An attack's flags byte 1 (record byte 2; attacks are 14 bytes at `0x46ac0`: targets, elements, flags 1-3, MP, power, flags 4, hit rate, special effect, 4 status bytes) has 0x40 "damage is not split": without it, damage is halved when the attack has more than one target. Compare powers only after that.
-
-| Attack (id) | Elements | Power | Split | On a party |
-|---|---|---|---|---|
-| El Nino (111) | water | 61 | no | 61 |
-| CleanSweep (141) | water | 50 | no | 50 |
-| Water Edge (82) | water | 100 | yes | ~50 |
-| Aqua Rake (142) | water, wind | 71 | yes | ~35 |
-| Flash Rain (190) | water, ice | 60 | yes | ~30 |
-| Sea Song / Bismark (61) | water | 58 | yes | ~29 |
-| Acid Rain (169) | water, poison | 25 | no | 25, and Seizure |
-
-Trident (item 30, power 93) is the only water weapon. **A weapon's elements are byte 15 of its item record** (30 bytes at `0x185000`; byte 20 power, 21 hit rate), not byte 4: the first scan read byte 4 and found nothing, and Hans caught it. Check a known case (Trident, Flame Sabre) before trusting a scan of item data.
-
-### Starting the final battle at its third tier (playtest seeds, 2026-12)
-
-Testers wanted to reach the final boss as in the real thing: weakened by tier 3 (Girl and Sleep), with replacements from the order. The playtest seeds have a second airship NPC for it (`uc_playtest_seed.py`).
-
-- **The tiers are chained by the battle program, not by scripts.** `$3EE0` = 0 means "in the four tiers"; it is zeroed only when a battle starts with formation 0x1D7 (C2/2428: `LDA $11E0 / CMP #$01D7 / SEP #$30 / BNE / STZ $3EE0`). When a tier's monsters are dead, C2/4A76 looks the formation up in a table (0x1D7 → 0x200 → 0x201 → 0x202), sets `$3EE1` (the scroll) and restarts the battle. Starting a battle at 0x201 without that flag ends as an ordinary win. The seeds hook the check to accept 0x201 as well (the only engine change, test seeds only).
-- **The party comes from the order** (`$0205`, 12 roster slots, FF = none) for every battle slot whose character is not set: at the first battle of the tiers that is all four, so the first four of the order fight; at a transition the dead, petrified and zombied are taken out (C2/4A22) and filled from the rest. Used entries are set to FF.
-- **The order screen** (event command `9D`, menu C3/A9F8) lists actors with `$1850,X` bit 6 (has an object) and a party number, twelve at the most; it auto-fills what the player did not choose (Start, or "End"). On the airship only the party qualifies, so the NPC's script gives up to eight others an object (`3D`) and party 2 or 3 (`3F`), and takes both away after the battle (`3F c 0`, `3E`): their bytes are 00 before and after. Counting to eight in an event script: one event bit per place, set by a shared subroutine (a block per character was 2.5 KB and did not fit in bank CC).
-- **After `9D` the map stays faded out** through the battle: fade in (`96`) at the end of the script.
-- Checked in the emulator (`t3_test.py`): the screen with twelve names; an order with two picked first; tier 3 with that party; two killed as the tier ends → scroll up, Star Eater, the next two of the order in their places; a wipe in tier 3 and a win over the boss both return to the deck with the party bytes as before.
-- **What is drawn asks the formation too** (C1/1333: `LDX $11E0 / CPX #$01D7`): for the first tier it sets `$6282` = 1 and `$E9E6` = 0 (no monster sprite shown: the statue is the background), and clears `$201E` (nothing can be aimed at until the opening has played). Without it, a start at tier 3 showed parts of the tier monsters' shared beast sprite on the statue, and a square of garbage where the boss's sprite would be, before the boss came down. The seeds' second hook does the first two for 0x201 and NOT the `$201E` part (with it the party could not attack). In the real fight these stay 01/00 through all tiers.
-- **The tiers' music is one song (0x3B), not one per tier**: the first tier's formation starts it and it goes through its three movements by itself; the game sends nothing to the sound program between tiers (checked by logging `$1300`-`$1302` through a real run: only `81 80` as tier 3 ends and song 0x52 as the last tier scrolls in). The other tiers' formations keep the current song, so the NPC's script starts 0x3B before the battle and the airship's (0x35) after. A start at tier 3 therefore hears the first movement, as nothing can start the song at its third. `tiers_music.py` is the logger.
-- Killing a tier's monsters by writing HP 0 and the dead bit skips the hand-over (it ends as a win): set HP to 1 and let the party hit them.
-
-### Christmas patch: Phunbaba and Madam costumes from pictures (2026-12, branch `christmas_boss_special`)
-
-Hans supplied two pictures (upscaled pixel art); `build_costumes.py` reads them back and adds two entries to `data["costumes"]`.
-
-- **Reading a picture back**: find the pitch first. Phunbaba's is 4.5 picture pixels per sprite pixel (80x80, the game's size); Madam's is 19.35 with phase (8, 15.25), giving 50x67. Colors are brought to 15 by k-means (`in_colors`).
-- **Phunbaba** (enemies 362-365) keeps the game's large mold 1: only 7 stray pixels fell outside it. A new large mold is not an option, large molds 34 and up are in use (espers). Steroidite (enemy 22) shares his graphics but not his palette (0x251), and only the Phunbabas get the new graphics pointer, so Steroidite is untouched.
-- **Madam** (106), Dahling (9), Barb-e (190), L.80 Magic (355) are one 48x56 sprite with three palettes (0xbe, 0x10, 0x151); all three are overwritten with hers (`"every_palette"`), so the four look alike. First attempt read Hans's 50x67 picture back and squeezed it to 64 rows: Hans found it janky. Second attempt (kept): the game's sprite edited by hand in `madam()`. Palette slots: 9/10/11/13 the dress's purples (now greens), 12/14/15 the flame (now yellow, dark red, red), 8 a brown one step from 7 (merged into 7; now the fur's cool grey, since the sprite's white is also the skin highlight). Wand is row 9 with her hand at columns 36-39. No raise. Lesson: for a costume, edit the game's sprite and reuse its palette slots; a redrawn picture at a slightly different size never sits right.
-- New costume fields in the json: `"specs"` (one per enemy, where the enemies' data differ, checked by the patcher) and `"every_palette"`.
-- Checked in the emulator on a patched rolled rom: formations 420 (Phunbaba), 205, 288, 317, 480 (the four Madam enemies), 430 (Steroidite, unchanged). `formation_shot.py HOME ROM OUT.png FORMATION` in the playtest tools takes such a shot.
-- The session's system Pillow was broken: `python3 -m pip install --target DIR pillow numpy` and `PYTHONPATH=DIR`.
-
 ### Atmorpheus: flat damage, a self-heal inside an attack, targets (2026-11, branch `final-boss`)
 
 - **Check ARCHIVE.md before building a boss.** I did not, and re-learned two things already written here: final Kefka floats for good (Quake never hits a boss made from him), and he is protected from every status (a status in `status_effects` he is protected from is silently not set: natural Reflect needed `status_immunities.reflect = 0`). I also reported "statuses 0080" as Reflect when 0x80 of `$3EF9` is Float; Reflect is 0x80 of `$3EF8`.
@@ -4477,3 +4394,97 @@ Tool: `se_test.py` (as `du_test.py`, with the helpers' HP and state, `MKILL`, `M
 - **A monster's "vigor" in this codebase is the power of its Battle** (data byte 1). The design's "Str 10" as that gave 130 damage through good armor; 80 (final Kefka's) gives about 3.7 times that.
 - **Formation as FlameEater's**: Star Eater at 1x (`scale = (1, 1)`, `lower = 40` in a 6x12 tile rectangle) with the Spirits' 4x4 tile blocks at (row, column) (0, 7), (4, 11), (8, 11), (12, 7), and each Spirit on the screen at the boss's position plus its block's. The final death draws the whole tile area at the boss's position, so sprites and that picture now agree: living Spirits crumble where they stand. `_helpers_death_mod` empties only the blocks of helpers whose bit in `$3A75` is clear. This replaces the "blank them all" of the note above.
 - **The Spirits' weights are as designed** (1/2, 1/4, 1/6, 1/12): the playtester thought them equal. Counted over 332 Spirit actions with `se_debug_seed.py` (Star Eater does nothing): Battle 43%, Scar Beam 23%, Pearl 20%, Pearl Wind 14%, by damage seen, which misses the Battles and Pearls that missed. Counting by the attack shown (`$B6`) undercounts repeats: the logger prints only changes.
+
+### Christmas patch: Phunbaba and Madam costumes from pictures (2026-12, branch `christmas_boss_special`)
+
+Hans supplied two pictures (upscaled pixel art); `build_costumes.py` reads them back and adds two entries to `data["costumes"]`.
+
+- **Reading a picture back**: find the pitch first. Phunbaba's is 4.5 picture pixels per sprite pixel (80x80, the game's size); Madam's is 19.35 with phase (8, 15.25), giving 50x67. Colors are brought to 15 by k-means (`in_colors`).
+- **Phunbaba** (enemies 362-365) keeps the game's large mold 1: only 7 stray pixels fell outside it. A new large mold is not an option, large molds 34 and up are in use (espers). Steroidite (enemy 22) shares his graphics but not his palette (0x251), and only the Phunbabas get the new graphics pointer, so Steroidite is untouched.
+- **Madam** (106), Dahling (9), Barb-e (190), L.80 Magic (355) are one 48x56 sprite with three palettes (0xbe, 0x10, 0x151); all three are overwritten with hers (`"every_palette"`), so the four look alike. First attempt read Hans's 50x67 picture back and squeezed it to 64 rows: Hans found it janky. Second attempt (kept): the game's sprite edited by hand in `madam()`. Palette slots: 9/10/11/13 the dress's purples (now greens), 12/14/15 the flame (now yellow, dark red, red), 8 a brown one step from 7 (merged into 7; now the fur's cool grey, since the sprite's white is also the skin highlight). Wand is row 9 with her hand at columns 36-39. No raise. Lesson: for a costume, edit the game's sprite and reuse its palette slots; a redrawn picture at a slightly different size never sits right.
+- New costume fields in the json: `"specs"` (one per enemy, where the enemies' data differ, checked by the patcher) and `"every_palette"`.
+- Checked in the emulator on a patched rolled rom: formations 420 (Phunbaba), 205, 288, 317, 480 (the four Madam enemies), 430 (Steroidite, unchanged). `formation_shot.py HOME ROM OUT.png FORMATION` in the playtest tools takes such a shot.
+- The session's system Pillow was broken: `python3 -m pip install --target DIR pillow numpy` and `PYTHONPATH=DIR`.
+
+### Star Eater: FC 02 (hit by spell) is sticky, and a helper's counter can replace it (2026-12)
+
+Playtest report: after one Flare he answered Flare to every hit; and an Ultima that left Spirits hurt got no Ultima back. Both come from C2/35E3, which records for each target of each attack the command (`$3D48,Y`, always) but the spell (`$3D49,Y`) and its attacker (`$3291,Y`) **only when the attack has a spell number** (`$3410` not FF).
+
+- **Sticky**: a Fight, tool or skill leaves the last spell and caster in place, and any hit runs the counter script, so `FC 02 spell` stays true until another spell lands. This is the vanilla engine; any script using FC 02 has it.
+- **Replaced**: counter records run from the highest monster index down (loop at C2/4C5D), each to completion. A Spirit's Imploder (a spell, cast on Star Eater as a counter) lands before Star Eater's own counter script is read, and overwrites `$3D49`.
+- **First fix, taken out**: a hook over C2/35F3-3600 (no spell → forget the last one; a monster's counter on a monster not recorded), then scoped to Star Eater as the target by enemy id (`$33A8,Y`). It worked, but Hans: do not change the battle program for a boss when the script can do it, even at the cost of a behaviour (weapon procs are no longer answered).
+- **Final fix, script only**:
+  - Answers are `FC 01 02 17` (hit by the Magic or X-Magic command) and then `FC 02 spell`. `$3D48` is rewritten on every hit, so a Fight after a Flare fails the first condition. Ragnarok's Flare comes with command 00 and is not answered. Both conditions leave the caster as the target, so no `F1` is needed.
+  - The Spirits' counter script starts `FC 01 02 17, FC 02 ultima meteor, F8 var=1, FC 02 meteor meteor, F8 var=2, FC 12 (dead), FE`: statements between conditions are carried out as they are read, so one block records which spell without a never-true condition per case (23 bytes where two blocks were 34). Star Eater's counter starts with `FC 0D var 2 → var=0, F1 43, Meteor` and the same for 1 and Ultima.
+  - Hans: Ultima and Meteor always target the whole party (their animation says so, and the player cannot aim them at one), so every answer with them has `F1 43`; only Flare goes to the caster. A real Flare cast was tested: answered at the caster.
+  - That deferred answer is on all the party (`F1 43`). `F1 44` (one character at random) with Ultima played the animation and damaged nobody; with Meteor it hit one. Not looked into.
+  - Script room: 56 bytes were free with default flags before this; the first draft (two flag bits, a clearing block each turn) needed 91. The final one builds with default, heavy and testing flags, margin not measured.
+- **Testing real casts** (`se_counter.py`): the emulator party knows no magic. Each frame write Magic (02) into command slot 3 (`$202E + c*12 + 6`) and fill the menu spell list (`$208E + c*0x13C`, 4 bytes an entry from the second: spell, 0, aiming byte, MP cost) with one spell; keys DOWN, DOWN, A, A, A, A cast it. `HELPERHP=3000` keeps Spirits under their Imploder threshold; `FAKEONCE=frame` sets "last hit with SPELL, by Magic, by the first character" once, for the sticky case; `KILLHELPERS=frame` so Fights land on him. The keys get stuck in a list after two or three casts (the battle then waits): enough for one answer. Adding B presses stopped the party acting at all.
+- **The log is ahead of the screen**: damage and the "shown" attack change when an action is resolved, some 300 frames before its animation plays. Screenshots at a logged frame show the action before.
+
+### Starting the final battle at its third tier (playtest seeds, 2026-12)
+
+Testers wanted to reach the final boss as in the real thing: weakened by tier 3 (Girl and Sleep), with replacements from the order. The playtest seeds have a second airship NPC for it (`uc_playtest_seed.py`).
+
+- **The tiers are chained by the battle program, not by scripts.** `$3EE0` = 0 means "in the four tiers"; it is zeroed only when a battle starts with formation 0x1D7 (C2/2428: `LDA $11E0 / CMP #$01D7 / SEP #$30 / BNE / STZ $3EE0`). When a tier's monsters are dead, C2/4A76 looks the formation up in a table (0x1D7 → 0x200 → 0x201 → 0x202), sets `$3EE1` (the scroll) and restarts the battle. Starting a battle at 0x201 without that flag ends as an ordinary win. The seeds hook the check to accept 0x201 as well (the only engine change, test seeds only).
+- **The party comes from the order** (`$0205`, 12 roster slots, FF = none) for every battle slot whose character is not set: at the first battle of the tiers that is all four, so the first four of the order fight; at a transition the dead, petrified and zombied are taken out (C2/4A22) and filled from the rest. Used entries are set to FF.
+- **The order screen** (event command `9D`, menu C3/A9F8) lists actors with `$1850,X` bit 6 (has an object) and a party number, twelve at the most; it auto-fills what the player did not choose (Start, or "End"). On the airship only the party qualifies, so the NPC's script gives up to eight others an object (`3D`) and party 2 or 3 (`3F`), and takes both away after the battle (`3F c 0`, `3E`): their bytes are 00 before and after. Counting to eight in an event script: one event bit per place, set by a shared subroutine (a block per character was 2.5 KB and did not fit in bank CC).
+- **After `9D` the map stays faded out** through the battle: fade in (`96`) at the end of the script.
+- Checked in the emulator (`t3_test.py`): the screen with twelve names; an order with two picked first; tier 3 with that party; two killed as the tier ends → scroll up, Star Eater, the next two of the order in their places; a wipe in tier 3 and a win over the boss both return to the deck with the party bytes as before.
+- **What is drawn asks the formation too** (C1/1333: `LDX $11E0 / CPX #$01D7`): for the first tier it sets `$6282` = 1 and `$E9E6` = 0 (no monster sprite shown: the statue is the background), and clears `$201E` (nothing can be aimed at until the opening has played). Without it, a start at tier 3 showed parts of the tier monsters' shared beast sprite on the statue, and a square of garbage where the boss's sprite would be, before the boss came down. The seeds' second hook does the first two for 0x201 and NOT the `$201E` part (with it the party could not attack). In the real fight these stay 01/00 through all tiers.
+- **The tiers' music is one song (0x3B), not one per tier**: the first tier's formation starts it and it goes through its three movements by itself; the game sends nothing to the sound program between tiers (checked by logging `$1300`-`$1302` through a real run: only `81 80` as tier 3 ends and song 0x52 as the last tier scrolls in). The other tiers' formations keep the current song, so the NPC's script starts 0x3B before the battle and the airship's (0x35) after. A start at tier 3 therefore hears the first movement, as nothing can start the song at its third. `tiers_music.py` is the logger.
+- Killing a tier's monsters by writing HP 0 and the dead bit skips the hand-over (it ends as a win): set HP to 1 and let the party hit them.
+
+### Uncle Ulty: Train out of his script, and the water attacks (2026-12-14)
+
+Hans is taking Train out of the bosses' scripts as off-theme. Uncle Ulty has none left:
+
+- At 53% HP and below, turn 4: `Water Edge / Tentacle / Imp Sonata` (was Train first).
+- Above 53%: `Fire 3 / El Nino / Tentacle` and `Ice 3 / Water Edge / Tentacle` (were Train second; a thrown Trident was tried there, see below). Aqua Rake and Flash Rain were there first; Hans replaced them once the split damage was pointed out (Flash Rain "too weak for a final boss").
+- **A thrown item in a script** is `F6 01 a b` (`RandomItem(1, item, item)`; 00 uses the item). It is a command, so it cannot be one of the three of an `F0` choice. The turn became three blocks above the default one (`FC 0D var 1` + chance 85 → throw; + chance 128 → Ice 3; else Tentacle, each setting var = 2), the two turns after it a block on var ≥ 2 that ends with var = 0, and the default block (turns 1 to 4) ends with var = 1. Variable 2. About 45 script bytes; builds with default, testing and heavy flags.
+- **A monster's throw does 9999.** Throw damage grows with the square of the thrower's level and ignores defense: at boss levels any weapon is a kill on one character. Seen in the emulator (forced by setting the chance byte to FF in a copy of the rom). The playtesters turned it down ("too spicy"): taken out the same day (commit after it on `final-boss` has the blocks, if a throw is wanted elsewhere). The turn is `Ice 3 / Water Edge / Tentacle`.
+- Seen in the emulator, cast from his script with the default target, on the party: Water Edge about 900 each, Aqua Rake about 650, El Nino about 1100. Flash Rain did not come up before the emulator party was wiped.
+
+**Water-elemental attacks (vanilla data), and what power means.** An attack's flags byte 1 (record byte 2; attacks are 14 bytes at `0x46ac0`: targets, elements, flags 1-3, MP, power, flags 4, hit rate, special effect, 4 status bytes) has 0x40 "damage is not split": without it, damage is halved when the attack has more than one target. Compare powers only after that.
+
+| Attack (id) | Elements | Power | Split | On a party |
+|---|---|---|---|---|
+| El Nino (111) | water | 61 | no | 61 |
+| CleanSweep (141) | water | 50 | no | 50 |
+| Water Edge (82) | water | 100 | yes | ~50 |
+| Aqua Rake (142) | water, wind | 71 | yes | ~35 |
+| Flash Rain (190) | water, ice | 60 | yes | ~30 |
+| Sea Song / Bismark (61) | water | 58 | yes | ~29 |
+| Acid Rain (169) | water, poison | 25 | no | 25, and Seizure |
+
+Trident (item 30, power 93) is the only water weapon. **A weapon's elements are byte 15 of its item record** (30 bytes at `0x185000`; byte 20 power, 21 hit rate), not byte 4: the first scan read byte 4 and found nothing, and Hans caught it. Check a known case (Trident, Flame Sabre) before trusting a scan of item data.
+
+### Negarapa: Last Rites restarted the Condemned counts (2026-12-14)
+
+Playtest report: Last Rites refreshed a low Condemned count to a higher one. The game starts the count whenever Condemned is in an attack's "status to set" for a target (`$3DD5,Y`; side effect C2/463F sets bit 5 of `$3204`, and C2/09B4 then writes the count to `$3B05,X`), whether or not the target has the status already. An ordinary status-only attack never gets that far on such a target (it misses when it changes no status, C2 near the calls at 8884/8987), but Last Rites does damage and sets Condemned in its own special effect, so it always got there. Fix in `last_rites_mod`: the effect passes over a target whose status byte (`$3EE5,Y`) has Condemned. Her own code only, no engine change. `ne_recount.py` shows it: before, counts (1, 7, 5, 11) became (18, 23, 23, 18) at Last Rites; after, they go on down. The README already said "anyone who is not condemned": the code did not do it.
+
+### Juggernaut: easier on casters, the earlier fight as his hard mode (2026-12-14)
+
+Playtesters: he was hardened against magic too far. Hans had the version as it was kept as `-fbhm` and changed the standard one:
+
+- **Dispel is not answered at all**, not with TekBarrier either, so "Dispel, then cast" is a strategy. Dispel (44) is unreflectable (flags 2, 0x02), so it takes his Reflect off through Reflect. The block is `FC 01 02 17, FC 02 2C 2C, FE` at the top of his counters: the command first, because FC 02 alone is sticky (see Star Eater) and every hit after a Dispel would have gone unanswered.
+- **With Reflect, a spell is answered with Crush 1 time in 3**: `F0 Crush Nothing Nothing` where it was Crush.
+- Hard mode (`self.hard_mode`): no Dispel block, Crush every time. Its script dump is identical to the standard one's before the change.
+- Emulator, real casts with Reflect kept on him: standard 10 Crush for 37 Ultima hits, hard 32 for 32; Dispel never answered, with or without Reflect, and his Reflect went off at each.
+- **Harness, casting reliably**: `MAGICFIRST=1 KEYS=A` in `se_counter.py` puts Magic in the place of Fight for every character, so A alone casts, over and over (the DOWN, DOWN route landed on Item when a character's second command was disabled, and stalled after a few casts). `REFLECT=1` / `NOREFLECT=1` hold the boss's Reflect; `CLEAN=1` clears the party's statuses.
+- Packs now have `juggernaut_hard` beside `atmorpheus_hard` (35 ROMs), and the smoke test builds `-fb juggernaut -fbhm` (155 cases).
+
+### King Pug: the Weakness spell for sure, less Train (2026-12-17)
+
+A playtester and Hans: the script implied his WallChange weakness could be read and used, but the Weakness spell was one choice of three in one turn of one list. Hans's lists (in the README): the Weakness spell alone as a turn, twice in each of the three lists (above 53%: turns 2 and 5; at 53% and below: first action of turns 2 and 4; below 13%: first action of turns 1 and 3), Train once in the lower two lists and gone from the first, "nothing" where the second list had a second Battle. Bolt's spell is Aero (143): Master Pug's W Wind is not wind-elemental.
+
+- `WEAKNESS` (0x65, `data/enemy_script_custom_commands.py`) works alone as an attack as well as in an `F0` choice. A script dump shows it as "Wind Slash".
+- The same file has `THROW` (0x64), an attack value that throws an item, usable inside an `F0`: the three-block construction made for Uncle Ulty's Trident was not needed. Look there first next time.
+- Emulator (`se_counter.py` with `WEAK=04` etc., which holds `$3BE0 + 8`, his weak elements; `HOLDHP=percent`): weak to bolt → Aero twice a cycle; weak to fire at 40% HP → Ice 3 in turns 2 and 4; no weakness at 10% → Battle in turns 1 and 3.
+- **Grudge Ray is no longer his opener** (the playtester: stop and slow before the party can act, no chance to get Haste 2 up). Hans chose: once, the first time his HP is at 53% or below, with the charge back so the party has a turn without counters. The block is first in his turns (above the Cleaver, which would otherwise run between the two turns and clear the block's place): `HP <= 53%, FC 15 flags 1 (not done) → set bit 0 (charging), "......", lantern, FD, Grudge Ray, clear bit 0, set bit 1, FE`. The "done" bit is set last because the block's conditions are read again for its second turn. Variable 0 bit 0 is final Kefka's own charging bit, which his when-hit blocks already ask about (`FC 15 00 00`); the WallChange answer got the same condition. Emulator (`HPFROM=frame:percent`): charge on his next turn, three hits in it unanswered, Grudge Ray, then answers again; one Grudge Ray in the fight; nothing on his first turn.
+
+### King Pug's hard mode (2026-12-17)
+
+Hans, after the two changes above: keep King Pug as he was before them as his `-fbhm` form. Done with `self.hard_mode` in `scripts_mod` (the old turn lists, Grudge Ray as his first turn, no charging-up condition on WallChange). The hard mode's script dump is identical to the one of the commit before the changes (`4bf04f7`). The bolt spell is Aero in both modes: it is a table outside the script, and W Wind was a mistake, not difficulty. Three bosses have a hard mode now (Atmorpheus, Juggernaut, King Pug); packs have 37 ROMs and the smoke test 156 cases.
+
+**Ask about a hard mode before changing a boss for difficulty.** Hans wanted the earlier form kept both times this week; the second time he had to ask after the fact.
