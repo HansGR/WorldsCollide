@@ -224,7 +224,7 @@ He walks up to the party as the Pugs do: every turn in the lists below ends with
 
 **Each turn, first:** if he has taken **6 steps** (4 at 53% HP and below, 3 below 13%), or more, his whole turn is **Cleaver** and he returns to his starting place with no steps. If his HP drops while he is further along than the new limit, his next turn is the Cleaver.
 
-**First turn:** "......", his lantern lights up, and Grudge Ray.
+**Grudge Ray, once:** the first turn in which his HP is at 53% or below he charges up ("......", and his lantern lights up), and his next turn is Grudge Ray. While he charges up he answers no hit, WallChange included, and does not step. This comes before the Cleaver.
 
 **Below 13% HP** (3 steps):
 1. Weakness spell, then Stab / Slow 2 / Stop
@@ -249,7 +249,7 @@ Every list has the Weakness spell twice, for sure: it is how he gives his weakne
 
 After a Cleaver his list starts again at its first turn. When his HP crosses into another list he keeps his steps.
 
-**When hit** (always: he never charges up):
+**When hit** (not while he charges up for Grudge Ray):
 - Damaged by an attack with an element: WallChange, and nothing else below.
 - Below 17% HP, when damaged: Life Mine, then nothing / Life Mine / Lullaby
 - Below 49% HP, when damaged: nothing / Battle / Life Mine

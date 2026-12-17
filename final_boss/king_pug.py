@@ -7,8 +7,9 @@ import instruction.asm as asm
 from final_boss.final_boss import FinalBoss, DAMAGED, ABILITY_DATA_START
 
 class KingPug(FinalBoss):
-    # pug (the green one), giant and crowned: big, and he hits hard. he opens with grudge ray, and
-    # then walks up to the party as the pugs do: a step with each turn, and after the steps of his hp
+    # pug (the green one), giant and crowned: big, and he hits hard. he walks up to the party as
+    # the pugs do (grudge ray comes once, when his hp is first at 53% or below, after a turn of
+    # charging up): a step with each turn, and after the steps of his hp
     # (6, 4 or 3) a cleaver for 9999 and he is back where he started. his turns have the spell for his
     # weakness as master pug casts it (twice in each list, for sure), stop, a lullaby (sleep on the whole party) and life mine:
     # step mine by the target's experience. damaged by an attack with an element, he answers
@@ -69,6 +70,9 @@ class KingPug(FinalBoss):
     STEP_PIXELS = 8
     AT_LEAST, BIT_CLEAR = 0x0d, 0x15        # script conditions: a variable is at least, a bit of one is clear
     SET_BIT, CLEAR_BIT = 0x01, 0x02
+    # a variable of his script and its bits: he is charging up (final kefka's own, which what he
+    # does when he is hit asks about), and grudge ray is done
+    FLAGS, CHARGING, GRUDGE_DONE = 0, 0, 1
 
     def enemies_mod(self, enemies):
         self.pug = enemies.get_enemy(self.PUG)
@@ -130,8 +134,27 @@ class KingPug(FinalBoss):
         last_phase, second_phase = phases
         message = next(instruction for instruction in instructions[first_turn:end] if isinstance(instruction, ai_instr.Message))
 
+        # grudge ray, once: the first time his hp is at 53% or below. a turn of charging up
+        # ("......" as his lantern lights up; while he charges he answers no hit, and does not
+        # step), and grudge ray in his next. above the cleaver, which would otherwise come
+        # between the two and have him charge up again
+        charging, grudge_done = (self.FLAGS, self.CHARGING), (self.FLAGS, self.GRUDGE_DONE)
+        grudge = [
+            second_phase,
+            ai_instr.If(self.BIT_CLEAR, *grudge_done),
+            ai_instr.Bits(self.SET_BIT, *charging),
+            message,
+            ai_instr.Animate(self.LAUGHING_HEAD, self.HIM, 0x00),
+            ai_instr.EndTurn(),
+            ai_instr.SetTarget(self.DEFAULT),
+            ai_instr.Spell(grudge_ray),
+            ai_instr.Bits(self.CLEAR_BIT, *charging),
+            ai_instr.Bits(self.SET_BIT, *grudge_done),      # (last: the block is read again for its second turn)
+            ai_instr.EndIf(),
+        ]
+
         instructions[first_turn + 1:end] = (
-            []
+            grudge
             # the cleaver, when he has the steps of his hp
             + [last_phase] + cleaver_after(self.STEPS_LAST_PHASE)
             + [second_phase] + cleaver_after(self.STEPS_SECOND_PHASE)
@@ -157,15 +180,6 @@ class KingPug(FinalBoss):
                    WEAKNESS,
                    (battle, lullaby, special), target = False)   # (as kefka's own turns there: no room for more)
         )
-
-        # his first turn (where the battle's first turn is known, once, as he appears: before
-        # the party has a turn): "......" as his lantern lights up, and grudge ray at once
-        script.insert(first_turn, [
-            message,
-            ai_instr.Animate(self.LAUGHING_HEAD, self.HIM, 0x00),
-            ai_instr.SetTarget(self.DEFAULT),
-            ai_instr.Spell(grudge_ray),
-        ])
 
         # hit below 49% hp: life mine for hyperdrive (master pug answers with step mine)
         script.replace(ai_instr.RandomAttack(nothing, battle, name_id["HyperDrive"]),
@@ -193,6 +207,7 @@ class KingPug(FinalBoss):
         script.insert(counters + 1, [
             ai_instr.If(DAMAGED, 0x00, 0x00),           # the hit damaged him (tested for every hit)
             ai_instr.If(0x04, self.ANY_ELEMENT, 0x00),  # and it had an element
+            ai_instr.If(self.BIT_CLEAR, *charging),     # not while he charges up
             ai_instr.SetTarget(self.SELF),
             ai_instr.Spell(name_id["WallChange"]),
             ai_instr.EndIf(),
