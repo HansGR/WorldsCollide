@@ -227,23 +227,25 @@ He walks up to the party as the Pugs do: every turn in the lists below ends with
 **First turn:** "......", his lantern lights up, and Grudge Ray.
 
 **Below 13% HP** (3 steps):
-1. Stab, then Stab / Train / Stop
+1. Weakness spell, then Stab / Slow 2 / Stop
 2. Stab, then Stab / Train / Stop
-3. Stab, then Stab / Train / Stop
+3. Weakness spell, then Stab / Slow 2 / Stop
 
 **At 53% HP and below** (4 steps):
-1. Stab / Life Mine / Lullaby, then Stab / Battle / Battle
-2. Train / Stab / Stop, then Stab / Stab / Battle
-3. Stab / Life Mine / Slow 2, then Stab / Battle / Battle
-4. Train / Stab / Lullaby, then Stab / Stab / Battle
+1. Stab / Life Mine / Lullaby, then Stab / Battle / nothing
+2. Weakness spell, then Stab / Battle / nothing
+3. Stab / Train / Slow 2, then Stab / Battle / nothing
+4. Weakness spell, then Stab / Battle / nothing
 
 **Above 53% HP** (6 steps):
 1. Battle / Slow 2 / Stab
-2. Weakness spell / Train / Stab
+2. Weakness spell
 3. Battle / Stop / Stab
-4. Life Mine / Train / Stab
-5. Battle / Slow 2 / Stab
-6. Stop / Lullaby / Stab
+4. Battle / Life Mine / Stab
+5. Weakness spell
+6. Battle / Lullaby / Stab
+
+Every list has the Weakness spell twice, for sure: it is how he gives his weakness away, and a party that reads it can hit it with magic.
 
 After a Cleaver his list starts again at its first turn. When his HP crosses into another list he keeps his steps.
 
@@ -260,7 +262,7 @@ After a Cleaver his list starts again at its first turn. When his HP crosses int
 - **Grudge Ray**: Goner in green and gold, and a grudge by level. Each character loses (2 x level / 100) of their current HP, whatever their defenses, and is always left with at least 1 HP (so from level 50 it leaves exactly 1). Of the living characters, the two highest levels are stopped and the next is slowed; a fourth is left alone. The lowest is never stopped (two characters: stop and slow; one: slow). Ties go to the earlier party slot. No roll; only protection from the status prevents it.
 - **Life Mine** (new): the target's experience / 85 to one character, whatever the defenses: 803 at level 30, 1931 at 40, 2762 at 45, 3802 at 50, 6606 at 60, 9999 from 69. It passes a character's unboosted HP at about level 50.
 - **WallChange**: he becomes weak to one random element, absorbs one and takes nothing from the other six.
-- **Weakness spell**: the spell Master Pug casts for his current weakness (fire: Ice 3, ice: Fire 3, bolt: W Wind, poison: Pearl, wind: Bolt 3, pearl: Bio, earth: CleanSweep, water: Quake). Battle before his first WallChange.
+- **Weakness spell**: the spell Master Pug casts for his current weakness (fire: Ice 3, ice: Fire 3, bolt: Aero, poison: Pearl, wind: Bolt 3, pearl: Bio, earth: CleanSweep, water: Quake). Battle before his first WallChange.
 - **Lullaby**: Sleep on the whole party at a hit rate of 90; not stopped by Reflect or Runic.
 - **Stop** (one character) and **Slow 2** (whole party): the spells.
 

@@ -10,7 +10,7 @@ class KingPug(FinalBoss):
     # pug (the green one), giant and crowned: big, and he hits hard. he opens with grudge ray, and
     # then walks up to the party as the pugs do: a step with each turn, and after the steps of his hp
     # (6, 4 or 3) a cleaver for 9999 and he is back where he started. his turns have the spell for his
-    # weakness as master pug casts it, stop, a lullaby (sleep on the whole party) and life mine:
+    # weakness as master pug casts it (twice in each list, for sure), stop, a lullaby (sleep on the whole party) and life mine:
     # step mine by the target's experience. damaged by an attack with an element, he answers
     # with wallchange
     NAME = "King Pug"
@@ -44,7 +44,9 @@ class KingPug(FinalBoss):
     SLOW = 0x04                             # the third status byte
 
     # master pug's spells for his weakness: fire, ice, bolt, poison, wind, pearl, earth, water
-    WEAKNESS_SPELLS = ["Ice 3", "Fire 3", "W Wind", "Pearl", "Bolt 3", "Bio", "CleanSweep", "Quake"]
+    # (aero for bolt, where master pug has w wind, which is not of the wind element). every list
+    # of his turns has it for sure, twice: it is how he gives his weakness away
+    WEAKNESS_SPELLS = ["Ice 3", "Fire 3", "Aero", "Pearl", "Bolt 3", "Bio", "CleanSweep", "Quake"]
     NO_WEAKNESS_ATTACK = "Battle"           # before his first wallchange
 
     WATER, ANY_ELEMENT = 0x80, 0xff         # elements
@@ -136,22 +138,24 @@ class KingPug(FinalBoss):
             + cleaver_after(self.STEPS_FIRST_PHASE)
             # below 13% hp
             + [last_phase]
-            + walk(*[[special, (special, train, stop)]] * self.STEPS_LAST_PHASE)
+            + walk([WEAKNESS, (special, slow, stop)],
+                   [special, (special, train, stop)],
+                   [WEAKNESS, (special, slow, stop)])
             + [ai_instr.EndIf()]
             # at 53% hp and below
             + [second_phase]
-            + walk([(special, life_mine, lullaby), (special, battle, battle)],
-                   [(train, special, stop), (special, special, battle)],
-                   [(special, life_mine, slow), (special, battle, battle)],
-                   [(train, special, lullaby), (special, special, battle)])
+            + walk([(special, life_mine, lullaby), (special, battle, nothing)],
+                   [WEAKNESS, (special, battle, nothing)],
+                   [(special, train, slow), (special, battle, nothing)],
+                   [WEAKNESS, (special, battle, nothing)])
             + [ai_instr.EndIf()]
             # above 53% hp
             + walk((battle, slow, special),
-                   (WEAKNESS, train, special),
+                   WEAKNESS,
                    (battle, stop, special),
-                   (life_mine, train, special),
-                   (battle, slow, special),
-                   (stop, lullaby, special), target = False)   # (as kefka's own turns there: no room for more)
+                   (battle, life_mine, special),
+                   WEAKNESS,
+                   (battle, lullaby, special), target = False)   # (as kefka's own turns there: no room for more)
         )
 
         # his first turn (where the battle's first turn is known, once, as he appears: before
