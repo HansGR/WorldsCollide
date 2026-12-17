@@ -35,6 +35,8 @@ for frame in range(0, int(frames), 2):
     if E("KILLHELPERS") and frame == int(E("KILLHELPERS")):
         for n in range(1, 5): w[0x3ee4 + 8 + 2 * n] |= 0x80; h.core.write_u16(0x3bf4 + 8 + 2 * n, 0)
     if E("REFLECT"): w[0x3ef8 + 8] |= 0x80
+    if E("WEAK"): w[0x3be0 + 8] = int(E("WEAK"), 16)       # the elements he is weak to
+    if E("HOLDHP"): h.core.write_u16(0x3bf4 + 8, h.core.read_u16(0x3c1c + 8) * int(E("HOLDHP")) // 100)
     if E("NOREFLECT"): w[0x3ef8 + 8] &= 0x7f
     if E("HELPERHP"):
         for n in range(1, 5):

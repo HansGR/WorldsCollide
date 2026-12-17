@@ -4086,6 +4086,15 @@ Playtest report: after one Flare he answered Flare to every hit; and an Ultima t
 - **Testing real casts** (`se_counter.py`): the emulator party knows no magic. Each frame write Magic (02) into command slot 3 (`$202E + c*12 + 6`) and fill the menu spell list (`$208E + c*0x13C`, 4 bytes an entry from the second: spell, 0, aiming byte, MP cost) with one spell; keys DOWN, DOWN, A, A, A, A cast it. `HELPERHP=3000` keeps Spirits under their Imploder threshold; `FAKEONCE=frame` sets "last hit with SPELL, by Magic, by the first character" once, for the sticky case; `KILLHELPERS=frame` so Fights land on him. The keys get stuck in a list after two or three casts (the battle then waits): enough for one answer. Adding B presses stopped the party acting at all.
 - **The log is ahead of the screen**: damage and the "shown" attack change when an action is resolved, some 300 frames before its animation plays. Screenshots at a logged frame show the action before.
 
+### King Pug: the Weakness spell for sure, less Train (2026-12-17)
+
+A playtester and Hans: the script implied his WallChange weakness could be read and used, but the Weakness spell was one choice of three in one turn of one list. Hans's lists (in the README): the Weakness spell alone as a turn, twice in each of the three lists (above 53%: turns 2 and 5; at 53% and below: first action of turns 2 and 4; below 13%: first action of turns 1 and 3), Train once in the lower two lists and gone from the first, "nothing" where the second list had a second Battle. Bolt's spell is Aero (143): Master Pug's W Wind is not wind-elemental.
+
+- `WEAKNESS` (0x65, `data/enemy_script_custom_commands.py`) works alone as an attack as well as in an `F0` choice. A script dump shows it as "Wind Slash".
+- The same file has `THROW` (0x64), an attack value that throws an item, usable inside an `F0`: the three-block construction made for Uncle Ulty's Trident was not needed. Look there first next time.
+- Emulator (`se_counter.py` with `WEAK=04` etc., which holds `$3BE0 + 8`, his weak elements; `HOLDHP=percent`): weak to bolt → Aero twice a cycle; weak to fire at 40% HP → Ice 3 in turns 2 and 4; no weakness at 10% → Battle in turns 1 and 3.
+- **Grudge Ray is still his opener.** The playtester finds it too much there (stop and slow before the party can act; no chance to get Haste 2 up). Options were put to Hans on 2026-12-17; not decided.
+
 ### Juggernaut: easier on casters, the earlier fight as his hard mode (2026-12-14)
 
 Playtesters: he was hardened against magic too far. Hans had the version as it was kept as `-fbhm` and changed the standard one:
