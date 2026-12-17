@@ -4095,6 +4095,12 @@ A playtester and Hans: the script implied his WallChange weakness could be read 
 - Emulator (`se_counter.py` with `WEAK=04` etc., which holds `$3BE0 + 8`, his weak elements; `HOLDHP=percent`): weak to bolt → Aero twice a cycle; weak to fire at 40% HP → Ice 3 in turns 2 and 4; no weakness at 10% → Battle in turns 1 and 3.
 - **Grudge Ray is no longer his opener** (the playtester: stop and slow before the party can act, no chance to get Haste 2 up). Hans chose: once, the first time his HP is at 53% or below, with the charge back so the party has a turn without counters. The block is first in his turns (above the Cleaver, which would otherwise run between the two turns and clear the block's place): `HP <= 53%, FC 15 flags 1 (not done) → set bit 0 (charging), "......", lantern, FD, Grudge Ray, clear bit 0, set bit 1, FE`. The "done" bit is set last because the block's conditions are read again for its second turn. Variable 0 bit 0 is final Kefka's own charging bit, which his when-hit blocks already ask about (`FC 15 00 00`); the WallChange answer got the same condition. Emulator (`HPFROM=frame:percent`): charge on his next turn, three hits in it unanswered, Grudge Ray, then answers again; one Grudge Ray in the fight; nothing on his first turn.
 
+### King Pug's hard mode (2026-12-17)
+
+Hans, after the two changes above: keep King Pug as he was before them as his `-fbhm` form. Done with `self.hard_mode` in `scripts_mod` (the old turn lists, Grudge Ray as his first turn, no charging-up condition on WallChange). The hard mode's script dump is identical to the one of the commit before the changes (`4bf04f7`). The bolt spell is Aero in both modes: it is a table outside the script, and W Wind was a mistake, not difficulty. Three bosses have a hard mode now (Atmorpheus, Juggernaut, King Pug); packs have 37 ROMs and the smoke test 156 cases.
+
+**Ask about a hard mode before changing a boss for difficulty.** Hans wanted the earlier form kept both times this week; the second time he had to ask after the fact.
+
 ### Juggernaut: easier on casters, the earlier fight as his hard mode (2026-12-14)
 
 Playtesters: he was hardened against magic too far. Hans had the version as it was kept as `-fbhm` and changed the standard one:
