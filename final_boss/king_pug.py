@@ -8,12 +8,17 @@ from final_boss.final_boss import FinalBoss, DAMAGED, ABILITY_DATA_START
 
 class KingPug(FinalBoss):
     # pug (the green one), giant and crowned: big, and he hits hard. he walks up to the party as
-    # the pugs do (grudge ray comes once, when his hp is first at 53% or below, after a turn of
-    # charging up): a step with each turn, and after the steps of his hp
-    # (6, 4 or 3) a cleaver for 9999 and he is back where he started. his turns have the spell for his
-    # weakness as master pug casts it (twice in each list, for sure), stop, a lullaby (sleep on the whole party) and life mine:
-    # step mine by the target's experience. damaged by an attack with an element, he answers
-    # with wallchange
+    # the pugs do: a step with each turn, and after the steps of his hp (6, 4 or 3) a cleaver for
+    # 9999 and he is back where he started. grudge ray comes once, when his hp is first at 53%
+    # or below, after a turn of charging up. his turns have stop, a lullaby (sleep on the whole
+    # party), life mine (step mine by the target's experience) and, twice in each list, the
+    # spell that gives his weakness away.
+    # his elements are polar ward's, which he casts as he appears: weak to fire, ice, poison or
+    # pearl, he absorbs the other of its pair and takes half damage from the rest. he casts it
+    # again when he is damaged by his weakness or by magic with no element.
+    # his hard mode (-fbhm) is the fight as it was first: grudge ray as his first turn, the
+    # game's wallchange whenever an element damages him, his weakness given away 1 turn in 6 at
+    # the most, more train
     NAME = "King Pug"
     SKETCH = "HyperDrive"              # sketched: cleaver
     SPEED, VIGOR = 1.15, 1.2                # of final kefka's
