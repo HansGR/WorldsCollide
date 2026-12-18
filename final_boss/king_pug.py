@@ -39,6 +39,7 @@ class KingPug(FinalBoss):
     LULLABY_HIT_RATE = 90                   # the sleep spell's is 111
     LIFE_MINE = "Confusion"                 # an attack no script, sketch, control or rage uses
     LIFE_MINE_DIVISOR = 85                  # 3/4 of what 64 does (64 took more than a level 40 character's hp)
+    POLAR_WARD, POLAR_WARD_NAME = "Clear", "Polar Ward"      # the other attack nothing uses: wallchange's looks, his own elements
     LIFE_MINE_EFFECT = 0x46                 # a special effect nothing has (grudge ray's stop is 0x45)
     STOP_BYTE, STOP = 2, 0x10               # the third status byte
     GRUDGE_RAY_EFFECT, GRUDGE_RAY_STOPS = 0x45, 2       # a special effect nothing has; the most it stops
@@ -97,6 +98,8 @@ class KingPug(FinalBoss):
         special, train, lullaby, nothing, battle, meteor, stop, slow, grudge_ray = (name_id[name] for name in [
             "Special", "Train", "Revenger", "Nothing", "Battle", "Meteor", "Stop", "Slow 2", "Goner"])
         life_mine, cleaver = name_id[self.LIFE_MINE], name_id[self.CLEAVER]
+        # his ward: polar ward (data_mod, wallchange_mod), or the game's wallchange in his hard mode
+        ward = name_id["WallChange" if self.hard_mode else self.POLAR_WARD]
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions
 
@@ -204,7 +207,7 @@ class KingPug(FinalBoss):
             # wallchange, so that he has a weakness from the start
             script.insert(first_turn, [
                 ai_instr.SetTarget(self.SELF),
-                ai_instr.Spell(name_id["WallChange"]),
+                ai_instr.Spell(ward),
             ])
         if self.hard_mode:
             # his first turn (where the battle's first turn is known, once, as he appears: before
@@ -249,7 +252,7 @@ class KingPug(FinalBoss):
             ai_instr.If(self.BIT_CLEAR, *charging),     # not while he charges up
         ]) + [
             ai_instr.SetTarget(self.SELF),
-            ai_instr.Spell(name_id["WallChange"]),
+            ai_instr.Spell(ward),
             ai_instr.EndIf(),
         ])
 
@@ -267,6 +270,11 @@ class KingPug(FinalBoss):
         life_mine = self.new_attack_mod(data, name_id[self.LIFE_MINE], name_id["Step Mine"], "Life Mine")
         data.rom.set_bytes(life_mine + self.POWER_BYTE, [self.LIFE_MINE_DIVISOR])
         self.experience_damage_mod(data, name_id[self.LIFE_MINE], self.LIFE_MINE_EFFECT)
+
+        # polar ward: wallchange under a name of its own, as what it does to him is his own
+        # (wallchange_mod: the special effect is wallchange's, which knows him as its target)
+        if not self.hard_mode:
+            self.new_attack_mod(data, name_id[self.POLAR_WARD], name_id["WallChange"], self.POLAR_WARD_NAME)
 
         # the cleaver: a blow on one of the party that can not be dodged, for 9999
         cleaver = ABILITY_DATA_START + name_id[self.CLEAVER] * AbilityData.DATA_SIZE
@@ -331,7 +339,7 @@ class KingPug(FinalBoss):
             list((space.start_address & 0xffff).to_bytes(2, "little")))
 
     def wallchange_mod(self):
-        # his wallchange: weak to fire, ice, poison or pearl (one he is not weak to now), he
+        # polar ward, his wallchange: weak to fire, ice, poison or pearl (one he is not weak to now), he
         # absorbs the element of the spell he casts for it (ice, fire, pearl, poison: the other
         # of its pair) and takes half damage from the other six. (bolt and wind were a pair at
         # first: few parties have wind to cast.) the game's makes its caster weak to one of the eight, absorb another
