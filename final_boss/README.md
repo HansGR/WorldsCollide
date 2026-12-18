@@ -262,7 +262,7 @@ After a Cleaver his list starts again at its first turn. When his HP crosses int
 
 - **Cleaver** (new): 9999 to one character, whatever the defenses. It cannot be dodged and goes through Image; as a blow it misses a character with Clear.
 - **Stab**: his special.
-- **Grudge Ray**: Goner in green and gold, and a grudge by level. Each character loses (2 x level / 100) of their current HP, whatever their defenses, and is always left with at least 1 HP (so from level 50 it leaves exactly 1). Of the living characters, the two highest levels are stopped and the next is slowed; a fourth is left alone. The lowest is never stopped (two characters: stop and slow; one: slow). Ties go to the earlier party slot. No roll; only protection from the status prevents it.
+- **Grudge Ray**: Goner in green and gold, and a grudge by level. Each character loses (2 x level / 100) of their current HP, whatever their defenses, and is always left with at least 1 HP (so from level 50 it leaves exactly 1). Of the living characters, the one of the highest level is stopped and all the others are slowed; a character alone is slowed, not stopped. Ties go to the earlier party slot. No roll; only protection from the status prevents it.
 - **Life Mine** (new): the target's experience / 85 to one character, whatever the defenses: 803 at level 30, 1931 at 40, 2762 at 45, 3802 at 50, 6606 at 60, 9999 from 69. It passes a character's unboosted HP at about level 50.
 - **Polar Ward** (new): shown as WallChange is. He becomes weak to fire, ice, poison or pearl (never the one he is weak to already), absorbs the other of its pair and takes half damage from the six others. The game's WallChange, which MagiMaster, Number 024 and Master Pug cast, is as it was.
 - **Weakness spell**: the spell of the element he absorbs, which gives his weakness away: Ice 3 when he is weak to fire, Fire 3 for ice, Pearl for poison, Bio for pearl. Reflected, it heals him.
@@ -274,6 +274,7 @@ After a Cleaver his list starts again at its first turn. When his HP crosses int
 As he was before playtesters asked for a way to use magic against him and for time before Grudge Ray. He does not float here either. What differs from the above, besides his turns:
 
 - He never charges up, so he answers every hit.
+- Grudge Ray stops the two highest levels and slows the next; a fourth is left alone. The lowest is never stopped (two characters: stop and slow; one: slow).
 - He absorbs water until his first WallChange, and has no weakness until then (the Weakness spell is Battle).
 - WallChange is the game's: weak to one of the eight elements, he absorbs another and takes nothing from the other six. He casts it when damaged by an attack with any element.
 - The Weakness spell is Master Pug's for each element (fire: Ice 3, ice: Fire 3, bolt: Aero, poison: Pearl, wind: Bolt 3, pearl: Bio, earth: CleanSweep, water: Quake).
@@ -764,6 +765,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-18**
 
+- King Pug: Grudge Ray stops one character, the highest level, and slows the others (it stopped two and slowed one); one alone is slowed. His hard mode keeps the two stops.
 - King Pug does not float (in his hard mode either): earth attacks hit him.
 - King Pug: Polar Ward in the place of WallChange. He is weak to fire, ice, poison or pearl, absorbs the other of its pair and takes half damage from the rest; he has one from his first turn. He changes when damaged by his weakness or by a spell with no element cast as magic (it was any attack with an element). His hard mode keeps the game's WallChange.
 

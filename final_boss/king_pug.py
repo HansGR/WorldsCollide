@@ -47,7 +47,8 @@ class KingPug(FinalBoss):
     POLAR_WARD, POLAR_WARD_NAME = "Clear", "Polar Ward"      # the other attack nothing uses: wallchange's looks, his own elements
     LIFE_MINE_EFFECT = 0x46                 # a special effect nothing has (grudge ray's stop is 0x45)
     STOP_BYTE, STOP = 2, 0x10               # the third status byte
-    GRUDGE_RAY_EFFECT, GRUDGE_RAY_STOPS = 0x45, 2       # a special effect nothing has; the most it stops
+    GRUDGE_RAY_EFFECT = 0x45                # a special effect nothing has
+    GRUDGE_RAY_STOPS, GRUDGE_RAY_STOPS_HARD = 1, 2      # the most it stops (and in his hard mode)
     SLOW = 0x04                             # the third status byte
 
     # master pug's spells for his weakness: fire, ice, bolt, poison, wind, pearl, earth, water
@@ -466,10 +467,11 @@ class KingPug(FinalBoss):
     def grudge_ray_statuses_mod(self):
         # grudge ray's special effect: a grudge for all that the party has killed, by their levels.
         # each one it hits loses twice their level / 100 of the hp they have, one hp left at the least, and
-        # of the characters in the battle and alive, the two of the highest levels are stopped and
-        # the next is slow; the fourth is left alone. the last in line is never stopped: of two,
-        # the higher is stopped and the lower slow, and one alone is slow. (of equal levels, the
-        # first in the party is the higher.) no roll: only protection from the status prevents it
+        # of the characters in the battle and alive, the one of the highest level is stopped and
+        # the others are slow. one alone is slow, not stopped. (of equal levels, the first in the
+        # party is the higher.) no roll: only protection from the status prevents it.
+        # in his hard mode (-fbhm), as it was: the two highest are stopped and the next is slow,
+        # the fourth is left alone, and the last in line is never stopped
         # for each target hit: y = the target. 8 bit a, x and y
         TARGET_EFFECTS = 0x23dcd
         NOTHING = 0x388c
@@ -478,6 +480,8 @@ class KingPug(FinalBoss):
         vulnerable, status_to_set = 0x3330, 0x3de8      # the third status byte: not protected from, to set
         count = 0x3eb3                          # a variable of the scripts that his does not use
         target, higher = 0xee, 0xef             # kept, and restored
+
+        stops = self.GRUDGE_RAY_STOPS_HARD if self.hard_mode else self.GRUDGE_RAY_STOPS
 
         pointer = TARGET_EFFECTS + self.GRUDGE_RAY_EFFECT * 2
         assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
@@ -576,13 +580,18 @@ class KingPug(FinalBoss):
             asm.LDA(count, asm.ABS),            # those stopped: all but the last, and no more than the most
             asm.BEQ("DONE"),
             asm.DEC(),
-            asm.CMP(self.GRUDGE_RAY_STOPS, asm.IMM8),
+            asm.CMP(stops, asm.IMM8),
             asm.BLT("STOPS"),
-            asm.LDA(self.GRUDGE_RAY_STOPS, asm.IMM8),
+            asm.LDA(stops, asm.IMM8),
             "STOPS",
             asm.CMP(higher, asm.DIR),
-            asm.BLT("DONE"),
+        ] + ([
+            asm.BLT("DONE"),                    # (his hard mode: the one after those stopped is slow, the rest left alone)
             asm.BEQ("SLOW"),
+        ] if self.hard_mode else [
+            asm.BLT("SLOW"),                    # (all who are not stopped are slow)
+            asm.BEQ("SLOW"),
+        ]) + [
             asm.LDA(self.STOP, asm.IMM8),
             asm.BRA("SET"),
             "SLOW",
