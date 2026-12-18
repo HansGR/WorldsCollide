@@ -11,16 +11,23 @@ a = 0xf5000 + (0x165 - 256) * 4
 rom[a:a+4] = bytes([0x02, 0x02, 0x02, 0x02])
 patched = os.path.join(tempfile.mkdtemp(), "t4.smc"); open(patched, "wb").write(rom)
 h, nav = boot(home, patched, {"battle": [0x4d, 0x65, 0x40 | 0x36] + IDLE})
+if os.environ.get("WEAPON"):       # every character's right hand (a weapon's spell is cast 1 hit in 4)
+    for c in range(16): h.core.wram[0x1600 + 37 * c + 0x1f] = int(os.environ["WEAPON"])
 start(h, "battle"); h.run(300)
 print("commands:", [[h.core.wram[0x202e + c * 12 + 3 * i] for i in range(4)] for c in range(4)])
 w = h.core.wram
 E = os.environ.get
 from data.spell_names import name_id
-SPELL = name_id[E("SPELL", "Ultima")]; target = rom[0x46ac0 + 14 * SPELL]
+MODE = E("SPELL", "Ultima")       # (WEAK / ABSORBED: a spell of the element he is weak to / absorbs now)
+SPELL = name_id["Fire" if MODE in ("WEAK", "ABSORBED") else MODE]; target = rom[0x46ac0 + 14 * SPELL]
+BY_ELEMENT = {0x01: "Fire", 0x02: "Ice", 0x04: "Bolt", 0x08: "Bio", 0x10: "Aero", 0x20: "Pearl", 0x40: "Quake", 0x80: "Flood"}
 KEYS = E("KEYS", "DOWN,DOWN,A,A,A,A").split(","); KEYS2 = E("KEYS2", "A").split(","); until = int(E("CASTUNTIL", 10 ** 9))
-last = None; step = 0; prev = {}
+last = None; step = 0; prev = {}; hits_hp = None; in_wallchange = False
 for frame in range(0, int(frames), 2):
     keys = KEYS if frame < until else KEYS2
+    if MODE in ("WEAK", "ABSORBED"):
+        now = w[(0x3be0 if MODE == "WEAK" else 0x3bcc) + 8]
+        if now in BY_ELEMENT: SPELL = name_id[BY_ELEMENT[now]]; target = rom[0x46ac0 + 14 * SPELL]
     if frame % 12 == 0: h.press(keys[step % len(keys)], hold = 2, wait = 0); step += 1
     for c in range(4):
         base = 0x208e + c * 0x13c
@@ -47,7 +54,7 @@ for frame in range(0, int(frames), 2):
     if E("DEBUG") and frame in (400, 1500): print(frame, "status", [(hex(w[0x3ee4 + 2 * c]), hex(w[0x3ee5 + 2 * c]), hex(w[0x3ef8 + 2 * c]), hex(w[0x3ef9 + 2 * c])) for c in range(4)], "list", bytes(w[0x208e:0x208e + 16]).hex(), "commands", bytes(w[0x202e:0x202e + 12]).hex(), "mp", [h.core.read_u16(0x3c08 + 2 * c) for c in range(4)])
     if E("SHOT") and frame in [int(v) for v in E("SHOT").split(",")]: h.screenshot("%s/c%05d.png" % (E("SHOTDIR"), frame))
     cur = {"shown": (w[0xb5], w[0xb6]), "he was hit with": (w[0x3d48 + 8], w[0x3d49 + 8], w[0x3290 + 8], w[0x3291 + 8]),
-           "his hp": h.core.read_u16(0x3bf4 + 8), "his reflect": w[0x3ef8 + 8] >> 7, "spirits": tuple(h.core.read_u16(0x3bf4 + 8 + 2 * n) if w[0x3a75] & (1 << n) else None for n in range(1, 5)),
+           "his hp": h.core.read_u16(0x3bf4 + 8), "his reflect": w[0x3ef8 + 8] >> 7, "his elements (weak, half, absorbed, nullified)": "%02x %02x %02x %02x" % (w[0x3be0 + 8], w[0x3be1 + 8], w[0x3bcc + 8], w[0x3bcd + 8]), "his float": w[0x3ef9 + 8] >> 7, "spirits": tuple(h.core.read_u16(0x3bf4 + 8 + 2 * n) if w[0x3a75] & (1 << n) else None for n in range(1, 5)),
            "spirits were hit by": w[0x3eb0 + 4], "turn variable": w[0x3eb0 + 2], "flags": w[0x3eb0], "party hp": tuple(h.core.read_u16(0x3bf4 + 2 * c) for c in range(4))}
     for key, value in cur.items():
         if value != prev.get(key):
@@ -55,5 +62,11 @@ for frame in range(0, int(frames), 2):
             if key == "shown": text = "command %02x attack %s, targets %02x%02x, by %04x" % (value[0], id_name.get(value[1], value[1]), w[0xb9], w[0xb8], h.core.read_u16(0x3a7c))
             if key == "he was hit with": text = "command %02x spell %s by %02x (spell's attacker %02x)" % (value[0], id_name.get(value[1], value[1]), value[2], value[3])
             print(frame, key + ":", text)
+    if E("HITS"):
+        hp_now = h.core.read_u16(0x3bf4 + 8)
+        if hits_hp is not None and hp_now != hits_hp: print(frame, "HIT his hp %+d | command %02x elements %02x | he is weak to %02x, absorbs %02x" % (hp_now - hits_hp, w[0x3d48 + 8], w[0x3d5d + 8], w[0x3be0 + 8], w[0x3bcc + 8]))
+        hits_hp = hp_now
+        if w[0xb6] == name_id["WallChange"] and not in_wallchange: print(frame, "WALLCHANGE")
+        in_wallchange = w[0xb6] == name_id["WallChange"]
     prev = cur
     if w[0x3ee4 + 8] == 0xff and w[0x3ee5 + 8] == 0xff: print(frame, "the battle is over"); break

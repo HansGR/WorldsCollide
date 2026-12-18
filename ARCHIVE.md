@@ -3644,7 +3644,7 @@ repeat limits). Nothing of that is built yet; this is the groundwork.
 
 ---
 
-## Final bosses: what is current (index, 2026-12-17) — read this first
+## Final bosses: what is current (index, 2026-12-18) — read this first
 
 The sections below are a log, oldest first: later ones correct earlier ones. The state of the bosses themselves is `final_boss/README.md` on branch `final-boss` (kept exact; fact-checked against built ROMs 2026-12-07). This index says where the engine knowledge is and which older statements no longer hold.
 
@@ -3676,7 +3676,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Atmorpheus's charge and Empower are no longer two turns of one list ("Hard mode ..." describes them so): Empower is a block of its own above the stages, see "Atmorpheus: a charge that a stage change interrupted". His opening Blow Fish is not queued when the Quake spares no one.
 - Dark Unicorn was reworked 2026-12-08 ("Dark Unicorn, third pass"): the Aegis is permanent and lets a third of the damage through, nothing lowers it, levels +0, blows 3x. Earlier sections describe invulnerability, the lowering animation (0x13, gone) and +5 levels.
 - Dark Unicorn's "Doom Aegis" is DeathAegis; its sprite is the game's Unicorn esper at 2x, not a conversion of the picture (`sprite_tools/convert.py` is for pictures that are *not* a game sprite: compare with the ROM first).
-- King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage. Since 2026-12-17 it is not his opener: once, at 53% HP, after a turn of charging up (the opener is his hard mode's). His lists have the Weakness spell twice each, and Aero for bolt.
+- King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage. Since 2026-12-17 it is not his opener: once, at 53% HP, after a turn of charging up (the opener is his hard mode's). His lists have the Weakness spell twice each. Since 2026-12-18 he does not float and his WallChange is his own (four weaknesses, half damage from the rest): "King Pug: no float, a WallChange of his own"; earlier notes on his elements are his hard mode's.
 - Train is out of Uncle Ulty's script (Water Edge, El Nino) and is rarer in King Pug's; Ultimaro's went earlier. Earlier lists with Train are out of date.
 - Juggernaut no longer answers Dispel, and with Reflect answers a spell with Crush 1 time in 3 ("Juggernaut never answers magic" and later notes describe every time: that is his hard mode).
 - Star Eater answers Ultima, Meteor and Flare only when cast as magic; Ultima and Meteor answers are on the whole party.
@@ -4488,3 +4488,16 @@ A playtester and Hans: the script implied his WallChange weakness could be read 
 Hans, after the two changes above: keep King Pug as he was before them as his `-fbhm` form. Done with `self.hard_mode` in `scripts_mod` (the old turn lists, Grudge Ray as his first turn, no charging-up condition on WallChange). The hard mode's script dump is identical to the one of the commit before the changes (`4bf04f7`). The bolt spell is Aero in both modes: it is a table outside the script, and W Wind was a mistake, not difficulty. Three bosses have a hard mode now (Atmorpheus, Juggernaut, King Pug); packs have 37 ROMs and the smoke test 156 cases.
 
 **Ask about a hard mode before changing a boss for difficulty.** Hans wanted the earlier form kept both times this week; the second time he had to ask after the fact.
+
+### King Pug: no float, a WallChange of his own (2026-12-18)
+
+Hans: he was still a puzzle boss. Two changes.
+
+- **Not floating**, in both modes: `status_effects.dance = 0` (final Kefka's permanent float), as Atmorpheus and Dark Unicorn. Earth damage lands (Quake seen damaging him).
+- **His own WallChange** (standard mode; hard mode keeps the game's and the any-element trigger). Weak to fire, ice, poison or pearl; he absorbs the other of the pair (fire/ice, poison/pearl: the element of his Weakness spell, so a reflected one heals him); half damage from the six others (`$3BE1`, the "half" byte a monster also has); nullifies nothing. Never the weakness he has. Bolt/wind was the third pair for an hour: Hans replaced it, few parties have wind or want to rely on it.
+  - It is WallChange's own special effect (0x26, per-target table `0x23dcd`, vanilla routine C2/3989), sent to a stub that runs his routine when the target is King Pug (enemy id at `$33A8,Y`) and the game's otherwise: MagiMaster's is untouched. Random numbers outside bank C2: `INC $BE / LDX $BE / LDA $C0FD00,X` is what C2/4B5A does.
+  - He casts it in his first-turn block, so he has a weakness from the start. Without that he would have none until someone cast non-elemental magic. This was my addition; told Hans.
+  - **Trigger**: his own script condition in slot 0x0a (in the place of DAMAGED, which only his WallChange block used): damaged, and the hit's elements (`$3D5D,Y`, written for every target of every hit, like the command at `$3D48,Y`) include one he is weak to, or are none and the command is Magic or X-Magic. One condition in the script where the alternative was about 90 bytes of blocks.
+- **Emulator**: the four states all come up; a weak-element spell and Ultima change him; a halved element (Bio, Quake), an absorbed one and plain Fights do not. Weapons (`WEAPON=id` in `se_counter.py` writes every character's right hand, `$1600 + 37n + 0x1F`, before the battle; `HITS=1` logs each hit's command and elements and each WallChange): Illumina's Pearl changes him when he is weak to pearl (2 of 3 procs seen) and not when he is weak to fire (11 procs); Ragnarok's hits and Flare procs never do (25 hits: element 0, command Fight).
+- Holding his weak byte with `WEAK=` while WallChange runs gives confusing logs: use it only where the state must be forced.
+
