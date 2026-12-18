@@ -3665,6 +3665,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - "Hit by spell" (`FC 02`) keeps the last spell through hits that are not spells; test the command (`FC 01`) first. Counters run from the last monster to the first, so a helper's answer lands before the boss's: "Star Eater: FC 02 (hit by spell) is sticky ...".
 - Change a boss's script, not the battle program, when the script can do it, and scope any hook to the boss: same section.
 - Split damage (compare powers only after it), the water attacks, a weapon's element byte, a thrown item in a script and why it does 9999: "Uncle Ulty: Train out of his script, and the water attacks". `WEAKNESS` and `THROW` attack values: "King Pug: the Weakness spell for sure, less Train".
+- A boss's own version of a shared attack: its own attack slot for the name (Confusion 170 and Clear 164 are the two nothing uses; King Pug has both), the shared special effect sent to a stub that asks who the target is, and a script condition of his own in slot 0x0a. What the battle keeps for each target of every hit (command `$3D48`, elements `$3D5D`; the spell `$3D49` only for spells). Weapon procs count by their element and come with the Fight command: "King Pug: no float, and Polar Ward ...".
 - Condemned's count starts again whenever the status is set: "Negarapa: Last Rites restarted the Condemned counts".
 - The final battle's four tiers (how they are chained, drawn and scored; the order screen; starting at tier 3 in test seeds): "Starting the final battle at its third tier".
 - Driving real casts in the emulator (`se_counter.py`: `MAGICFIRST`, `REFLECT`, `WEAK`, `HPFROM`, `HOLDHP`): "Star Eater: FC 02 ...", "Juggernaut: easier on casters ...", "King Pug: the Weakness spell ...".
@@ -3676,7 +3677,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Atmorpheus's charge and Empower are no longer two turns of one list ("Hard mode ..." describes them so): Empower is a block of its own above the stages, see "Atmorpheus: a charge that a stage change interrupted". His opening Blow Fish is not queued when the Quake spares no one.
 - Dark Unicorn was reworked 2026-12-08 ("Dark Unicorn, third pass"): the Aegis is permanent and lets a third of the damage through, nothing lowers it, levels +0, blows 3x. Earlier sections describe invulnerability, the lowering animation (0x13, gone) and +5 levels.
 - Dark Unicorn's "Doom Aegis" is DeathAegis; its sprite is the game's Unicorn esper at 2x, not a conversion of the picture (`sprite_tools/convert.py` is for pictures that are *not* a game sprite: compare with the ROM first).
-- King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage. Since 2026-12-17 it is not his opener: once, at 53% HP, after a turn of charging up (the opener is his hard mode's). His lists have the Weakness spell twice each. Since 2026-12-18 he does not float and his WallChange is his own (four weaknesses, half damage from the rest): "King Pug: no float, a WallChange of his own"; earlier notes on his elements are his hard mode's.
+- King Pug's Grudge Ray: fractional by level (2 x level / 100 of current HP), Stop and Slow by level rank; earlier notes describe a roll and Goner damage. Since 2026-12-17 it is not his opener: once, at 53% HP, after a turn of charging up (the opener is his hard mode's). His lists have the Weakness spell twice each. Since 2026-12-18 he does not float, and in the place of WallChange he has Polar Ward, an attack of his own, cast as his first turn (weak to fire, ice, poison or pearl; the other of the pair absorbed; half damage from the rest; cast again when his weakness or magic with no element damages him): "King Pug: no float, and Polar Ward in the place of WallChange". Earlier notes on his elements and on WallChange are his hard mode's.
 - Train is out of Uncle Ulty's script (Water Edge, El Nino) and is rarer in King Pug's; Ultimaro's went earlier. Earlier lists with Train are out of date.
 - Juggernaut no longer answers Dispel, and with Reflect answers a spell with Crush 1 time in 3 ("Juggernaut never answers magic" and later notes describe every time: that is his hard mode).
 - Star Eater answers Ultima, Meteor and Flare only when cast as magic; Ultima and Meteor answers are on the whole party.
@@ -3685,7 +3686,7 @@ The sections below are a log, oldest first: later ones correct earlier ones. The
 - Checks: the no-boss checksum for `-s fbtest` on `final-boss` is `c42108fa02b5` since the `-sal` merge (was `516faaaaf6e6`); `tests/rom_smoke.py` reports 156 since 2026-12-17 (was 153; with `-fb atmorpheus -fbhm` and a Secret Book objective).
 - Damage figures quoted for a boss depend on his stats at the time: Crush and Terror were re-measured 2026-12-07; re-measure after any stat change.
 
-**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: roster `261217c`, extended `261212f`). The roster zip also holds the hard modes (`-fbhm`): `..._atmorpheus_hard.smc`, `..._juggernaut_hard.smc`, `..._kingpug_hard.smc`; 39 ROMs in all. Every playtest ROM has two NPCs on the airship deck: the final boss alone, and the final battle from its third tier.
+**Playtest packs**: `claude_reference/final_boss_playtest/build_packs.sh TAG` builds every boss at levels 35, 40 and 45 and zips them as `final_boss_TAG_lvNN.zip` (roster) and `final_boss_extended_TAG_lvNN.zip`; TAG is `YYMMDD` plus a letter for the day's sequence (last sent: roster `261218b`, extended `261212f`). The roster zip also holds the hard modes (`-fbhm`): `..._atmorpheus_hard.smc`, `..._juggernaut_hard.smc`, `..._kingpug_hard.smc`; 39 ROMs in all. Every playtest ROM has two NPCs on the airship deck: the final boss alone, and the final battle from its third tier.
 
 ## Final Bosses, Monster Sprites, Battle Animations & Palettes (2026-11)
 
@@ -4489,7 +4490,7 @@ Hans, after the two changes above: keep King Pug as he was before them as his `-
 
 **Ask about a hard mode before changing a boss for difficulty.** Hans wanted the earlier form kept both times this week; the second time he had to ask after the fact.
 
-### King Pug: no float, a WallChange of his own (2026-12-18)
+### King Pug: no float, and Polar Ward in the place of WallChange (2026-12-18)
 
 Hans: he was still a puzzle boss. Two changes.
 
