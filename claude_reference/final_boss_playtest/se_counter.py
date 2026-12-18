@@ -46,6 +46,10 @@ for frame in range(0, int(frames), 2):
     if E("HPFROM") and frame >= int(E("HPFROM").split(":")[0]): h.core.write_u16(0x3bf4 + 8, h.core.read_u16(0x3c1c + 8) * int(E("HPFROM").split(":")[1]) // 100)
     if E("HOLDHP"): h.core.write_u16(0x3bf4 + 8, h.core.read_u16(0x3c1c + 8) * int(E("HOLDHP")) // 100)
     if E("NOREFLECT"): w[0x3ef8 + 8] &= 0x7f
+    if E("LEVELS"):
+        for c, v in enumerate(E("LEVELS").split(",")): w[0x3b18 + 2 * c] = int(v)
+    if E("DEAD") and frame >= 400:          # these slots are dead from then on
+        for c in E("DEAD").split(","): w[0x3ee4 + 2 * int(c)] |= 0x80; h.core.write_u16(0x3bf4 + 2 * int(c), 0)
     if E("HELPERHP"):
         for n in range(1, 5):
             e = 8 + 2 * n
@@ -55,7 +59,7 @@ for frame in range(0, int(frames), 2):
     if E("SHOT") and frame in [int(v) for v in E("SHOT").split(",")]: h.screenshot("%s/c%05d.png" % (E("SHOTDIR"), frame))
     cur = {"shown": (w[0xb5], w[0xb6]), "he was hit with": (w[0x3d48 + 8], w[0x3d49 + 8], w[0x3290 + 8], w[0x3291 + 8]),
            "his hp": h.core.read_u16(0x3bf4 + 8), "his reflect": w[0x3ef8 + 8] >> 7, "his elements (weak, half, absorbed, nullified)": "%02x %02x %02x %02x" % (w[0x3be0 + 8], w[0x3be1 + 8], w[0x3bcc + 8], w[0x3bcd + 8]), "his float": w[0x3ef9 + 8] >> 7, "spirits": tuple(h.core.read_u16(0x3bf4 + 8 + 2 * n) if w[0x3a75] & (1 << n) else None for n in range(1, 5)),
-           "spirits were hit by": w[0x3eb0 + 4], "turn variable": w[0x3eb0 + 2], "flags": w[0x3eb0], "party hp": tuple(h.core.read_u16(0x3bf4 + 2 * c) for c in range(4))}
+           "spirits were hit by": w[0x3eb0 + 4], "turn variable": w[0x3eb0 + 2], "party stop/slow": " ".join(("stop" if w[0x3ef8 + 2 * c] & 0x10 else "slow" if w[0x3ef8 + 2 * c] & 0x04 else "-") for c in range(4)), "flags": w[0x3eb0], "party hp": tuple(h.core.read_u16(0x3bf4 + 2 * c) for c in range(4))}
     for key, value in cur.items():
         if value != prev.get(key):
             text = value
