@@ -83,6 +83,7 @@ class KingPug(FinalBoss):
         king_pug.vigor = min(round(king_pug.vigor * self.VIGOR), 2 ** 8 - 1)
         king_pug.hp = self.HP
         king_pug.absorb_elements |= self.WATER          # as the pugs do
+        king_pug.status_effects.dance = 0               # final kefka floats for good ("dance" in a monster's data): he does not, so that earth can hit him
 
     def scripts_mod(self, scripts):
         # (his battle program is written out in final_boss/README.md: keep it up to date with this)
@@ -198,6 +199,13 @@ class KingPug(FinalBoss):
             + first_turns
         )
 
+        if not self.hard_mode:
+            # his first turn (where the battle's first turn is known, once, as he appears):
+            # wallchange, so that he has a weakness from the start
+            script.insert(first_turn, [
+                ai_instr.SetTarget(self.SELF),
+                ai_instr.Spell(name_id["WallChange"]),
+            ])
         if self.hard_mode:
             # his first turn (where the battle's first turn is known, once, as he appears: before
             # the party has a turn): "......" as his lantern lights up, and grudge ray at once
@@ -227,14 +235,17 @@ class KingPug(FinalBoss):
             ai_instr.RandomAttack(nothing, name_id["Battle"], name_id["Battle"]),
         ])
 
-        # damaged by an attack with an element: wallchange, on himself (before what else he does
-        # when he is hit, after what he does when he dies)
+        # wallchange, on himself (before what else he does when he is hit, after what he does
+        # when he dies): damaged by an attack of the element he is weak to, or by a spell with
+        # no element cast as magic (the condition is his own: weakness_hit_condition_mod). in
+        # his hard mode, damaged by an attack with any element
         instructions = script.instructions
         counters = instructions.index(ai_instr.EndIf(), instructions.index(ai_instr.EndMainLoop()))
         script.insert(counters + 1, [
             ai_instr.If(DAMAGED, 0x00, 0x00),           # the hit damaged him (tested for every hit)
+        ] + ([
             ai_instr.If(0x04, self.ANY_ELEMENT, 0x00),  # and it had an element
-        ] + ([] if self.hard_mode else [
+        ] if self.hard_mode else [
             ai_instr.If(self.BIT_CLEAR, *charging),     # not while he charges up
         ]) + [
             ai_instr.SetTarget(self.SELF),
@@ -271,6 +282,125 @@ class KingPug(FinalBoss):
         assert data.rom.get_bytes(goner_effect, 1)[0] == 0xff, "the attack has a special effect"
         data.rom.set_bytes(goner_effect, [self.GRUDGE_RAY_EFFECT])
 
+    def weakness_hit_condition_mod(self):
+        # his script's condition for wallchange, in the place of DAMAGED (condition 0x0a, which
+        # the game does not use): he has lost more hp than he had at the last test (as DAMAGED
+        # is), and the hit was of an element he is weak to, or had no element and came with the
+        # magic or x-magic command. the battle keeps both for each target of every hit
+        # y = the monster. 8 bit a, x and y
+        CONDITIONS = 0x21d55                # pointers
+        UNUSED_CONDITION = 0x1d2c           # rts
+        hp, max_hp, last_lost = 0x3bf4, 0x3c1c, 0x3eb2
+        weak, hit_elements, hit_command = 0x3be0, 0x3d5d, 0x3d48
+        MAGIC, X_MAGIC = 0x02, 0x17
+
+        pointer = CONDITIONS + DAMAGED * 2
+        assert Read(pointer, pointer + 1) == list(UNUSED_CONDITION.to_bytes(2, "little"))
+        condition = Write(Bank.F0, [
+            asm.A16(),
+            asm.LDA(max_hp, asm.ABS_Y),
+            asm.SEC(),
+            asm.SBC(hp, asm.ABS_Y),         # the hp he has lost
+            asm.CMP(last_lost, asm.ABS),
+            asm.STA(last_lost, asm.ABS),    # (keeps the flags of the comparison)
+            asm.A8(),
+            asm.BEQ("FALSE"),
+            asm.BLT("FALSE"),
+            asm.LDA(hit_elements, asm.ABS_Y),
+            asm.BEQ("NO_ELEMENT"),
+            asm.AND(weak, asm.ABS_Y),
+            asm.BNE("TRUE"),
+            "FALSE",
+            asm.CLC(),
+            asm.RTL(),
+            "NO_ELEMENT",
+            asm.LDA(hit_command, asm.ABS_Y),
+            asm.CMP(MAGIC, asm.IMM8),
+            asm.BEQ("TRUE"),
+            asm.CMP(X_MAGIC, asm.IMM8),
+            asm.BNE("FALSE"),
+            "TRUE",
+            asm.SEC(),
+            asm.RTL(),
+        ], "king pug: hit by his weakness, or by magic with no element")
+        space = Write(Bank.C2, [
+            asm.JSL(condition.start_address_snes),
+            asm.RTS(),
+        ], "king pug: wallchange script condition")
+        Reserve(pointer, pointer + 1, "king pug: wallchange script condition pointer").write(
+            list((space.start_address & 0xffff).to_bytes(2, "little")))
+
+    def wallchange_mod(self):
+        # his wallchange: weak to fire, ice, poison or pearl (one he is not weak to now), he
+        # absorbs the element of the spell he casts for it (ice, fire, pearl, poison: the other
+        # of its pair) and takes half damage from the other six. (bolt and wind were a pair at
+        # first: few parties have wind to cast.) the game's makes its caster weak to one of the eight, absorb another
+        # and take nothing from the rest: any other monster's is still that
+        # wallchange's special effect, for its target: y. 8 bit a, x and y
+        from data.spell_names import name_id
+        from data.ability_data import AbilityData
+        TARGET_EFFECTS = 0x23dcd
+        WALLCHANGE_EFFECT, WALLCHANGE = 0x26, 0x3989
+        FIRE, ICE, POISON, PEARL = 0x01, 0x02, 0x08, 0x20
+        WEAK_AND_ABSORBED = [(FIRE, ICE), (ICE, FIRE), (POISON, PEARL), (PEARL, POISON)]
+        assert len(WEAK_AND_ABSORBED) == 4      # (a random number's two low bits choose one)
+        FIRST_MONSTER = 8
+        enemy_ids = 0x33a8
+        weak, half, absorbed, nullified = 0x3be0, 0x3be1, 0x3bcc, 0x3bcd
+        random_index, RANDOM_NUMBERS = 0xbe, 0xc0fd00      # the battle's random numbers, as it reads them
+
+        effect = ABILITY_DATA_START + name_id["WallChange"] * AbilityData.DATA_SIZE + self.EFFECT_BYTE
+        assert Read(effect, effect) == [WALLCHANGE_EFFECT]
+        pointer = TARGET_EFFECTS + WALLCHANGE_EFFECT * 2
+        assert Read(pointer, pointer + 1) == list(WALLCHANGE.to_bytes(2, "little"))
+
+        weak_table = Write(Bank.F0, [pair[0] for pair in WEAK_AND_ABSORBED], "king pug: wallchange, weak")
+        absorbed_table = Write(Bank.F0, [pair[1] for pair in WEAK_AND_ABSORBED], "king pug: wallchange, absorbed")
+        his = Write(Bank.F0, [
+            # (the carry after it: it was his, and is done)
+            asm.A16(),
+            asm.LDA(enemy_ids, asm.ABS_Y),
+            asm.CMP(self.enemy_id, asm.IMM16),
+            asm.A8(),                       # (keeps the zero flag)
+            asm.BEQ("HIS"),
+            asm.CLC(),
+            asm.RTL(),
+            "HIS",
+            asm.PHX(),
+            "ROLL",
+            asm.INC(random_index, asm.DIR),
+            asm.LDX(random_index, asm.DIR),
+            asm.LDA(RANDOM_NUMBERS, asm.LNG_X),
+            asm.AND(len(WEAK_AND_ABSORBED) - 1, asm.IMM8),
+            asm.TAX(),
+            asm.LDA(weak_table.start_address_snes, asm.LNG_X),
+            asm.CMP(weak, asm.ABS_Y),
+            asm.BEQ("ROLL"),                # (not the one he has)
+            asm.STA(weak, asm.ABS_Y),
+            asm.LDA(absorbed_table.start_address_snes, asm.LNG_X),
+            asm.STA(absorbed, asm.ABS_Y),
+            asm.ORA(weak, asm.ABS_Y),
+            asm.EOR(0xff, asm.IMM8),
+            asm.STA(half, asm.ABS_Y),
+            asm.LDA(0x00, asm.IMM8),
+            asm.STA(nullified, asm.ABS_Y),
+            asm.PLX(),
+            asm.SEC(),
+            asm.RTL(),
+        ], "king pug: wallchange")
+        space = Write(Bank.C2, [
+            asm.CPY(FIRST_MONSTER, asm.IMM8),
+            asm.BLT("THE_GAMES"),
+            asm.JSL(his.start_address_snes),
+            asm.BCS("DONE"),
+            "THE_GAMES",
+            asm.JMP(WALLCHANGE, asm.ABS),
+            "DONE",
+            asm.RTS(),
+        ], "king pug: wallchange, whose")
+        Reserve(pointer, pointer + 1, "king pug: wallchange effect pointer").write(
+            list((space.start_address & 0xffff).to_bytes(2, "little")))
+
     def battle_mod(self):
         # in pug's palette, with two of its colors for the gold of his crown
         palette = self.monster_palette(self.pug)
@@ -279,7 +409,11 @@ class KingPug(FinalBoss):
         self.giant_sprite_mod(self.pug, pixels = king_pug_sprite.pixels(), palette = palette,
                               scale = self.SCALE, lower = self.LOWER, right = self.RIGHT)
 
-        self.damaged_condition_mod()
+        if self.hard_mode:
+            self.damaged_condition_mod()
+        else:
+            self.weakness_hit_condition_mod()
+            self.wallchange_mod()
         self.grudge_ray_mod()
         self.cleaver_mod()
         self.grudge_ray_statuses_mod()

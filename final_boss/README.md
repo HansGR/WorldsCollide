@@ -215,7 +215,8 @@ The Scrapper's stats with the Iron Fist's looks in dark chrome, at 3500 HP, leve
 Pug at 3x size, crowned, drawn from a later release's sprite.
 
 - **Stats:** 1.15x speed, 1.2x battle power, 65535 HP.
-- **Elements:** absorbs water until his first WallChange.
+- **Elements:** set by his WallChange, which is his first turn: weak to one of fire, ice, poison and pearl, he absorbs the other of its pair (fire and ice, poison and pearl) and takes half damage from the six others. Damage with no element is whole.
+- **Not floating:** earth attacks hit him (final Kefka floats for good).
 - **Sketch:** Cleaver.
 
 ### Battle program
@@ -223,6 +224,8 @@ Pug at 3x size, crowned, drawn from a later release's sprite.
 He walks up to the party as the Pugs do: every turn in the lists below ends with a step forward (8 pixels).
 
 **Each turn, first:** if he has taken **6 steps** (4 at 53% HP and below, 3 below 13%), or more, his whole turn is **Cleaver** and he returns to his starting place with no steps. If his HP drops while he is further along than the new limit, his next turn is the Cleaver.
+
+**First turn:** WallChange, as he appears: he has a weakness from the start.
 
 **Grudge Ray, once:** the first turn in which his HP is at 53% or below he charges up ("......", and his lantern lights up), and his next turn is Grudge Ray. While he charges up he answers no hit, WallChange included, and does not step. This comes before the Cleaver.
 
@@ -250,7 +253,7 @@ Every list has the Weakness spell twice, for sure: it is how he gives his weakne
 After a Cleaver his list starts again at its first turn. When his HP crosses into another list he keeps his steps.
 
 **When hit** (not while he charges up for Grudge Ray):
-- Damaged by an attack with an element: WallChange, and nothing else below.
+- Damaged by an attack of the element he is weak to, or by a spell with no element cast with Magic or X-Magic (Flare, Ultima): WallChange, and nothing else below. An attack he halves or absorbs does not change him, nor does a blow with no element. A weapon's spell counts by its element: Illumina's Pearl changes him when he is weak to pearl; Ragnarok's Flare, which has no element and is not cast as magic, does not.
 - Below 17% HP, when damaged: Life Mine, then nothing / Life Mine / Lullaby
 - Below 49% HP, when damaged: nothing / Battle / Life Mine
 - At 49% HP and above, when damaged: nothing / Battle / Battle
@@ -261,14 +264,19 @@ After a Cleaver his list starts again at its first turn. When his HP crosses int
 - **Stab**: his special.
 - **Grudge Ray**: Goner in green and gold, and a grudge by level. Each character loses (2 x level / 100) of their current HP, whatever their defenses, and is always left with at least 1 HP (so from level 50 it leaves exactly 1). Of the living characters, the two highest levels are stopped and the next is slowed; a fourth is left alone. The lowest is never stopped (two characters: stop and slow; one: slow). Ties go to the earlier party slot. No roll; only protection from the status prevents it.
 - **Life Mine** (new): the target's experience / 85 to one character, whatever the defenses: 803 at level 30, 1931 at 40, 2762 at 45, 3802 at 50, 6606 at 60, 9999 from 69. It passes a character's unboosted HP at about level 50.
-- **WallChange**: he becomes weak to one random element, absorbs one and takes nothing from the other six.
-- **Weakness spell**: the spell Master Pug casts for his current weakness (fire: Ice 3, ice: Fire 3, bolt: Aero, poison: Pearl, wind: Bolt 3, pearl: Bio, earth: CleanSweep, water: Quake). Battle before his first WallChange.
+- **WallChange**: his own. He becomes weak to fire, ice, poison or pearl (never the one he is weak to already), absorbs the other of its pair and takes half damage from the six others. Any other monster's WallChange is the game's.
+- **Weakness spell**: the spell of the element he absorbs, which gives his weakness away: Ice 3 when he is weak to fire, Fire 3 for ice, Pearl for poison, Bio for pearl. Reflected, it heals him.
 - **Lullaby**: Sleep on the whole party at a hit rate of 90; not stopped by Reflect or Runic.
 - **Stop** (one character) and **Slow 2** (whole party): the spells.
 
 ### Hard mode (`-fbhm`): King Pug
 
-As he was before playtesters asked for a way to use magic against him and for time before Grudge Ray. His attacks and what he does when hit are the same, except that he never charges up, so he answers every hit. (The Weakness spell for bolt is Aero here too.)
+As he was before playtesters asked for a way to use magic against him and for time before Grudge Ray. He does not float here either. What differs from the above, besides his turns:
+
+- He never charges up, so he answers every hit.
+- He absorbs water until his first WallChange, and has no weakness until then (the Weakness spell is Battle).
+- WallChange is the game's: weak to one of the eight elements, he absorbs another and takes nothing from the other six. He casts it when damaged by an attack with any element.
+- The Weakness spell is Master Pug's for each element (fire: Ice 3, ice: Fire 3, bolt: Aero, poison: Pearl, wind: Bolt 3, pearl: Bio, earth: CleanSweep, water: Quake).
 
 **First turn:** "......", his lantern lights up, and Grudge Ray, before the party can act. It does not come again.
 
@@ -753,6 +761,11 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-18**
+
+- King Pug does not float (in his hard mode either): earth attacks hit him.
+- King Pug: a WallChange of his own. He is weak to fire, ice, poison or pearl, absorbs the other of its pair and takes half damage from the rest; he has one from his first turn. He changes when damaged by his weakness or by a spell with no element cast as magic (it was any attack with an element). His hard mode keeps the game's WallChange.
 
 **2026-12-17**
 
