@@ -225,7 +225,7 @@ class ReactorEX(FinalBoss):
         put(feedback, self.EFFECT_BYTE, self.ARMED_EFFECT)
 
     def battle_mod(self):
-        self.giant_sprite_mod(self.source, scale = (1, 1), palette = self.PALETTE)
+        self.giant_sprite_mod(self.source, palette = self.PALETTE)
         self.damaged_condition_mod()
         self.choices_mod(self.choices, self.counted)
         self.effects_mod()

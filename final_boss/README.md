@@ -742,14 +742,14 @@ On its first turn there: "REACTOR CORE HAS LOST STABILITY" and the battlefield s
 
 ### Battle program
 
-A slash separates the choices of a turn, each as likely as the others; "A, then B" is one choice of two attacks. Unless it says otherwise an attack is on the marked character.
+A slash separates choices, each as likely as the others; "A, then B / C, then D" is A, then one of B and C, then D, all in one turn. Unless it says otherwise an attack is on the marked character.
 
 **Entrance:** Targeting+.
 
 **Before every turn and every answer:** if the marked character is dead, stone or a zombie, Targeting+ on another (any of those who are not), and then the turn or the answer.
 
 1. Faultline / Haste (itself) / Battle / Battle, then Battle
-2. Battle, then Battle / Battle / Shrapnel (whole party), then Battle / Shrapnel / nothing
+2. Battle, then Battle / Battle / Shrapnel (whole party), then Battle / Shrapnel / nothing (three attacks at most)
 3. Bloodlust
 4. Ianuki
 5. Shrapnel (whole party), then Battle / Faultline / Ianuki / HyperDrive / nothing
@@ -767,7 +767,7 @@ After 13 it goes on from 11.
 **Hit, and damaged by it** (nothing for a hit that does no damage):
 
 - **By an element** (a spell's or a weapon's): ForceField.
-- **By the Magic, X-Magic, Lore or esper command, with no element:** Shrapnel (whole party) / Shrapnel / Shrapnel (whole party), then Shrapnel, 1/6 each; nothing 1/2.
+- **By the Magic, X-Magic, Lore or esper command, with no element:** Shrapnel (whole party) / Shrapnel / both, one after the other, 1/6 each; nothing 1/2.
 - **By anything else:** R.Polarity / Blaster / Shrapnel / Cold Dust (who hit it) / Bserk (who hit it) / HyperDrive / Battle, 1/11 each; nothing 4/11.
 
 ### Attacks
@@ -780,12 +780,11 @@ After 13 it goes on from 11.
 
 ### Where it departs from its design
 
-- The sprite is the game's KatanaSoul at 1.1 times its size, in colors taken from the picture that came with the design. The blade shares two colors with the robe in the game's sprite; it was given two of its own.
+- The sprite is the game's KatanaSoul at twice its size, as the other final bosses are (the design's 1.1 times was small on the screen), in colors taken from the picture that came with the design. The blade shares two colors with the robe in the game's sprite; it was given two of its own.
 - Faultline moves its target to the front row for the battle's reckoning at once, but the character is not seen to step forward: they stand where they stood until their row is next changed.
 - Bloodlust and the second part of Ianuki are not tinted red: Revenger's and Shock Wave's own colors. The second part of Ianuki is named Shock Wave on the screen.
 - An enemy that is protected from Slow is protected from Haste, so for its own Haste it had to lose both: Slow can be cast on it.
 - "Damaged by magic" is by command (Magic, X-Magic, Lore, an esper); every other command's damage is answered as a physical attack's. Damage of an element is answered with ForceField whatever the command.
-- The turn lists are read with each slash separating a choice, and "A, then B" as one choice.
 
 ---
 
@@ -875,6 +874,7 @@ On branch `door_rando_ruin_rewrite`:
 - Reactor EX, the third boss of the extended catalog: Guardian in blue and gold, with CORE FLARE, POWER TAP, REDLINE and FEEDBACK. `choices_mod` gives a boss turns that pick one of more than three attacks.
 - Kijin, the fourth boss of the extended catalog: KatanaSoul in black, which marks a character with Targeting+ and has Faultline, Ianuki and Bloodlust. `choices_mod` takes targets of a boss's own, thrown items, and pairs of lists for "A, then B" choices.
 - Reactor EX sets its three script variables to none as it appears: variables 4 and up are kept from battle to battle.
+- Reactor EX and Kijin are shown as large as the other final bosses. Kijin's turns are read as Hans reads them: "A, then B / C / D, then E" is A, then one of B, C and D, then E.
 
 **2026-12-18**
 

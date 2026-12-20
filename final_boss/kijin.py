@@ -19,8 +19,7 @@ class Kijin(FinalBoss):
     SPEED, BATTLE_POWER, MAGIC_DEFENSE = 1.2, 0.9, 0.8      # of final kefka's
     STEAL = "Megalixir"
     POISON = 0x08                           # element
-    SOURCE = "KatanaSoul"                   # its sprite, in the palette below, at 1.1 times its size
-    SCALE = (11, 10)
+    SOURCE = "KatanaSoul"                   # its sprite, in the palette below, as large as the other final bosses (the design's 1.1 times was small)
     # (from the picture of it that came with the design, a redraw of the game's sprite: each of
     # the sprite's colors is the picture's where the sprite has that color)
     PALETTE = [(0, 0, 0), (4, 3, 4), (28, 8, 10), (24, 14, 7), (18, 7, 5), (4, 3, 5), (17, 6, 7), (5, 5, 7),
@@ -98,25 +97,26 @@ class Kijin(FinalBoss):
         shrapnel_all, shrapnel = (shrapnel, self.ALL_CHARACTERS), marked(shrapnel)
         ianuki, haste = (ianuki, self.UNMARKED), (haste, self.SELF)
 
-        # its choices (choices_mod: an attack value for each list). a turn of "a, then b / c" is
-        # two lists: the second gives what follows the first's pick
+        # its choices (choices_mod: an attack value for each list). "a, then b / c / d, then e"
+        # is a, then one of b, c and d, then e. a list named with a + gives what follows the
+        # pick of the list before it (ianuki's second part)
         choices = {
             "mark"      : [(targeting, self.MARK)],
             "first"     : [faultline, haste, battle, battle],
-            "first+"    : [nothing, nothing, nothing, battle],
-            "second"    : [battle, battle, shrapnel_all, shrapnel, nothing],
-            "second+"   : [battle, nothing, battle, nothing, nothing],
+            "battle"    : [battle],
+            "second"    : [battle, battle, shrapnel_all],
+            "second, last" : [battle, shrapnel, nothing],
             "bloodlust" : [(bloodlust, self.BACK_ROW)],
             "ianuki"    : [ianuki],
             "ianuki+"   : [shock],
-            "fifth"     : [shrapnel_all, faultline, ianuki, hyperdrive, nothing],
-            "fifth+"    : [battle, nothing, shock, nothing, nothing],
+            "shrapnel"  : [shrapnel_all],
+            "fifth"     : [battle, faultline, ianuki, hyperdrive, nothing],
+            "fifth+"    : [nothing, nothing, shock, nothing, nothing],
             "sixth"     : [thrown(item) for item in self.THROWN],
             "seventh"   : attacks("Flare Star") + [ianuki],
             "seventh+"  : [nothing, shock],
             "haste"     : [haste],
             "ninth"     : [battle, hyperdrive, thrown(self.THROWN[-1])],
-            "ninth+"    : [battle, nothing, nothing],
             "stop"      : [marked(name_id["Stop"])],
             "blaster"   : [marked(name_id["Blaster"])],
             # damaged by magic with no element, and by anything else
@@ -149,15 +149,15 @@ class Kijin(FinalBoss):
         turns = (
             # ten turns, once
             [If(self.BIT_CLEAR, self.FLAGS, self.LAST_TURNS)]
-            + turn("first") + [EndTurn()]
-            + turn("second") + [EndTurn()]
+            + turn("first") + choice("battle") + [EndTurn()]
+            + turn("battle") + choice("second") + choice("second, last") + [EndTurn()]
             + turn("bloodlust") + [EndTurn()]
             + turn("ianuki") + [EndTurn()]
-            + turn("fifth") + [EndTurn()]
+            + turn("shrapnel") + choice("fifth") + choice("fifth+") + [EndTurn()]
             + turn("sixth") + [EndTurn()]
             + turn("seventh") + [EndTurn()]
             + turn("haste") + choice("bloodlust") + [EndTurn()]
-            + turn("ninth") + [EndTurn()]
+            + turn("battle") + choice("ninth") + [EndTurn()]
             + turn("stop") + choice("blaster") + [Bits(self.SET_BIT, self.FLAGS, self.LAST_TURNS), EndIf()]
             # and three, for good
             + choice("mark") + [Spell(grand_train)] + choice("ianuki") + choice("ianuki+") + [EndTurn()]
@@ -231,7 +231,7 @@ class Kijin(FinalBoss):
         pixels = [[self.GIVEN_UP.get(color, color) for color in row] for row in pixels]
         for row in pixels[:self.BLADE_ROWS]:
             row[:self.BLADE_COLUMNS] = [self.BLADE_COLORS.get(color, color) for color in row[:self.BLADE_COLUMNS]]
-        self.giant_sprite_mod(self.source, scale = self.SCALE, palette = self.PALETTE, pixels = pixels)
+        self.giant_sprite_mod(self.source, palette = self.PALETTE, pixels = pixels)
         self.damaged_condition_mod()
         self.choices_mod(self.choices, own_targets = self.targets(), paired = self.paired)
         self.attacks_mod()
