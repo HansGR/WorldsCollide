@@ -38,6 +38,13 @@ for frame in range(0, int(frames), 2):
         if frame == 300 and str(c) in E("BACK", "").split(","): w[0x3aa1 + 2 * c] |= 0x20
         if frame >= 300 and str(c) in E("FLOAT", "").split(","): w[0x3ef9 + 2 * c] |= 0x80
     if E("RNG") and int(E("RNG").split(":")[0]) <= frame <= int(E("RNG").split(":")[1]): w[0xbe] = int(E("RNG").split(":")[2])
+    if E("HISMP") and frame == int(E("HISMP").split(":")[0]): h.core.write_u16(0x3c08 + 8, int(E("HISMP").split(":")[1]))
+    if frame == 300 and E("PARTYHASTE"):
+        for c in E("PARTYHASTE").split(","): w[0x3ef8 + 2 * int(c)] |= 8
+    if frame == 300 and E("PARTYSLOW"):
+        for c in E("PARTYSLOW").split(","): w[0x3ef8 + 2 * int(c)] |= 4
+    if frame == 300 and E("PARTYMP"):
+        for c in range(4): h.core.write_u16(0x3c30 + 2 * c, 999); h.core.write_u16(0x3c08 + 2 * c, int(E("PARTYMP")))
     if frame in kills: c = kills[frame]; w[0x3ee4 + 2 * c] |= 0x80; h.core.write_u16(0x3bf4 + 2 * c, 0); print(frame, "killed slot", c)
     if E("HISHP") and frame == int(E("HISHP").split(":")[0]): h.core.write_u16(0x3bf4 + 8, h.core.read_u16(0x3c1c + 8) * int(E("HISHP").split(":")[1]) // 100)
     h.run(2)
@@ -50,7 +57,11 @@ for frame in range(0, int(frames), 2):
            "stop": "".join("S" if w[0x3ef8 + 2 * c] & 0x10 else "-" for c in range(4)),
            "his haste": (w[0x3ef8 + 8] >> 3) & 1,
            "marked": w[0x3eb4], "heals from": w[0x3eb5], "sum": w[0x3eb6] + 256 * w[0x3eb7], "flags": w[0x3eb0],
-           "his null/absorb": "%02x %02x" % (w[0x3bcd + 8], w[0x3bcc + 8])}
+           "his mp": h.core.read_u16(0x3c08 + 8), "party mp": tuple(h.core.read_u16(0x3c08 + 2 * c) for c in range(4)),
+           "party haste/slow/stop/frozen": " ".join(("H" if w[0x3ef8 + 2 * c] & 8 else "") + ("L" if w[0x3ef8 + 2 * c] & 4 else "") + ("S" if w[0x3ef8 + 2 * c] & 0x10 else "") + ("F" if w[0x3ef9 + 2 * c] & 2 else "") or "-" for c in range(4)),
+           "seizure": "".join("z" if w[0x3ee5 + 2 * c] & 0x40 else "-" for c in range(4)), "undead": "".join("u" if w[0x3c95 + 2 * c] & 0x80 else "-" for c in range(4)),
+           "condemned": "".join("c" if w[0x3ee5 + 2 * c] & 0x01 else "-" for c in range(4)),
+           "his evade byte": w[0x3b54 + 8], "his null/absorb": "%02x %02x" % (w[0x3bcd + 8], w[0x3bcc + 8])}
     for key, value in cur.items():
         if value != prev.get(key):
             text = value

@@ -4555,3 +4555,18 @@ Hans pasted a playtester's design document for Kijin, Number 060, Reactor EX and
   - Statuses to set for a target are `$3DD4,Y / $3DD5,Y / $3DE8,Y / $3DE9,Y` (`random_status_mod`, King Pug's Grudge Ray).
   - Its palette from the picture (enemy 358, MagiMaster) is in the earlier note of this date.
 
+### Number 060 built (2026-12-20)
+
+`-fb number060`, `final_boss/number_060.py`, on `final-boss`; in extended pack `261220e`. Hans: full size, like the others. README has its program and departures.
+
+- **A script's variable and bit commands are queued, not done as read.** A choice (`choices_mod`) is made as the script is read, so code in a choice that writes a variable runs *before* an `F8`/bit command earlier in the same read. Number 060's start-up block zeroed "who is in the pact" after the choice had set it, when Death Pact came on its very first turn. Do not initialise in the script what a choice writes; gate its use on a flag instead. (Kijin's opener has the same shape; there a cleared mark is simply marked again on the next turn.)
+- **Final Kefka's entrance block uses bits 0 and 1 of script variable 0.** Number 060's flags are bits 2 and 3.
+- **Paying twice** (`cost_mod`): the seven bytes at C2/32B6 call a stub that, for monster 8 with his enemy id, keeps `$3A4C` in script variables 6-7. Not enough MP: MP 0 and death in `$3DD4,X` (the game then shows "Need MP" and he dies with the final death; seen). The second payment is taken in the damage hook (C2/62F1) when the attacker is him, and written as `damage_taken` of monster 8 when he has none, with a flag; `JSR $13A7` at both C2/1323 (HP) and C2/1350 (MP) goes through a stub that returns "nothing" for monster 8 while the flag is set, so the number is only shown. Death at 0 MP there is `$3DD4 |= 0x80` as the game's own (C2/0E32). Seen: 62 for Meteor, 100 for PhaseShift, 150 for Death Pact.
+- **Stages**: script condition 0x0a (the game's unused one) is "stage at least n", worked out from HP and MP in bank F0. The stage its turns are in is script variable 5, set at each list's start; the damage hook takes 1/4 or 1/2 off `damage_taken` of monster 8 unless the attack is on MP (`$11A3` bit 7), and sets his evasion byte (`$3B5C` = 256 - 2 x evasion; read 156 for 50 and 148 for 54).
+- **Death Pact**: the choice picks a living character (variable 4 = slot + 1); as it is shown the hook sets `$3C95,Y` bit 7 (undead, as a Relic Ring), and on every strike of the battle sets Seizure (`$3EE5` bit 0x40) again while they live. Roulette's animation shows its reaper over the chosen one.
+- **PhaseShift** is special effect 0x45 per target, writing statuses to set (`$3DE8,Y` / `$3DE9,Y`). Slow 2's data byte 7 (0x01) had to go: with no status of its own every target showed "Miss".
+- **Transience** is two attacks under one name (Revenger: Haste on itself; Clear: Condemned on the party); the 250 MP is the hook's. Condemned's count is Negarapa's `condemned_count_mod` called with his constants (15, 21, no stamina).
+- **Emulator**: costs twice and the numbers; PhaseShift on a hasted and a slowed character; stage 2 and 3 (damage 20 → 10; evasion byte); Death Pact first turn and later; Transience (+250 MP, counts 21 to 26 seen); Oblivion (his MP -150 -150 -143, his HP too); death at 0 MP, at "Need MP" and by an ordinary kill, each with the final death.
+- **Not done / to tell Hans**: no Quick is cast (two spells in that turn instead); stage 2 turns 4 and 7 are five casts under his reading of the lists; no blue tints; Transience's MP is not shown as numbers.
+- **Still to build**: CTRL/ALT/DEL (three monsters, three scripts).
+
