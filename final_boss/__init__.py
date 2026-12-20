@@ -57,6 +57,10 @@ def _dark_unicorn():
     from final_boss.dark_unicorn import DarkUnicorn
     return DarkUnicorn
 
+def _reactor_ex():
+    from final_boss.reactor_ex import ReactorEX
+    return ReactorEX
+
 # name (the -fb value) : its class, imported when it is chosen
 _FINAL_BOSSES = {
     KEFKA       : _kefka,
@@ -75,6 +79,7 @@ NAMES = list(_FINAL_BOSSES)
 _EXTENDED_BOSSES = {
     "darkunicorn": _dark_unicorn,
     "stareater"  : _star_eater,
+    "reactorex"  : _reactor_ex,
 }
 EXTENDED_NAMES = list(_EXTENDED_BOSSES)
 ALL_NAMES = NAMES + EXTENDED_NAMES

@@ -1239,6 +1239,153 @@ class FinalBoss:
             asm.JSL(final_death.start_address_snes),
         )
 
+    CHOICE = 0x36                           # the first attack value that is a choice (choices_mod): the espers' in the game
+
+    def choices_mod(self, choices, counted = None):
+        # a choice of more than three, for his script alone: the attack value CHOICE + n (alone,
+        # or one of an 0xf0's three) is one of choices[n], a list of attacks, each at random with
+        # the same chance (an attack listed twice has twice the chance). an entry is an attack, or
+        # (attack, target) with a script's target (as command 0xf1 has it) to aim it. the attack
+        # "Nothing" (0xfe) is no action. the lists are in bank f0, not in the script: a choice
+        # costs it one byte, where the game's own way is four for three attacks.
+        #
+        # counted: (n, variable, least, other, kept) makes choice n depend on a count his script
+        # keeps in a variable: when the choice is made the count is put in the variable "kept"
+        # (for the attack's own use) and starts again from none, and with a count of "least" or
+        # more the choice is "other" (another of the lists) in its place.
+        #
+        # where the script reader has the command for an attack chosen (C2/1B25), before it takes
+        # the targets the script named (C2/1B28). for any other monster's script the attack values
+        # are what they were
+        # a = the attack, y = the monster. 8 bit a, x and y
+        CHOOSE_START, CHOOSE_END = 0x21b25, 0x21b27
+        CHOOSE_ATTACK_COMMAND, READ_ON, SET_TARGET = 0x1dbf, 0x1ab4, 0x1f25
+        assert Read(CHOOSE_START, CHOOSE_END) == [0x20, CHOOSE_ATTACK_COMMAND & 0xff, CHOOSE_ATTACK_COMMAND >> 8]
+        NOTHING = 0xfe
+        enemy_ids, variables = 0x33a8, 0x3eb0
+        random_index, RANDOM_NUMBERS = 0xbe, 0xc0fd00      # the battle's random numbers, as it reads them
+        count, number, target = 0xee, 0xef, 0xee            # scratch bytes of the script reader (the target: for bank c2's part)
+        targets, script_targets = 0xb8, 0xfc
+
+        records, offsets = [], []
+        for choice in choices:
+            entries = [entry if isinstance(entry, tuple) else (entry, 0x00) for entry in choice]
+            assert 0 < len(entries) < 128
+            offsets.append(len(records))
+            records += [len(entries)] + [byte for entry in entries for byte in entry]
+        records = Write(Bank.F0, records, "final boss: script choices")
+        offsets = Write(Bank.F0, [byte for offset in offsets for byte in offset.to_bytes(2, "little")], "final boss: script choices, where")
+
+        src = [
+            asm.STZ(target, asm.DIR),
+            asm.PHA(),
+            asm.A16(),
+            asm.LDA(enemy_ids, asm.ABS_Y),
+            asm.CMP(self.enemy_id, asm.IMM16),
+            asm.A8(),                           # (keeps the zero flag)
+            asm.BNE("AS_IT_IS"),
+            asm.PLA(),
+            asm.CMP(self.CHOICE, asm.IMM8),
+            asm.BLT("ATTACK"),
+            asm.CMP(self.CHOICE + len(choices), asm.IMM8),
+            asm.BLT("CHOICE"),
+            asm.BRA("ATTACK"),
+            "AS_IT_IS",
+            asm.PLA(),
+            "ATTACK",
+            asm.CLC(),
+            asm.RTL(),
+
+            "CHOICE",
+            asm.SEC(),
+            asm.SBC(self.CHOICE, asm.IMM8),
+        ]
+        if counted is not None:
+            which, variable, least, other, kept = counted
+            src += [
+                asm.CMP(which, asm.IMM8),
+                asm.BNE("CHOSEN"),
+                asm.LDA(variables + variable, asm.ABS),
+                asm.STA(variables + kept, asm.ABS),
+                asm.STZ(variables + variable, asm.ABS),
+                asm.CMP(least, asm.IMM8),
+                asm.LDA(which, asm.IMM8),
+                asm.BLT("CHOSEN"),
+                asm.LDA(other, asm.IMM8),
+                "CHOSEN",
+            ]
+        src += [
+            asm.ASL(),
+            asm.PHA(),
+            asm.INC(random_index, asm.DIR),     # a random number
+            asm.LDX(random_index, asm.DIR),
+            asm.LDA(RANDOM_NUMBERS, asm.LNG_X),
+            asm.STA(number, asm.DIR),
+            asm.PLA(),
+            asm.TAX(),
+            asm.XY16(),
+            asm.A16(),
+            asm.LDA(offsets.start_address_snes, asm.LNG_X),
+            asm.TAX(),                          # where its list is
+            asm.A8(),
+            asm.LDA(records.start_address_snes, asm.LNG_X),
+            asm.STA(count, asm.DIR),
+            asm.LDA(number, asm.DIR),
+            "REMAINDER",                        # the number, below how many there are
+            asm.CMP(count, asm.DIR),
+            asm.BLT("ENTRY"),
+            asm.SEC(),
+            asm.SBC(count, asm.DIR),
+            asm.BRA("REMAINDER"),
+            "ENTRY",
+            asm.ASL(),
+            asm.STA(count, asm.DIR),
+            asm.STZ(number, asm.DIR),
+            asm.A16(),
+            asm.TXA(),
+            asm.SEC(),                          # (past how many there are)
+            asm.ADC(count, asm.DIR),
+            asm.TAX(),
+            asm.A8(),
+            asm.LDA(records.start_address_snes + 1, asm.LNG_X),
+            asm.STA(target, asm.DIR),
+            asm.LDA(records.start_address_snes, asm.LNG_X),
+            asm.XY8(),
+            asm.CMP(NOTHING, asm.IMM8),
+            asm.BEQ("NO_ACTION"),
+            asm.CLC(),
+            asm.RTL(),
+            "NO_ACTION",
+            asm.SEC(),
+            asm.RTL(),
+        ]
+        choose = Write(Bank.F0, src, "final boss: script choices, one of them")
+
+        space = Write(Bank.C2, [
+            asm.JSL(choose.start_address_snes),
+            asm.BCS("NO_ACTION"),
+            asm.PHA(),
+            asm.LDA(target, asm.DIR),
+            asm.BEQ("COMMAND"),
+            asm.PHY(),
+            asm.CLC(),
+            asm.JSR(SET_TARGET, asm.ABS),       # as the script's own target command does
+            asm.A16(),
+            asm.LDA(targets, asm.DIR),
+            asm.STA(script_targets, asm.DIR),
+            asm.A8(),
+            asm.PLY(),
+            "COMMAND",
+            asm.PLA(),
+            asm.JMP(CHOOSE_ATTACK_COMMAND, asm.ABS),
+            "NO_ACTION",
+            asm.PLA(),                          # (not back to where an action is queued)
+            asm.PLA(),
+            asm.JMP(READ_ON, asm.ABS),
+        ], "final boss: script choices, in the script reader")
+        Reserve(CHOOSE_START, CHOOSE_END, "final boss: script choices call").write(
+            asm.JSR(space.start_address, asm.ABS))
+
     def half_damage_mod(self, elements, helper_elements = 0):
         # (helper_elements: the same for his helpers)
         # he takes half the damage of these elements. an enemy's data has the elements it is weak

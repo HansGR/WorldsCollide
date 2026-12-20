@@ -16,6 +16,7 @@
 | `random` | One of the above, at random. The spoiler log names it |
 | `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never the random one |
 | `stareater` | [Star Eater](#star-eater), from the extended catalog too: it calls Spirits that heal it |
+| `reactorex` | [Reactor EX](#reactor-ex), from the extended catalog too: it has to be kept under attack |
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. [Atmorpheus](#hard-mode--fbhm), [Juggernaut](#hard-mode--fbhm-juggernaut) and [King Pug](#hard-mode--fbhm-king-pug) have one; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
@@ -681,6 +682,54 @@ Then again from 2.
 - After the fifth call the design does not say: here the calls start again from the first (2 Spirits).
 - With every Spirit acting, everyone's turns are further apart than against a boss alone: the battle waits while an attack is shown.
 
+## Reactor EX
+
+`-fb reactorex`. A design from the community: Guardian in blue and gold. It has to be kept under attack, whatever the damage: every third turn is CORE FLARE, which is weaker the more often it was damaged since the last one, and after 6 times is an Ultima on itself.
+
+- **Stats:** 65535 HP; 1.2x defense, 1.2x magic defense. Final Kefka's level.
+- **Elements:** nullifies ice and pearl. Unlike Kefka it takes poison damage.
+- **Statuses:** Haste, Safe and Reflect can be set on it (its own, from REDLINE), and so can Slow (see the departures). It does not float.
+- **Steal:** Megalixir. **Sketch:** Ultima.
+
+### Battle program
+
+**Entrance:** "REACTOR CORE HEATING UP", then ForceField.
+
+**Above 56% HP (36700)**
+
+1. Battle / Megazerk (one character) / Blaster / Shock Wave / Confuser / Bolt 3 / WaveCannon
+2. Net / Battle / Cold Dust / Dischord / X-fer / TekMissile / Shrapnel
+3. CORE FLARE
+
+- **Hit:** Tek Laser / Missile / POWER TAP / Battle / FEEDBACK, 1/9 each; nothing 4/9. On who hit it (FEEDBACK on itself).
+
+**At 56% HP or below**
+
+On its first turn there: "REACTOR CORE HAS LOST STABILITY" and the battlefield shakes, until the turn after REDLINE.
+
+1. REDLINE. Skipped when it still has Haste.
+2. POWER TAP, then FEEDBACK
+3. CORE FLARE
+4. Launcher / FEEDBACK / Shrapnel (whole party) / Entwine / Train
+5. POWER TAP / TekMissile / Shrapnel / Shock Wave / Blaster / X-fer / Megazerk (one character) / WaveCannon
+6. CORE FLARE
+
+- **Hit:** Schiller / FEEDBACK / Battle / Shrapnel, 1/8 each; nothing 1/2.
+
+### Attacks
+
+- **CORE FLARE** (L.4 Flare's looks): 7000 / (1 + the actions that damaged it since the last CORE FLARE) to each of the party: 7000, 3500, 2333, 1750, 1400, 1166. Not elemental, not dodged, whatever the magic defense, not split. After 6 actions or more it is Ultima on itself instead. The count starts again either way.
+- **POWER TAP** (Osmose's looks): takes two thirds of the MP the target has, and Reactor EX gains 3 times that in HP. Not dodged, not for Runic.
+- **REDLINE** (TekBarrier's looks): Safe, Reflect and Haste on itself. The next hit that damages it is for 9999, whatever it was.
+- **FEEDBACK** (Shell's glow): the next character to damage it takes as much (9999 at most).
+
+### Where it departs from its design
+
+- The second stage is a percentage of its HP, as a script's conditions are: 36700, for the design's 37000.
+- The shake stops on its turn after REDLINE, not 3 seconds after it: a script has no such timer between turns.
+- An enemy that is protected from Slow is protected from Haste, so for REDLINE's Haste it had to lose both: Slow can be cast on it.
+- What counts toward CORE FLARE is each time its script is told it was damaged: once for an action, however many blows it has.
+
 ---
 
 # For developers
@@ -733,6 +782,7 @@ Attacks:
 - `experience_damage_mod(...)`, `mp_damage_mod(...)`: damage by the target's experience; MP damage alongside HP damage.
 - `party_statuses_mod(...)`: an attack also sets statuses on every enemy.
 - `half_damage_mod(elements)`: half damage from elements, which enemy data has no field for.
+- `choices_mod(choices, counted)`: a script picks one of three attacks at most; this gives a boss attack values (from `CHOICE`, 0x36) that each stand for a list of any length, of attacks or (attack, target) pairs, picked from evenly when its script uses the value. Only for the boss's own enemy id. `counted` swaps one list for another when a script variable has reached a number (Reactor EX's overload).
 - `jump_mod()`, `jump_animation_mod()`, `carried_jump_mod()`: the Dragon Horn jump, its landings, and the landing after Palidor.
 - `golem_mod(hp)`: Golem's wall for a monster.
 - `half_wait_mod(kind)`: a script animation (`FA kind`) of the boss's own that shows nothing and makes the wait after the turn it is in half his usual one (a charge-up that costs half a turn).
@@ -762,6 +812,10 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-20**
+
+- Reactor EX, the third boss of the extended catalog: Guardian in blue and gold, with CORE FLARE, POWER TAP, REDLINE and FEEDBACK. `choices_mod` gives a boss turns that pick one of more than three attacks.
 
 **2026-12-18**
 
