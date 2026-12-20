@@ -19,6 +19,7 @@
 | `reactorex` | [Reactor EX](#reactor-ex), from the extended catalog too: it has to be kept under attack |
 | `kijin` | [Kijin](#kijin), from the extended catalog too: it marks one of the party and its attacks are on that one |
 | `number060` | [Number 060](#number-060), from the extended catalog too: it dies without MP, and what it casts costs it twice |
+| `ctrlaltdel` | [CTRL/ALT/DEL](#ctrlaltdel), from the extended catalog too: three monsters that have to die of the same action |
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. [Atmorpheus](#hard-mode--fbhm), [Juggernaut](#hard-mode--fbhm-juggernaut) and [King Pug](#hard-mode--fbhm-king-pug) have one; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
@@ -864,6 +865,88 @@ A slash separates choices, each as likely as the others; "A, then B / C, then D"
 - The stages change when a list of turns ends, not at the hit that crosses the line; the lesser damage and the answers go with the stage its turns are in.
 - The turn lists are read as Kijin's are, which makes the second stage's turns 4 and 7 five casts each.
 
+## CTRL/ALT/DEL
+
+`-fb ctrlaltdel`. A design from the community: three Veterans, each in colors of its own (DELETE, red, at the top in the middle; CTRL, blue, under it on the left; ALT, pale gold, on the right), each with a script of its own. The Secret Book and the hint name them "CTRL/ALT/DEL".
+
+**They have to die of the same action.** One that dies while another lives is brought back at once by Regenerate, with the HP the living have on average (no more than its own most). When all three die of one action the battle is won.
+
+| | CTRL | ALT | DELETE |
+|---|---|---|---|
+| HP | 42000 | 31000 | 22000 |
+| Magic power | 0.8x | 1.0x | 0.9x |
+| Battle power | 0.7x | 0.6x | 0.8x |
+| Speed | 0.5x | 0.5x | 0.6x |
+| Defense | 1.0x | 1.0x | 1.2x |
+| Magic defense | 0.8x | 1.0x | 1.0x |
+| Half damage from | ice | bolt | pearl |
+| Can be given | Clear, Slow; and it can be controlled | Muddle, Stop, Clear | instant death, Slow |
+| Steal | Ice Shld | Thunder Shld | Flame Shld |
+| Sketch | OverClock | Slow 2 | Ultima |
+
+Of final Kefka's stats, at his level. All three float. They do not run out of MP.
+
+### Battle programs
+
+A slash separates the choices of a turn, each as likely as the others. No opener. With half the speed they act about half as often as final Kefka each.
+
+**CTRL** (its spells for itself or another of the three are on one of the three at random)
+
+1. Battle / Haste / Safe / Shell
+2. Battle / OverClock / Cure 2 / Raid
+3. Battle / Harvester / Safe / Vanish
+4. Battle / OverClock / Haste / Shell
+5. Battle / Cure 3 / Shell / Vanish
+6. Battle / TekBarrier / Big Guard / Life 3
+7. Battle / R.Polarity / OverClock / Harvester
+
+- **Hit, above half its HP:** Battle 1/4. **At half or below:** Battle 1/6, OverClock 1/6.
+- **Controlled:** Battle, OverClock, Haste2, Big Guard.
+
+**ALT**
+
+1. Slow / Rflect (on one of the party)
+2. Virite / Muddle
+3. Desync / Net
+4. Slow 2 / L.3 Muddle
+5. Schiller / Desync
+6. Rippler / Mute
+7. Desync / Love Token
+8. Megazerk / Demi
+
+- **Hit, above half its HP:** Battle 1/4. **At half or below:** Battle 1/6, Desync 1/6.
+- **Muddled:** Desync, Battle, Battle, Slow 2.
+
+**DELETE**
+
+1. S. Cross / WaveCannon / Shock / Battle
+2. Meteor / Quasar / Quartr / Battle
+3. Execute / Quake / Whump / Battle
+4. Flare Star / S. Cross / Fire 3 / Battle
+5. Execute / Cyclonic / Exploder / Battle
+6. Calmness / Shock Wave / Fire Ball / Battle
+7. Demi / Surge / Roulette / Battle
+
+- **Hit, above half its HP:** Battle 1/3. **At half or below:** Execute 1/4, Battle 1/4.
+
+### Attacks
+
+- **Regenerate** (Life 2's looks): the one that died is back, and casts it on itself. It comes back with all its HP, which Regenerate then lowers to the average HP of the others who live, when that is less.
+- **OverClock** (CTRL; WallChange's looks): the other two can act at once. Nothing for what they have already started.
+- **Desync** (ALT; Sand Storm's looks): what each of the party was about to do is dropped, their menus are closed, and their waits to act start over from none.
+- **Execute** (DELETE; L.5 Doom's looks): 9999 to each of the party who has an eighth of their most HP or less. Nothing to the others.
+- **Calmness** is DELETE's special attack: Sleep's, from the tier before.
+
+### Where they depart from their design
+
+- The one that died brings itself back, as the last thing it does: not one of the others, as an answer. On the screen it is the same: Regenerate, at once, whenever another of the three lives.
+- Regenerate does not look for Life 3 first: one with Life 3 is brought back by it as the game does.
+- Desync starts all four waits over from none: the design's two at a quarter are not done (the game starts a wait over from none when it drops what someone was about to do).
+- Execute shows nothing on those it spares, not "miss".
+- Desync is in Sand Storm's own colors, not black and white; OverClock has WallChange's sound.
+- The sprites are the game's Veteran at its own size, not twice it: a formation's monsters share one sheet of graphics, and three at twice the size do not fit it.
+- CTRL is the final boss's enemy: the final death (the three crumble, the battle ends) is its, and is shown where it stands.
+
 ---
 
 # For developers
@@ -950,6 +1033,7 @@ On branch `door_rando_ruin_rewrite`:
 **2026-12-20**
 
 - Reactor EX, the third boss of the extended catalog: Guardian in blue and gold, with CORE FLARE, POWER TAP, REDLINE and FEEDBACK. `choices_mod` gives a boss turns that pick one of more than three attacks.
+- CTRL/ALT/DEL, the sixth boss of the extended catalog: three Veterans with a script each, which come back unless all three die of the same action. A second helper enemy (380), `helper_enemy_mod` and `helper_palette_mod` for either, half-damage elements for any enemy, and `choices_mod` for the helpers' scripts too.
 - Number 060, the fifth boss of the extended catalog: MagiMaster's sprite, 2500 MP and death without it, costs paid twice, three stages, Oblivion, Transience, Death Pact and PhaseShift.
 - Kijin, the fourth boss of the extended catalog: KatanaSoul in black, which marks a character with Targeting+ and has Faultline, Ianuki and Bloodlust. `choices_mod` takes targets of a boss's own, thrown items, and pairs of lists for "A, then B" choices.
 - Reactor EX sets its three script variables to none as it appears: variables 4 and up are kept from battle to battle.

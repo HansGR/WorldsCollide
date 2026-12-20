@@ -18,6 +18,7 @@ HELPERS_MOLD = 13                   # the mold of a final boss with helpers (the
 CHANCE = 0x0a                       # a script condition (chance_condition_mod)
 DAMAGED = 0x0a                      # or this one (damaged_condition_mod)
 HELPER_ENEMY = 382                  # an enemy no formation has: the helpers' own
+SECOND_HELPER_ENEMY = 380           # and another, for a boss whose two helpers are not the same enemy
 HELPERS = 0x06                      # his helpers: the second and third enemies of his formation
 
 ABILITY_NAMES_START, FIRST_NAMED_ABILITY, ABILITY_NAME_SIZE = 0x26f7b9, 81, 10
@@ -411,13 +412,13 @@ class FinalBoss:
         Reserve(pointer, pointer + 1, "chance script condition pointer").write(
             list((space.start_address & 0xffff).to_bytes(2, "little")))
 
-    def helper_enemy_mod(self, enemies, source, name):
+    def helper_enemy_mod(self, enemies, source, name, enemy = HELPER_ENEMY):
         # the helpers are an enemy of their own, made from this one (which stays as it is) in the
         # place of an enemy no formation has. as the final boss, they are protected from all statuses,
         # but for death
         import copy
 
-        helper = enemies.enemies[HELPER_ENEMY]
+        helper = enemies.enemies[enemy]
         assert not helper.name
         for attribute, value in vars(enemies.enemies[source]).items():
             if attribute != "id":
@@ -439,7 +440,7 @@ class FinalBoss:
         space.write([(red | (green << 5) | (blue << 10)).to_bytes(2, "little") for red, green, blue in palette])
         return number
 
-    def helper_palette_mod(self, source, palette):
+    def helper_palette_mod(self, source, palette, enemy = HELPER_ENEMY):
         # the helpers look like this enemy with this palette: its 16 colors (r, g, b), 0 to 31 each
         spec = Read(self._spec_address(source), self._spec_address(source) + GRAPHICS_SPEC_SIZE - 1)
         assert not spec[1] & 0x80, "3bpp graphics"
@@ -447,7 +448,7 @@ class FinalBoss:
         number = self.add_monster_palette(palette)
         spec[2] = (spec[2] & 0xfc) | (number >> 8)
         spec[3] = number & 0xff
-        address = self._spec_address(HELPER_ENEMY)
+        address = self._spec_address(enemy)
         Reserve(address, address + GRAPHICS_SPEC_SIZE - 1, "final boss: helpers graphics spec").write(spec)
 
     def helper_sprite_mod(self, pixels, palette):
@@ -1241,7 +1242,7 @@ class FinalBoss:
 
     CHOICE = 0x36                           # the first attack value that is a choice (choices_mod): the espers' in the game
 
-    def choices_mod(self, choices, counted = None, own_targets = None, paired = None):
+    def choices_mod(self, choices, counted = None, own_targets = None, paired = None, enemies = None):
         # a choice of more than three, for his script alone: the attack value CHOICE + n (alone,
         # or one of an 0xf0's three) is one of choices[n], a list of attacks, each at random with
         # the same chance (an attack listed twice has twice the chance). an entry is an attack, or
@@ -1293,9 +1294,12 @@ class FinalBoss:
             asm.PHA(),
             asm.A16(),
             asm.LDA(enemy_ids, asm.ABS_Y),
-            asm.CMP(self.enemy_id, asm.IMM16),
-            asm.A8(),                           # (keeps the zero flag)
-            asm.BNE("AS_IT_IS"),
+        ] + [instruction for enemy in [self.enemy_id] + list(enemies or [])
+             for instruction in (asm.CMP(enemy, asm.IMM16), asm.BEQ("OURS"))] + [
+            asm.A8(),
+            asm.BRA("AS_IT_IS"),
+            "OURS",
+            asm.A8(),
             asm.PLA(),
             asm.CMP(self.CHOICE, asm.IMM8),
             asm.BLT("ATTACK"),
@@ -1472,8 +1476,8 @@ class FinalBoss:
         Reserve(CHOOSE_START, CHOOSE_END, "final boss: script choices call").write(
             asm.JSR(space.start_address, asm.ABS))
 
-    def half_damage_mod(self, elements, helper_elements = 0):
-        # (helper_elements: the same for his helpers)
+    def half_damage_mod(self, elements, helper_elements = 0, others = None):
+        # (helper_elements: the same for his helpers. others: {enemy: elements}, for any more)
         # he takes half the damage of these elements. an enemy's data has the elements it is weak
         # to, absorbs and takes no damage from, and none for half: that is a character's, from
         # equipment (the high byte of $3be0). where a monster's weak elements are loaded, his get
@@ -1503,6 +1507,19 @@ class FinalBoss:
                 asm.ORA(half, asm.ABS_Y),
                 asm.STA(half, asm.ABS_Y),
             ]
+        if others:
+            assert not helper_elements
+            src = src[:-4] + [asm.BNE("OTHER_0")] + src[-3:]
+            for index, (enemy, other_elements) in enumerate(others.items()):
+                src += [
+                    asm.RTL(),
+                    f"OTHER_{index}",
+                    asm.CPX(enemy * ENEMY_DATA_SIZE, asm.IMM16),
+                    asm.BNE(f"OTHER_{index + 1}" if index + 1 < len(others) else "RETURN"),
+                    asm.LDA(other_elements, asm.IMM8),
+                    asm.ORA(half, asm.ABS_Y),
+                    asm.STA(half, asm.ABS_Y),
+                ]
         src += [
             "RETURN",
             asm.RTL(),
