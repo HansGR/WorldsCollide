@@ -45,6 +45,14 @@ for frame in range(0, int(frames), 2):
         for c in E("PARTYSLOW").split(","): w[0x3ef8 + 2 * int(c)] |= 4
     if frame == 300 and E("PARTYMP"):
         for c in range(4): h.core.write_u16(0x3c30 + 2 * c, 999); h.core.write_u16(0x3c08 + 2 * c, int(E("PARTYMP")))
+    if E("HPS"):
+        for part in E("HPS").split(";"):
+            f, values = part.split(":")
+            if frame >= int(f.split("-")[0]) and frame <= int(f.split("-")[-1]):
+                for n, v in enumerate(values.split(",")):
+                    if v != "" and not w[0x3ee4 + 8 + 2 * n] & 0x80: h.core.write_u16(0x3bf4 + 8 + 2 * n, int(v))
+    if frame == 302 and E("PARTYHPNOW"):
+        for c, v in enumerate(E("PARTYHPNOW").split(",")): h.core.write_u16(0x3bf4 + 2 * c, int(v))
     if frame in kills: c = kills[frame]; w[0x3ee4 + 2 * c] |= 0x80; h.core.write_u16(0x3bf4 + 2 * c, 0); print(frame, "killed slot", c)
     if E("HISHP") and frame == int(E("HISHP").split(":")[0]): h.core.write_u16(0x3bf4 + 8, h.core.read_u16(0x3c1c + 8) * int(E("HISHP").split(":")[1]) // 100)
     h.run(2)
@@ -61,7 +69,7 @@ for frame in range(0, int(frames), 2):
            "party haste/slow/stop/frozen": " ".join(("H" if w[0x3ef8 + 2 * c] & 8 else "") + ("L" if w[0x3ef8 + 2 * c] & 4 else "") + ("S" if w[0x3ef8 + 2 * c] & 0x10 else "") + ("F" if w[0x3ef9 + 2 * c] & 2 else "") or "-" for c in range(4)),
            "seizure": "".join("z" if w[0x3ee5 + 2 * c] & 0x40 else "-" for c in range(4)), "undead": "".join("u" if w[0x3c95 + 2 * c] & 0x80 else "-" for c in range(4)),
            "condemned": "".join("c" if w[0x3ee5 + 2 * c] & 0x01 else "-" for c in range(4)),
-           "his evade byte": w[0x3b54 + 8], "his null/absorb": "%02x %02x" % (w[0x3bcd + 8], w[0x3bcc + 8])}
+           "waits": tuple(w[0x3219 + 2 * n] for n in (0, 1, 2, 3, 4, 5, 6)), "others hp": (h.core.read_u16(0x3bf4 + 10), h.core.read_u16(0x3bf4 + 12)), "monsters dead": "".join("D" if w[0x3ee4 + 8 + 2 * n] & 0x80 else "-" for n in range(3)), "monsters present": "%02x" % w[0x3a75], "his evade byte": w[0x3b54 + 8], "his null/absorb": "%02x %02x" % (w[0x3bcd + 8], w[0x3bcc + 8])}
     for key, value in cur.items():
         if value != prev.get(key):
             text = value

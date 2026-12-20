@@ -1,11 +1,8 @@
-"""a contact sheet. usage: OUT COLUMNS FILES..."""
-import sys, os
-from PIL import Image, ImageDraw
-out, cols = sys.argv[1], int(sys.argv[2]); files = sys.argv[3:]
-ims = [Image.open(f).convert("RGB") for f in files]
-w, h = ims[0].size; rows = (len(ims) + cols - 1) // cols
-sheet = Image.new("RGB", (cols * w, rows * (h + 10)), "white"); d = ImageDraw.Draw(sheet)
-for i, im in enumerate(ims):
-    x, y = (i % cols) * w, (i // cols) * (h + 10)
-    d.text((x + 2, y), os.path.basename(files[i]), fill = "black"); sheet.paste(im, (x, y + 10))
-sheet.save(out)
+import sys, glob
+from PIL import Image
+d, a, b, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+step = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+f = [n for n in sorted(glob.glob(d + "/e*.png")) if a <= int(n[-9:-4]) <= b][::step][:20]
+c = Image.new("RGB", (256 * 5, 224 * 4))
+for i, n in enumerate(f): c.paste(Image.open(n).convert("RGB"), ((i % 5) * 256, (i // 5) * 224))
+c.save(out); print([int(n[-9:-4]) for n in f])
