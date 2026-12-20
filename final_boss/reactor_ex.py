@@ -21,6 +21,7 @@ class ReactorEX(FinalBoss):
     STEAL = "Megalixir"
     ICE, PEARL = 0x02, 0x20                 # elements
     SOURCE = "Guardian"                     # its sprite, in the palette below
+    LOWER = 40                              # pixels lower in its mold (the sprite is wide, not high): level with the party, the room above it
     # (from the picture of it that came with the design: the game's sprite recoloured, twice the size)
     PALETTE = [(0, 0, 0), (0, 0, 0), (18, 21, 26), (13, 16, 22), (10, 12, 18), (7, 10, 15), (6, 8, 13), (4, 6, 10),
                (3, 5, 8), (2, 3, 6), (2, 2, 3), (1, 1, 2), (28, 22, 8), (17, 11, 3), (9, 6, 1), (20, 13, 3)]
@@ -225,7 +226,7 @@ class ReactorEX(FinalBoss):
         put(feedback, self.EFFECT_BYTE, self.ARMED_EFFECT)
 
     def battle_mod(self):
-        self.giant_sprite_mod(self.source, palette = self.PALETTE)
+        self.giant_sprite_mod(self.source, palette = self.PALETTE, lower = self.LOWER)
         self.damaged_condition_mod()
         self.choices_mod(self.choices, self.counted)
         self.effects_mod()

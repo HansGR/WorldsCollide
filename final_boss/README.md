@@ -874,7 +874,7 @@ On branch `door_rando_ruin_rewrite`:
 - Reactor EX, the third boss of the extended catalog: Guardian in blue and gold, with CORE FLARE, POWER TAP, REDLINE and FEEDBACK. `choices_mod` gives a boss turns that pick one of more than three attacks.
 - Kijin, the fourth boss of the extended catalog: KatanaSoul in black, which marks a character with Targeting+ and has Faultline, Ianuki and Bloodlust. `choices_mod` takes targets of a boss's own, thrown items, and pairs of lists for "A, then B" choices.
 - Reactor EX sets its three script variables to none as it appears: variables 4 and up are kept from battle to battle.
-- Reactor EX and Kijin are shown as large as the other final bosses. Kijin's turns are read as Hans reads them: "A, then B / C / D, then E" is A, then one of B, C and D, then E.
+- Reactor EX and Kijin are shown as large as the other final bosses; Reactor EX sits lower, level with the party, with the empty room above it. Kijin's turns are read as Hans reads them: "A, then B / C / D, then E" is A, then one of B, C and D, then E.
 
 **2026-12-18**
 
