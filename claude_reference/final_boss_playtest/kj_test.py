@@ -1,0 +1,60 @@
+"""kijin (and any final boss): a log of what is shown and what changes. usage: HOME ROM FRAMES
+env: KEYS (default A), MAGICFIRST=1 with SPELL=name (magic in fight's place), HP=n (the party's hp and most hp, set at frame 300),
+TOPUP=1 (the party's hp kept full), BACK=slots (in the back row from frame 300), KILL=frame:slot,..., SAFE=1 (death protected),
+HISHP=frame:pct, SHOT=frames, SHOTDIR, FLOAT=slots"""
+import sys, os, tempfile
+from common import IDLE
+from uc_common import boot, start
+home, rom_path, frames = sys.argv[1:4]
+sys.path.insert(0, os.environ.get('WC', '.'))
+from data.spell_names import id_name, name_id
+rom = bytearray(open(rom_path, "rb").read())
+a = 0xf5000 + (0x165 - 256) * 4
+rom[a:a+4] = bytes([0x02, 0x02, 0x02, 0x02])
+if os.environ.get("PATCH"):      # find:replace, in hex
+    find, new = (bytes.fromhex(v) for v in os.environ["PATCH"].split(":"))
+    assert rom.count(find) == 1, rom.count(find); at = rom.index(find); rom[at:at + len(new)] = new
+patched = os.path.join(tempfile.mkdtemp(), "t4.smc"); open(patched, "wb").write(rom)
+h, nav = boot(home, patched, {"battle": [0x4d, 0x65, 0x40 | 0x36] + IDLE})
+if os.environ.get("BACKSTART"):
+    for c in range(16): h.core.wram[0x1850 + c] |= 0x20
+start(h, "battle"); h.run(300)
+w = h.core.wram; E = os.environ.get
+SPELL = name_id[E("SPELL", "Ultima")]; target = rom[0x46ac0 + 14 * SPELL]
+KEYS = E("KEYS", "A").split(","); step = 0; prev = {}
+kills = dict((int(k.split(":")[0]), int(k.split(":")[1])) for k in E("KILL", "").split(",") if k)
+for frame in range(0, int(frames), 2):
+    if frame % 12 == 0 and KEYS != ["-"]: h.press(KEYS[step % len(KEYS)], hold = 2, wait = 0); step += 1
+    for c in range(4):
+        base = 0x208e + c * 0x13c
+        if E("MAGICFIRST"):
+            w[0x202e + c * 12], w[0x202e + c * 12 + 1], w[0x202e + c * 12 + 2] = 2, 0, 0
+            for i in range(1, 55): w[base + 4 * i], w[base + 4 * i + 1], w[base + 4 * i + 2], w[base + 4 * i + 3] = SPELL, 0, target, 0
+            h.core.write_u16(0x3c08 + 2 * c, 900)
+        alive = w[0x3ed8 + 2 * c] != 0xff and not w[0x3ee4 + 2 * c] & 0x80
+        if alive and E("TOPUP"): h.core.write_u16(0x3bf4 + 2 * c, h.core.read_u16(0x3c1c + 2 * c))
+        if alive and E("SAFE"): w[0x3aa1 + 2 * c] |= 0x04
+        if frame == 300 and E("HP"): h.core.write_u16(0x3c1c + 2 * c, int(E("HP"))); h.core.write_u16(0x3bf4 + 2 * c, int(E("HP")))
+        if frame == 300 and str(c) in E("BACK", "").split(","): w[0x3aa1 + 2 * c] |= 0x20
+        if frame >= 300 and str(c) in E("FLOAT", "").split(","): w[0x3ef9 + 2 * c] |= 0x80
+    if E("RNG") and int(E("RNG").split(":")[0]) <= frame <= int(E("RNG").split(":")[1]): w[0xbe] = int(E("RNG").split(":")[2])
+    if frame in kills: c = kills[frame]; w[0x3ee4 + 2 * c] |= 0x80; h.core.write_u16(0x3bf4 + 2 * c, 0); print(frame, "killed slot", c)
+    if E("HISHP") and frame == int(E("HISHP").split(":")[0]): h.core.write_u16(0x3bf4 + 8, h.core.read_u16(0x3c1c + 8) * int(E("HISHP").split(":")[1]) // 100)
+    h.run(2)
+    if E("SHOTEVERY") and frame % int(E("SHOTEVERY")) == 0 and frame >= int(E("SHOTFROM", 0)): h.screenshot("%s/e%05d.png" % (E("SHOTDIR"), frame))
+    if E("SHOT") and frame in [int(v) for v in E("SHOT").split(",")]: h.screenshot("%s/c%05d.png" % (E("SHOTDIR"), frame))
+    cur = {"shown": (w[0xb5], w[0xb6], w[0xb8]), "his hp": h.core.read_u16(0x3bf4 + 8),
+           "party hp": tuple(h.core.read_u16(0x3bf4 + 2 * c) for c in range(4)),
+           "back row": "".join("B" if w[0x3aa1 + 2 * c] & 0x20 else "f" for c in range(4)),
+           "berserk": "".join("Z" if w[0x3ee5 + 2 * c] & 0x10 else "-" for c in range(4)),
+           "stop": "".join("S" if w[0x3ef8 + 2 * c] & 0x10 else "-" for c in range(4)),
+           "his haste": (w[0x3ef8 + 8] >> 3) & 1,
+           "marked": w[0x3eb4], "heals from": w[0x3eb5], "sum": w[0x3eb6] + 256 * w[0x3eb7], "flags": w[0x3eb0],
+           "his null/absorb": "%02x %02x" % (w[0x3bcd + 8], w[0x3bcc + 8])}
+    for key, value in cur.items():
+        if value != prev.get(key):
+            text = value
+            if key == "shown": text = "command %02x attack %s (%d), targets %02x%02x" % (value[0], id_name.get(value[1], value[1]), value[1], w[0xb9], w[0xb8])
+            print(frame, key + ":", text)
+    prev = cur
+    if w[0x3ee4 + 8] == 0xff and w[0x3ee5 + 8] == 0xff: print(frame, "the battle is over"); break
