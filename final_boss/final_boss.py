@@ -1241,7 +1241,7 @@ class FinalBoss:
 
     CHOICE = 0x36                           # the first attack value that is a choice (choices_mod): the espers' in the game
 
-    def choices_mod(self, choices, counted = None):
+    def choices_mod(self, choices, counted = None, own_targets = None, paired = None):
         # a choice of more than three, for his script alone: the attack value CHOICE + n (alone,
         # or one of an 0xf0's three) is one of choices[n], a list of attacks, each at random with
         # the same chance (an attack listed twice has twice the chance). an entry is an attack, or
@@ -1254,6 +1254,16 @@ class FinalBoss:
         # (for the attack's own use) and starts again from none, and with a count of "least" or
         # more the choice is "other" (another of the lists) in its place.
         #
+        # an entry can also be (attack, target, command): the command to use (0x08 throws, and
+        # the "attack" is then the item), where the game would choose it from the attack.
+        #
+        # own_targets: {target value: code} for targets a script's command has none for. the
+        # code (bank f0; 8 bit a, x and y) leaves the targets in $b8 and carry clear, or carry
+        # set for no action. paired: (variable, lists): which entry was picked is kept in the
+        # variable, and these lists do not pick: they give the entry of the same number as the
+        # last pick (for "a, then b / c / d, then e": a second list of what follows, with
+        # "Nothing" where nothing does).
+        #
         # where the script reader has the command for an attack chosen (C2/1B25), before it takes
         # the targets the script named (C2/1B28). for any other monster's script the attack values
         # are what they were
@@ -1264,13 +1274,15 @@ class FinalBoss:
         NOTHING = 0xfe
         enemy_ids, variables = 0x33a8, 0x3eb0
         random_index, RANDOM_NUMBERS = 0xbe, 0xc0fd00      # the battle's random numbers, as it reads them
-        count, number, target = 0xee, 0xef, 0xee            # scratch bytes of the script reader (the target: for bank c2's part)
+        count, number, target, command = 0xee, 0xef, 0xee, 0xef   # scratch bytes of the script reader (the target and the command: for bank c2's part)
+        OWN_TARGET = 0xff
         targets, script_targets = 0xb8, 0xfc
 
         records, offsets = [], []
         for choice in choices:
             entries = [entry if isinstance(entry, tuple) else (entry, 0x00) for entry in choice]
-            assert 0 < len(entries) < 128
+            entries = [entry if len(entry) == 3 else entry + (0x00,) for entry in entries]
+            assert 0 < len(entries) < 80
             offsets.append(len(records))
             records += [len(entries)] + [byte for entry in entries for byte in entry]
         records = Write(Bank.F0, records, "final boss: script choices")
@@ -1315,6 +1327,7 @@ class FinalBoss:
                 "CHOSEN",
             ]
         src += [
+            asm.PHA(),                          # (which list: for the paired ones)
             asm.ASL(),
             asm.PHA(),
             asm.INC(random_index, asm.DIR),     # a random number
@@ -1338,7 +1351,34 @@ class FinalBoss:
             asm.SBC(count, asm.DIR),
             asm.BRA("REMAINDER"),
             "ENTRY",
+            asm.STA(number, asm.DIR),
+            asm.PLA(),                          # which list
+        ]
+        if paired is not None:
+            kept_pick, paired_lists = paired
+            for index in paired_lists:
+                src += [
+                    asm.CMP(index, asm.IMM8),
+                    asm.BEQ("PAIRED"),
+                ]
+            src += [
+                asm.LDA(number, asm.DIR),
+                asm.STA(variables + kept_pick, asm.ABS),
+                asm.BRA("PICKED"),
+                "PAIRED",
+                asm.LDA(variables + kept_pick, asm.ABS),
+                asm.CMP(count, asm.DIR),
+                asm.BLT("AS_BEFORE"),
+                asm.LDA(0x00, asm.IMM8),
+                "AS_BEFORE",
+                asm.STA(number, asm.DIR),
+                "PICKED",
+            ]
+        src += [
+            asm.LDA(number, asm.DIR),           # three bytes each
             asm.ASL(),
+            asm.CLC(),
+            asm.ADC(number, asm.DIR),
             asm.STA(count, asm.DIR),
             asm.STZ(number, asm.DIR),
             asm.A16(),
@@ -1349,16 +1389,47 @@ class FinalBoss:
             asm.A8(),
             asm.LDA(records.start_address_snes + 1, asm.LNG_X),
             asm.STA(target, asm.DIR),
+            asm.LDA(records.start_address_snes + 2, asm.LNG_X),
+            asm.STA(command, asm.DIR),
             asm.LDA(records.start_address_snes, asm.LNG_X),
             asm.XY8(),
             asm.CMP(NOTHING, asm.IMM8),
             asm.BEQ("NO_ACTION"),
+        ]
+        for value in (own_targets or {}):
+            assert value not in (0x00, OWN_TARGET)
+            src += [
+                asm.XBA(),
+                asm.LDA(target, asm.DIR),
+                asm.CMP(value, asm.IMM8),
+                asm.BEQ(f"OWN_{value}"),
+                asm.XBA(),
+            ]
+        src += [
             asm.CLC(),
             asm.RTL(),
             "NO_ACTION",
             asm.SEC(),
             asm.RTL(),
         ]
+        for value, code in (own_targets or {}).items():
+            code = Write(Bank.F0, code + [asm.RTS()], f"final boss: script choices, target {value:#x}")
+            src += [
+                f"OWN_{value}",
+                asm.XBA(),
+                asm.PHA(),
+                asm.LDA(command, asm.DIR),
+                asm.PHA(),
+                asm.PHY(),
+                asm.JSR(code.start_address & 0xffff, asm.ABS),
+                asm.PLY(),
+                asm.PLA(),
+                asm.STA(command, asm.DIR),
+                asm.LDA(OWN_TARGET, asm.IMM8),
+                asm.STA(target, asm.DIR),
+                asm.PLA(),                      # (the carry is the code's)
+                asm.RTL(),
+            ]
         choose = Write(Bank.F0, src, "final boss: script choices, one of them")
 
         space = Write(Bank.C2, [
@@ -1368,16 +1439,31 @@ class FinalBoss:
             asm.LDA(target, asm.DIR),
             asm.BEQ("COMMAND"),
             asm.PHY(),
+            asm.CMP(OWN_TARGET, asm.IMM8),
+            asm.BEQ("TARGETS"),                 # (already in place)
+            asm.LDA(command, asm.DIR),
+            asm.PHA(),
+            asm.LDA(target, asm.DIR),
             asm.CLC(),
             asm.JSR(SET_TARGET, asm.ABS),       # as the script's own target command does
+            asm.PLA(),
+            asm.STA(command, asm.DIR),
+            "TARGETS",
             asm.A16(),
             asm.LDA(targets, asm.DIR),
             asm.STA(script_targets, asm.DIR),
             asm.A8(),
             asm.PLY(),
             "COMMAND",
+            asm.LDA(command, asm.DIR),
+            asm.BNE("NAMED"),
             asm.PLA(),
             asm.JMP(CHOOSE_ATTACK_COMMAND, asm.ABS),
+            "NAMED",                            # a = the command, b = what it is used with
+            asm.PLA(),
+            asm.XBA(),
+            asm.LDA(command, asm.DIR),
+            asm.RTS(),
             "NO_ACTION",
             asm.PLA(),                          # (not back to where an action is queued)
             asm.PLA(),

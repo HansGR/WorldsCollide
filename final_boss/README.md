@@ -17,6 +17,7 @@
 | `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never the random one |
 | `stareater` | [Star Eater](#star-eater), from the extended catalog too: it calls Spirits that heal it |
 | `reactorex` | [Reactor EX](#reactor-ex), from the extended catalog too: it has to be kept under attack |
+| `kijin` | [Kijin](#kijin), from the extended catalog too: it marks one of the party and its attacks are on that one |
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. [Atmorpheus](#hard-mode--fbhm), [Juggernaut](#hard-mode--fbhm-juggernaut) and [King Pug](#hard-mode--fbhm-king-pug) have one; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
@@ -730,6 +731,62 @@ On its first turn there: "REACTOR CORE HAS LOST STABILITY" and the battlefield s
 - An enemy that is protected from Slow is protected from Haste, so for REDLINE's Haste it had to lose both: Slow can be cast on it.
 - What counts toward CORE FLARE is each time its script is told it was damaged: once for an action, however many blows it has.
 
+## Kijin
+
+`-fb kijin`. A design from the community: KatanaSoul in black with a red blade. One stage: thirteen turns in order whatever its HP, the last three again and again. It marks one of the party with Targeting+, and its attacks are on that one.
+
+- **Stats:** 65535 HP; 1.2x speed, 0.9x battle power, 0.8x magic defense. Final Kefka's level.
+- **Elements:** absorbs poison. No weakness.
+- **Statuses:** Haste can be set on it (its own), and so can Slow (see the departures). It does not float.
+- **Steal:** Megalixir. **Sketch:** GrandTrain.
+
+### Battle program
+
+A slash separates the choices of a turn, each as likely as the others; "A, then B" is one choice of two attacks. Unless it says otherwise an attack is on the marked character.
+
+**Entrance:** Targeting+.
+
+**Before every turn and every answer:** if the marked character is dead, stone or a zombie, Targeting+ on another (any of those who are not), and then the turn or the answer.
+
+1. Faultline / Haste (itself) / Battle / Battle, then Battle
+2. Battle, then Battle / Battle / Shrapnel (whole party), then Battle / Shrapnel / nothing
+3. Bloodlust
+4. Ianuki
+5. Shrapnel (whole party), then Battle / Faultline / Ianuki / HyperDrive / nothing
+6. Throws a Dirk / an Ashura / an Imperial / a Murasame / a Ragnarok
+7. Flare Star (as the game aims it) / Ianuki
+8. Haste (itself), then Bloodlust
+9. Battle, then Battle / HyperDrive / throws a Ragnarok
+10. Stop, then Blaster
+11. GrandTrain (whole party), then Ianuki
+12. Ultima (whole party), then Ianuki
+13. Fallen One (whole party), then Meteor (whole party)
+
+After 13 it goes on from 11.
+
+**Hit, and damaged by it** (nothing for a hit that does no damage):
+
+- **By an element** (a spell's or a weapon's): ForceField.
+- **By the Magic, X-Magic, Lore or esper command, with no element:** Shrapnel (whole party) / Shrapnel / Shrapnel (whole party), then Shrapnel, 1/6 each; nothing 1/2.
+- **By anything else:** R.Polarity / Blaster / Shrapnel / Cold Dust (who hit it) / Bserk (who hit it) / HyperDrive / Battle, 1/11 each; nothing 4/11.
+
+### Attacks
+
+- **Targeting+** (Targeting's looks): marks one of the party. When the one it had marked is dead, stone or a zombie as it marks another, it gains that one's most HP (shown in green on it). One who died and came back with Life 3 before its next turn or answer stays marked.
+- **Faultline** (Magnitude8's looks): earth, power 75, whatever the magic defense. Not for those who float. Who it damages is in the front row from then on.
+- **Ianuki**: first, with Raid's looks, everyone but the marked character loses half the HP they have (not those protected from instant death; not dodged). Then Shock Wave on the marked character for all that was lost together, 9999 at most; it cannot miss.
+- **Bloodlust** (Revenger's looks): Berserk for everyone in the back row, not dodged. Nothing if nobody is.
+- **The throws** are a monster's: 9999, whatever the weapon.
+
+### Where it departs from its design
+
+- The sprite is the game's KatanaSoul at 1.1 times its size, in colors taken from the picture that came with the design. The blade shares two colors with the robe in the game's sprite; it was given two of its own.
+- Faultline moves its target to the front row for the battle's reckoning at once, but the character is not seen to step forward: they stand where they stood until their row is next changed.
+- Bloodlust and the second part of Ianuki are not tinted red: Revenger's and Shock Wave's own colors. The second part of Ianuki is named Shock Wave on the screen.
+- An enemy that is protected from Slow is protected from Haste, so for its own Haste it had to lose both: Slow can be cast on it.
+- "Damaged by magic" is by command (Magic, X-Magic, Lore, an esper); every other command's damage is answered as a physical attack's. Damage of an element is answered with ForceField whatever the command.
+- The turn lists are read with each slash separating a choice, and "A, then B" as one choice.
+
 ---
 
 # For developers
@@ -782,7 +839,7 @@ Attacks:
 - `experience_damage_mod(...)`, `mp_damage_mod(...)`: damage by the target's experience; MP damage alongside HP damage.
 - `party_statuses_mod(...)`: an attack also sets statuses on every enemy.
 - `half_damage_mod(elements)`: half damage from elements, which enemy data has no field for.
-- `choices_mod(choices, counted)`: a script picks one of three attacks at most; this gives a boss attack values (from `CHOICE`, 0x36) that each stand for a list of any length, of attacks or (attack, target) pairs, picked from evenly when its script uses the value. Only for the boss's own enemy id. `counted` swaps one list for another when a script variable has reached a number (Reactor EX's overload).
+- `choices_mod(choices, counted)`: a script picks one of three attacks at most; this gives a boss attack values (from `CHOICE`, 0x36) that each stand for a list of any length, of attacks or (attack, target) pairs, picked from evenly when its script uses the value. Only for the boss's own enemy id. `counted` swaps one list for another when a script variable has reached a number (Reactor EX's overload). An entry (item, target, 0x08) is a throw. `own_targets` gives target values code of the boss's own (Kijin: the marked one, a new one to mark, all but the marked one, the back row), which can also say "no action". `paired` names lists that do not pick but give the entry of the same number as the last pick: the second attack of "A, then B / C / D, then E".
 - `jump_mod()`, `jump_animation_mod()`, `carried_jump_mod()`: the Dragon Horn jump, its landings, and the landing after Palidor.
 - `golem_mod(hp)`: Golem's wall for a monster.
 - `half_wait_mod(kind)`: a script animation (`FA kind`) of the boss's own that shows nothing and makes the wait after the turn it is in half his usual one (a charge-up that costs half a turn).
@@ -816,6 +873,8 @@ On branch `door_rando_ruin_rewrite`:
 **2026-12-20**
 
 - Reactor EX, the third boss of the extended catalog: Guardian in blue and gold, with CORE FLARE, POWER TAP, REDLINE and FEEDBACK. `choices_mod` gives a boss turns that pick one of more than three attacks.
+- Kijin, the fourth boss of the extended catalog: KatanaSoul in black, which marks a character with Targeting+ and has Faultline, Ianuki and Bloodlust. `choices_mod` takes targets of a boss's own, thrown items, and pairs of lists for "A, then B" choices.
+- Reactor EX sets its three script variables to none as it appears: variables 4 and up are kept from battle to battle.
 
 **2026-12-18**
 

@@ -167,7 +167,9 @@ class ReactorEX(FinalBoss):
 
         # its opener, as it appears: it says that it heats up, and forcefield. its second stage's
         # turns start with redline
-        opener = [Message(self.GONER_TEXT_ID), set_flag(self.LIST_START), Spell(forcefield), EndIf()]
+        # (script variables 4 and up are kept from battle to battle: its own start from none)
+        opener = ([ai_instr.Arithmetic(variable, 0) for variable in (self.DAMAGED_TIMES, self.DAMAGED_TIMES_KEPT, self.ARMED)]
+                  + [Message(self.GONER_TEXT_ID), set_flag(self.LIST_START), Spell(forcefield), EndIf()])
         instructions[:] = (instructions[:first_turn] + opener + turns
                            + [instructions[main_end]] + death + hit + instructions[-1:])
         assert isinstance(instructions[-1], ai_instr.EndScript)
