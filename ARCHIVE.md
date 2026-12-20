@@ -4545,3 +4545,13 @@ Hans pasted a playtester's design document for Kijin, Number 060, Reactor EX and
 - **Told Hans, to confirm**: the reading of the turn lists; the throws are 9999; the row step is not shown; it can be slowed; the sprite at 1.1x is small for a final boss.
 - **Still to build**: Number 060 and CTRL / ALT / DELETE.
 
+### Reactor EX and Kijin after Hans's first look; Number 060 groundwork (2026-12-20)
+
+- **Hans's answers**: both sprites at full size like the other bosses (`giant_sprite_mod` with no `scale`; Reactor EX also `lower = 40` so its body is level with the party and the empty room is above it). Turn lists: **"A, then B / C / D, then E" is A, then one of (B, C, D), then E** (not three choices). Kijin was rebuilt that way; paired lists remain only for Ianuki's second part and for the magic answer's "Shrapnel (All, then again on the marked one)". Death Pact: yes, unrevivable for the rest of the fight. CTRL/ALT/DELETE: name it "CTRL/ALT/DEL" if that fits the Secret Book line, else "Unholy Trio". Extended pack `261220d`.
+- **Not yet built: Number 060 and CTRL/ALT/DEL.** What I found for Number 060 before stopping:
+  - MP cost is paid at C2/32B1: `LDA $3A4C / BEQ / SEC / LDA $3C08,X / SBC $3A4C / STZ $3A4C / BCS enough`; not enough and a monster (`CPX #$08`) makes the command 0x12. The seven bytes from the `SEC` (C2/32B6) are where to charge him twice and remember the cost for the number.
+  - MP damage is applied at C2/1350 (`JSR $13A7`, then MP in `$3C08,Y`; at zero `LDA $3C95,Y / LSR` tests "dies at 0 MP", which is `enemy.die_at_zero_mp`, data byte 18 bit 0). HP damage at C2/1323 (the hook `mp_damage_mod` uses).
+  - Attack data: Rasp `41 00 08 a8 ...` and Osmose have flags2 0x80 (on MP). Condemned (139) misses the death-protected (flags1 0x02); its count is Negarapa's `condemned_count_mod`.
+  - Statuses to set for a target are `$3DD4,Y / $3DD5,Y / $3DE8,Y / $3DE9,Y` (`random_status_mod`, King Pug's Grudge Ray).
+  - Its palette from the picture (enemy 358, MagiMaster) is in the earlier note of this date.
+
