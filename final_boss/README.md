@@ -18,6 +18,7 @@
 | `stareater` | [Star Eater](#star-eater), from the extended catalog too: it calls Spirits that heal it |
 | `reactorex` | [Reactor EX](#reactor-ex), from the extended catalog too: it has to be kept under attack |
 | `kijin` | [Kijin](#kijin), from the extended catalog too: it marks one of the party and its attacks are on that one |
+| `number060` | [Number 060](#number-060), from the extended catalog too: it dies without MP, and what it casts costs it twice |
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. [Atmorpheus](#hard-mode--fbhm), [Juggernaut](#hard-mode--fbhm-juggernaut) and [King Pug](#hard-mode--fbhm-king-pug) have one; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
@@ -786,6 +787,83 @@ After 13 it goes on from 11.
 - An enemy that is protected from Slow is protected from Haste, so for its own Haste it had to lose both: Slow can be cast on it.
 - "Damaged by magic" is by command (Magic, X-Magic, Lore, an esper); every other command's damage is answered as a physical attack's. Damage of an element is answered with ForceField whatever the command.
 
+## Number 060
+
+`-fb number060`. A design from the community: MagiMaster's sprite, recoloured. It has 2500 MP and dies at 0 MP. Three ways to beat it: damage, burning its MP, or outlasting it while it burns its own.
+
+- **Stats:** 65535 HP, 2500 MP; 1.1x magic power, 1.1x battle power, 1.2x defense, 1.1x magic defense, 1.1x evasion (50; 54 in its third stage). Final Kefka's level.
+- **Elements:** nullifies ice; half damage from fire; weak to bolt.
+- **Statuses:** Haste, Slow and Reflect can be set on it.
+- **Steal:** Thunder Shld. **Sketch:** Rasp.
+
+### Its MP
+
+- Everything it casts costs it twice: the game's cost, and the same again, shown as a white number on it (not when the attack already shows a number on it, as Oblivion does: it is still taken).
+- When it has not the MP for what its script asks, "Need MP" is shown and it dies.
+- At 0 MP it dies, whatever took it there: Rasp, Osmose, its own costs, its own Oblivion.
+
+### Stages
+
+By its HP, and its MP for the second; looked at when a list of turns ends (as final Kefka's are), so it can go back a stage when healed.
+
+- **First:** above 55000 HP and above 2000 MP.
+- **Second:** 55000 HP or less, or 2000 MP or less. It takes 3/4 of all HP damage (MP damage is as it is).
+- **Third:** 35000 HP or less. It takes 1/2 of all HP damage, and its evasion is 54.
+
+**Death Pact**, once in the battle, before its first turn that is not in the first stage. Not a turn.
+
+### Battle program
+
+A slash separates choices, each as likely as the others; "A, then B / C, then D" is A, then one of B and C, then D, all in one turn.
+
+**First stage**
+
+1. Fire 3 / Ice 3 / Bolt 3 / Rasp / Flare / Pearl / Meteor / Bio / CleanSweep
+2. W Wind / Quake / Quartr / Quasar / Meteor / Aero / Doom / Demi / L.4 Flare / Sour Mouth
+3. PhaseShift
+4. Fire 3 / Ice 3 / Bolt 3 / Rasp / Flare / Pearl / Meteor / Bio / CleanSweep
+5. Oblivion / Merton
+
+- **Hit:** Battle 1/3.
+
+**Second stage**
+
+1. Transience
+2. Rasp, then Rflect (itself) / Bio / Slow / Fire 3
+3. Oblivion / Merton / Transience
+4. Rasp, then Meteor / Fire 3, then Ice 3 / Bolt 3, then Fire 3 / Ice 3, then Bolt 3 (five casts)
+5. PhaseShift / Merton / Oblivion / Aero / W Wind / Meteor
+6. Transience / Rasp, then Quartr / Slow 2 / Osmose
+7. Rasp, then Rasp / Fire 3, then Ice 3 / Bolt 3, then Fire 3 / Ice 3, then Bolt 3 (five casts)
+
+- **Hit:** Battle 1/2.
+
+**Third stage.** Every turn starts with Haste on itself when it has none (10 MP, twice), then:
+
+1. Merton / Oblivion
+2. Transience / Oblivion
+3. GrandTrain / Oblivion
+4. Sour Mouth / Oblivion
+5. Ultima / Oblivion
+
+- **Hit:** Battle 3/4.
+
+### Attacks
+
+- **Oblivion** (150 MP; Merton's looks): water and wind, power 110, on everyone, itself too. Each of the party and it lose 100 to 150 MP as well, a number of their own each. With the cost twice it loses 400 to 450 MP a cast.
+- **Transience** (75 MP): Haste on itself; then Condemned on each of the party who is not protected from instant death, counting from 15 to 35, and 250 MP for each of the party.
+- **Death Pact** (150 MP; Roulette's looks): one of the party, at random. They are undead as with a Relic Ring (not brought back once dead; healing hurts) and have Seizure, which is set again whenever it is taken off, for the rest of the battle. It cannot miss.
+- **PhaseShift** (100 MP; Slow 2's looks): on the whole party. One with Haste is stopped or frozen, one chance in two each; one with Slow gets Haste in its place; anyone else nothing. Not dodged; protection from the status itself still holds.
+
+### Where it departs from its design
+
+- The sprite is at the other final bosses' size, not 1.25 times MagiMaster's.
+- No Quick is cast in the second stage's second turn: the two spells that would follow it are cast in that turn. A monster under the game's Quick is not something its battle code is made for, and there is no attack slot left for a Quick of its own (so that turn does not cost it Quick's 99 MP twice).
+- Transience is shown as Haste's animation, then Condemned's: not Haste and Ether at once. The MP it gives is not shown as numbers.
+- Oblivion, PhaseShift and Death Pact are in their animations' own colors (not blue), and Death Pact has Roulette's alone, without Havoc Wing.
+- The stages change when a list of turns ends, not at the hit that crosses the line; the lesser damage and the answers go with the stage its turns are in.
+- The turn lists are read as Kijin's are, which makes the second stage's turns 4 and 7 five casts each.
+
 ---
 
 # For developers
@@ -872,6 +950,7 @@ On branch `door_rando_ruin_rewrite`:
 **2026-12-20**
 
 - Reactor EX, the third boss of the extended catalog: Guardian in blue and gold, with CORE FLARE, POWER TAP, REDLINE and FEEDBACK. `choices_mod` gives a boss turns that pick one of more than three attacks.
+- Number 060, the fifth boss of the extended catalog: MagiMaster's sprite, 2500 MP and death without it, costs paid twice, three stages, Oblivion, Transience, Death Pact and PhaseShift.
 - Kijin, the fourth boss of the extended catalog: KatanaSoul in black, which marks a character with Targeting+ and has Faultline, Ianuki and Bloodlust. `choices_mod` takes targets of a boss's own, thrown items, and pairs of lists for "A, then B" choices.
 - Reactor EX sets its three script variables to none as it appears: variables 4 and up are kept from battle to battle.
 - Reactor EX and Kijin are shown as large as the other final bosses; Reactor EX sits lower, level with the party, with the empty room above it. Kijin's turns are read as Hans reads them: "A, then B / C / D, then E" is A, then one of B, C and D, then E.

@@ -39,6 +39,7 @@ EXTRA_FLAGS = [
     "-fb stareater",
     "-fb reactorex",
     "-fb kijin",
+    "-fb number060",
     "-fb random",
     "-fb atmorpheus -oa 76.1.1.2.1.1",
 ]
