@@ -4516,3 +4516,16 @@ Hans pasted a playtester's design document for Kijin, Number 060, Reactor EX and
 - **Order**: Reactor EX, Kijin, Number 060, CTRL / ALT / DELETE (three monsters and scripts: the framework has one helper enemy type).
 - **Asked Hans**: whether Kijin's Dirk / Ashura / Imperial / Murasame / Ragnarok are throws (9999 each at his level); whether Death Pact really takes a character out for good; how CTRL / ALT / DELETE is named as a boss.
 
+### Reactor EX built (2026-12-20)
+
+`-fb reactorex`, `final_boss/reactor_ex.py`, commit on `final-boss`; in extended pack `261220a`. README has its battle program and departures.
+
+- **`choices_mod(choices, counted)`** (`final_boss.py`): attack values from `CHOICE` (0x36) stand for lists in bank F0, `[count, (attack, target)*]`. The hook replaces `JSR $1DBF` at C2/1B25 with a stub that asks whose script it is (`$33A8,Y` = the boss's enemy id), picks evenly (`INC $BE / LDA $C0FD00,X`, modulo by subtraction), sets the targets through C2/1F25 when the entry names one, and leaves with `PLA PLA / JMP $1AB4` for "nothing". `counted = (list, variable, least, other, kept)` swaps a list for another once a script variable has reached `least`, keeping the count in `kept` and zeroing it (Core Flare / the Ultima on itself).
+- **Script variables 4, 5, 6** (`$3EB4-6`) hold the damage count, the count kept for Core Flare's effect, and what is armed. The damage count is a counter block `If(DAMAGED), var += 1, never` ahead of the answers.
+- **Special effects 0x45-0x47**: Core Flare's damage from a table of 7000 // (1 + n); Power Tap (two thirds of the target's MP as the damage of an Osmose copy, and three times that added to its own HP **directly**: `healed,X` did nothing, because what an MP attack heals its caster goes to MP); 0x47 is shared by Redline and Feedback and sets a bit by `$B6`.
+- **Armed hits** are in the damage hook at C2/62F1, only for damage to monster slot 0 with a bit set: Redline makes it 9999; Feedback gives the attacker the same (9999 at most).
+- **Haste needs Slow open**: an enemy protected from Slow is protected from Haste. Reactor EX can therefore be slowed (in the README's departures; told Hans).
+- **A shake without Kefka's head**: script animation 0x0a is final Kefka's charge, with his laughing head. `shake_mod` adds two animation kinds of its own (0x15, 0x16) at C2/642D which only set and clear `$6285`. Seen: whole-background frame differences from the message until the turn after Redline.
+- Emulator: opener and both messages; every list; Core Flare 7000 on an idle party; Ultima on itself after six; Feedback; Redline then a 9999 hit; Power Tap 600 → 200 MP and +1200 HP; the final death starts. With four characters attacking the count passes 6 between Core Flares nearly every time, so it is nearly always the Ultima on itself (told Hans).
+- **Kijin's turn lists, as I read them**: slashes separate options and "A, then B" is one option of two attacks (so "Battle, then Battle / Battle / Shrapnel (All), then Battle / ..." is five options). To be confirmed with Hans.
+
