@@ -4583,3 +4583,7 @@ Hans pasted a playtester's design document for Kijin, Number 060, Reactor EX and
 - Emulator: the look and layout; each of the three dying alone, two together, all three (final death: the helpers vanish, CTRL crumbles where it stands); revived HP 26027 for CTRL (the others' average), 31000 and 22000 capped for ALT and DELETE; OverClock, Desync, Execute. Not seen: Control and Muddle lists, Life 3 on one of them, the Secret Book text in a seed with that objective.
 - **Departures told to Hans**: the dead one revives itself (not a partner's answer); Desync's "two at 25%" is not done; sprites at Veteran's own size (three at twice the size do not fit the formation's sheet); half speed makes each act rarely.
 
+### The designer's turn notation, settled (2026-12-21)
+
+Hans asked the designer: **"A, then B / C, then D" is two choices, (A, then B) and (C, then D)**: a slash separates choices and "then" binds tighter. (Hans had first read it as A, then one of B and C, then D; that is withdrawn.) Applied to everything in the document: Kijin's turns 1, 2, 5 and 9, and Number 060's second-stage turns 2 (unchanged in effect), 4, 6 (Transience / (Rasp, then Quartr) / Slow 2 / Osmose) and 7. Reactor EX and CTRL/ALT/DEL have no such lines. In our README keep our notation (slashes between choices) and put a two-attack choice in parentheses; do not adopt his. In the code a pair is a list and its "+" list (`paired`). Extended pack `261221a`.
+
