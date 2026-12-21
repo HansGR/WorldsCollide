@@ -805,7 +805,7 @@ After 13 it goes on from 11.
 
 ### Stages
 
-By its HP, and its MP for the second; looked at when a list of turns ends (as final Kefka's are), so it can go back a stage when healed.
+By its HP, and its MP for the second; looked at before every turn (as final Kefka's are), so it can go back a stage when healed. A stage's list starts from its first turn when the stage begins.
 
 - **First:** above 55000 HP and above 2000 MP.
 - **Second:** 55000 HP or less, or 2000 MP or less. It takes 3/4 of all HP damage (MP damage is as it is).
@@ -862,7 +862,7 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 - No Quick is cast in the second stage's second turn: the two spells that would follow it are cast in that turn. A monster under the game's Quick is not something its battle code is made for, and there is no attack slot left for a Quick of its own (so that turn does not cost it Quick's 99 MP twice).
 - Transience is shown as Haste's animation, then Condemned's: not Haste and Ether at once. The MP it gives is not shown as numbers.
 - Oblivion, PhaseShift and Death Pact are in their animations' own colors (not blue), and Death Pact has Roulette's alone, without Havoc Wing.
-- The stages change when a list of turns ends, not at the hit that crosses the line; the lesser damage and the answers go with the stage its turns are in.
+- The stages change on its next turn, not at the hit that crosses the line; the lesser damage and the answers go with the stage its turns are in.
 
 ## CTRL/ALT/DEL
 
@@ -950,6 +950,8 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 
 # For developers
 
+New to the battle program? Start with [`TUTORIAL.md`](TUTORIAL.md): how the engine and monster scripts work, what Worlds Collide already changes, and what a new boss can use. What follows is the reference.
+
 ## How a final boss is made
 
 Every final boss is final Kefka's enemy (298), in his formation, running his battle script, made over. A boss is a subclass of `FinalBoss` (`final_boss/final_boss.py`) whose methods are called as the seed is built:
@@ -1033,6 +1035,8 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-21**
 
+- `TUTORIAL.md`: the battle program for someone about to read this directory (the engine, scripts, WC's hooks, the budget a new boss has, the bosses as examples).
+- Number 060's notes said its stages change when a list of turns ends. They change on its next turn (seen in its first tests: Death Pact came on the turn after its HP was set).
 - **Fix (review of attack values, see the technical notes at the end):** the values King Pug, Juggernaut, Ultimaro, Grampaluma and Star Eater give a meaning in their scripts (the weakness attack, the mirror cast, the jump, the throws, Flash) were read that way in every monster's script of the seed, and with scaled final battles (`-sfb`) King Pug's and Juggernaut's were scaled away. They now count only in the boss's and his helpers' scripts, only when written in the script, and scaling leaves them.
 - **Fix:** Star Eater did not build with ability scaling, `-cmd`, `-be` or `-rechu` unless other flags made room: its script left 1 byte of the scripts' room. A final boss's script now goes to other room when the scripts do not fit.
 - A final boss's helpers (ChromeFists, Spirits, ALT and DELETE) are of the final battle for ability scaling: scaled only with `-sfb`, as he is. (The Spirits' Scar Beam and Pearl were scaled in every seed with scaling.)
