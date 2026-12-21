@@ -53,6 +53,7 @@ for frame in range(0, int(frames), 2):
                     if v != "" and not w[0x3ee4 + 8 + 2 * n] & 0x80: h.core.write_u16(0x3bf4 + 8 + 2 * n, int(v))
     if frame == 302 and E("PARTYHPNOW"):
         for c, v in enumerate(E("PARTYHPNOW").split(",")): h.core.write_u16(0x3bf4 + 2 * c, int(v))
+    if E("POKE") and frame >= 600: w[int(E("POKE").split(":")[0], 16)] = int(E("POKE").split(":")[1], 16)
     if frame in kills: c = kills[frame]; w[0x3ee4 + 2 * c] |= 0x80; h.core.write_u16(0x3bf4 + 2 * c, 0); print(frame, "killed slot", c)
     if E("HISHP") and frame == int(E("HISHP").split(":")[0]): h.core.write_u16(0x3bf4 + 8, h.core.read_u16(0x3c1c + 8) * int(E("HISHP").split(":")[1]) // 100)
     h.run(2)
