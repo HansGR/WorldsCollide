@@ -133,9 +133,8 @@ class Number060(FinalBoss):
         for name in names:
             if name.endswith("+"):
                 assert len(choices[name]) == len(choices[name[:-1]])
-        assert self.CHOICE + len(names) <= 0x55    # (the attack values of the espers and the thrown scrolls, which it does not use)
         def choice(*which):
-            return [Spell(self.CHOICE + names.index(name)) for name in which]
+            return [Spell(self.choice_value(names.index(name))) for name in which]
 
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions

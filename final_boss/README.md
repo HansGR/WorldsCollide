@@ -998,7 +998,7 @@ Attacks:
 - `experience_damage_mod(...)`, `mp_damage_mod(...)`: damage by the target's experience; MP damage alongside HP damage.
 - `party_statuses_mod(...)`: an attack also sets statuses on every enemy.
 - `half_damage_mod(elements)`: half damage from elements, which enemy data has no field for.
-- `choices_mod(choices, counted)`: a script picks one of three attacks at most; this gives a boss attack values (from `CHOICE`, 0x36) that each stand for a list of any length, of attacks or (attack, target) pairs, picked from evenly when its script uses the value. Only for the boss's own enemy id. `counted` swaps one list for another when a script variable has reached a number (Reactor EX's overload). An entry (item, target, 0x08) is a throw. `own_targets` gives target values code of the boss's own (Kijin: the marked one, a new one to mark, all but the marked one, the back row), which can also say "no action". `paired` names lists that do not pick but give the entry of the same number as the last pick: the second attack of "A, then B / C / D, then E".
+- `choices_mod(choices, counted)`: a script picks one of three attacks at most; this gives a boss attack values (`choice_value(n)`: the dances', slots' and magitek attacks' own, 0x67 to 0x87, less the ones in `CHOICE_AVOID` that he uses as attacks) that each stand for a list of any length, of attacks or (attack, target) pairs, picked from evenly when its script uses the value. Only for the boss's own enemy id. `counted` swaps one list for another when a script variable has reached a number (Reactor EX's overload). An entry (item, target, 0x08) is a throw. `own_targets` gives target values code of the boss's own (Kijin: the marked one, a new one to mark, all but the marked one, the back row), which can also say "no action". `paired` names lists that do not pick but give the entry of the same number as the last pick: the second attack of "A, then B / C / D, then E".
 - `jump_mod()`, `jump_animation_mod()`, `carried_jump_mod()`: the Dragon Horn jump, its landings, and the landing after Palidor.
 - `golem_mod(hp)`: Golem's wall for a monster.
 - `half_wait_mod(kind)`: a script animation (`FA kind`) of the boss's own that shows nothing and makes the wait after the turn it is in half his usual one (a charge-up that costs half a turn).
@@ -1031,6 +1031,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-21**
 
+- **Fix:** Reactor EX, Kijin, Number 060 and CTRL/ALT/DEL did not use their attacks in seeds with ability scaling (`-ase`, `-asr`): the attack values their choice lists were under (the espers') are, with scaling, "a spell of this tier" in any script. The lists are now under values scaling leaves alone, and scaling leaves them in the bosses' and their helpers' scripts. And in every seed with one of these four, an ordinary script attack of any monster could come out as another command (an item, a message): the hook looked at a byte only a choice sets.
 - Kijin and Number 060: the designer's "A, then B / C, then D" is two choices of two attacks each, (A, then B) and (C, then D). Kijin's turns 1, 2, 5 and 9 and Number 060's second-stage turns 4, 6 and 7 are that again (Number 060's 4 and 7 were five casts).
 
 **2026-12-20**

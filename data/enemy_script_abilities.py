@@ -161,6 +161,8 @@ class EnemyScriptAbilities:
         import final_boss
         if name in final_boss.own_abilities() and enemy.id == final_boss.get().enemy_id:
             return ability_id   # the final boss's own attack stays his (and is in no tier)
+        if final_boss.get().is_choice(ability_id, enemy.id):
+            return ability_id   # not an attack: one of the final boss's choices (FinalBoss.choices_mod)
 
         if name not in self.SPELL_CATEGORY:
             return self._scale_special(ability_id, enemy)

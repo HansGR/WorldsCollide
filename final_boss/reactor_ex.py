@@ -109,9 +109,9 @@ class ReactorEX(FinalBoss):
             # hit in the second stage
             attacks("Schiller") + [feedback] + attacks("Battle", "Shrapnel") + [nothing] * 4,
         ]
-        first, second, core, overload, hit_first, fourth, fifth, hit_second = (self.CHOICE + index for index in range(len(choices)))
+        first, second, core, overload, hit_first, fourth, fifth, hit_second = (self.choice_value(index) for index in range(len(choices)))
         self.choices = choices
-        self.counted = (core - self.CHOICE, self.DAMAGED_TIMES, self.CORE_FLARE_OVERLOAD, overload - self.CHOICE, self.DAMAGED_TIMES_KEPT)
+        self.counted = (2, self.DAMAGED_TIMES, self.CORE_FLARE_OVERLOAD, 3, self.DAMAGED_TIMES_KEPT)   # (core and overload: which of the lists)
 
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions

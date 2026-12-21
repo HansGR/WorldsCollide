@@ -132,7 +132,7 @@ class Kijin(FinalBoss):
             if name.endswith("+"):
                 assert len(choices[name]) == len(choices[name[:-1]])
         def choice(name):
-            return [Spell(self.CHOICE + names.index(name))]
+            return [Spell(self.choice_value(names.index(name)))]
         def turn(name):
             # (who it has marked is looked at before each turn: targeting+ again if they are gone)
             return choice("mark") + choice(name) + (choice(name + "+") if name + "+" in names else [])

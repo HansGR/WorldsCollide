@@ -18,7 +18,9 @@ class CtrlAltDel(FinalBoss):
     HINT_NAME, HINT_PRONOUN = "CTRL/ALT/DEL", "them"
     HELPER_NAMES = ["ALT", "DELETE"]
     HELPER_ENEMIES = [HELPER_ENEMY, SECOND_HELPER_ENEMY]
+    CHOICE_ENEMIES = HELPER_ENEMIES
     SKETCH = "Revenger"                     # overclock
+    CHOICE_AVOID = ("Harvester", "Surge", "Whump", "Shock")   # attacks of theirs among the values of choices
     HELPER_SKETCHES = ["Slow 2", "Ultima"]
     # hp, and their stats as final kefka's times these: magic power, battle power, speed, defense, magic defense
     HP = [42000, 31000, 22000]
@@ -172,8 +174,8 @@ class CtrlAltDel(FinalBoss):
         self.choices = [[(regenerate, self.ITSELF_BACK)]]
         def choice(entries):
             self.choices.append(entries)
-            return Spell(self.CHOICE + len(self.choices) - 1)
-        back = Spell(self.CHOICE)
+            return Spell(self.choice_value(len(self.choices) - 1))
+        back = Spell(self.choice_value(0))
 
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions

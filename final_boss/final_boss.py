@@ -1240,10 +1240,32 @@ class FinalBoss:
             asm.JSL(final_death.start_address_snes),
         )
 
-    CHOICE = 0x36                           # the first attack value that is a choice (choices_mod): the espers' in the game
+    # attack values that are a choice of his own (choices_mod), for his script: choice_value(n).
+    # the dances', the slots' and the magitek attacks' own, which no monster's script has
+    # reason to use. not the espers' (0x36 to 0x50) or the sword techs' and blitzes': with
+    # ability scaling those values in any script are "a spell of this tier", made into one
+    # just before a choice is looked for. CHOICE_AVOID: the ones of these he uses as attacks
+    CHOICE_VALUES = range(0x67, 0x88)
+    CHOICE_AVOID = ()
+
+    def choice_values(self):
+        from data.spell_names import name_id
+        avoid = [name_id[name] for name in self.CHOICE_AVOID]
+        return [value for value in self.CHOICE_VALUES if value not in avoid]
+
+    def choice_value(self, index):
+        return self.choice_values()[index]
+
+    CHOICE_ENEMIES = ()                     # his helpers whose scripts have choices too
+
+    def is_choice(self, attack, enemy):
+        # (for ability scaling, which goes through every script after his is written: these
+        # values in his script, or his helpers', are not the attacks they are elsewhere)
+        return (getattr(self, "choices", None) is not None and enemy in [self.enemy_id] + list(self.CHOICE_ENEMIES)
+                and attack in self.choice_values())
 
     def choices_mod(self, choices, counted = None, own_targets = None, paired = None, enemies = None):
-        # a choice of more than three, for his script alone: the attack value CHOICE + n (alone,
+        # a choice of more than three, for his script alone: the attack value choice_value(n) (alone,
         # or one of an 0xf0's three) is one of choices[n], a list of attacks, each at random with
         # the same chance (an attack listed twice has twice the chance). an entry is an attack, or
         # (attack, target) with a script's target (as command 0xf1 has it) to aim it. the attack
@@ -1276,16 +1298,27 @@ class FinalBoss:
         enemy_ids, variables = 0x33a8, 0x3eb0
         random_index, RANDOM_NUMBERS = 0xbe, 0xc0fd00      # the battle's random numbers, as it reads them
         count, number, target, command = 0xee, 0xef, 0xee, 0xef   # scratch bytes of the script reader (the target and the command: for bank c2's part)
-        OWN_TARGET = 0xff
+        OWN_TARGET, NO_TARGET = 0xff, 0xfe       # of a choice: its own code has set the targets; the script's are kept
         targets, script_targets = 0xb8, 0xfc
 
         records, offsets = [], []
         for choice in choices:
             entries = [entry if isinstance(entry, tuple) else (entry, 0x00) for entry in choice]
             entries = [entry if len(entry) == 3 else entry + (0x00,) for entry in entries]
+            entries = [(attack, target or NO_TARGET, command) for attack, target, command in entries]
             assert 0 < len(entries) < 80
             offsets.append(len(records))
             records += [len(entries)] + [byte for entry in entries for byte in entry]
+        # which choice an attack value is
+        NOT_A_CHOICE = 0xff
+        values = self.choice_values()
+        assert len(choices) <= len(values), "more choices than attack values for them"
+        for choice in choices:
+            for entry in choice:
+                attack, command = (entry[0], entry[2] if len(entry) == 3 else 0) if isinstance(entry, tuple) else (entry, 0)
+                assert command or attack not in values[:len(choices)], f"attack {attack} is a choice's value: CHOICE_AVOID"
+        which_choice = Write(Bank.F0, [values.index(value) if value in values[:len(choices)] else NOT_A_CHOICE
+                                       for value in self.CHOICE_VALUES], "final boss: script choices, by attack value")
         records = Write(Bank.F0, records, "final boss: script choices")
         offsets = Write(Bank.F0, [byte for offset in offsets for byte in offset.to_bytes(2, "little")], "final boss: script choices, where")
 
@@ -1301,10 +1334,15 @@ class FinalBoss:
             "OURS",
             asm.A8(),
             asm.PLA(),
-            asm.CMP(self.CHOICE, asm.IMM8),
+            asm.CMP(self.CHOICE_VALUES[0], asm.IMM8),
             asm.BLT("ATTACK"),
-            asm.CMP(self.CHOICE + len(choices), asm.IMM8),
-            asm.BLT("CHOICE"),
+            asm.CMP(self.CHOICE_VALUES[-1] + 1, asm.IMM8),
+            asm.BGE("ATTACK"),
+            asm.TAX(),
+            asm.LDA(which_choice.start_address_snes - self.CHOICE_VALUES[0], asm.LNG_X),
+            asm.CMP(NOT_A_CHOICE, asm.IMM8),
+            asm.BNE("CHOICE"),
+            asm.TXA(),
             asm.BRA("ATTACK"),
             "AS_IT_IS",
             asm.PLA(),
@@ -1313,8 +1351,6 @@ class FinalBoss:
             asm.RTL(),
 
             "CHOICE",
-            asm.SEC(),
-            asm.SBC(self.CHOICE, asm.IMM8),
         ]
         if counted is not None:
             which, variable, least, other, kept = counted
@@ -1401,7 +1437,7 @@ class FinalBoss:
             asm.BEQ("NO_ACTION"),
         ]
         for value in (own_targets or {}):
-            assert value not in (0x00, OWN_TARGET)
+            assert value not in (0x00, OWN_TARGET, NO_TARGET)
             src += [
                 asm.XBA(),
                 asm.LDA(target, asm.DIR),
@@ -1440,7 +1476,11 @@ class FinalBoss:
             asm.JSL(choose.start_address_snes),
             asm.BCS("NO_ACTION"),
             asm.PHA(),
+            # (no target at all: not a choice, any monster's attack. the command byte is only
+            # set by a choice: it is whatever was there, and must not be looked at)
             asm.LDA(target, asm.DIR),
+            asm.BEQ("PLAIN"),
+            asm.CMP(NO_TARGET, asm.IMM8),
             asm.BEQ("COMMAND"),
             asm.PHY(),
             asm.CMP(OWN_TARGET, asm.IMM8),
@@ -1461,6 +1501,7 @@ class FinalBoss:
             "COMMAND",
             asm.LDA(command, asm.DIR),
             asm.BNE("NAMED"),
+            "PLAIN",
             asm.PLA(),
             asm.JMP(CHOOSE_ATTACK_COMMAND, asm.ABS),
             "NAMED",                            # a = the command, b = what it is used with

@@ -41,6 +41,10 @@ EXTRA_FLAGS = [
     "-fb kijin",
     "-fb number060",
     "-fb ctrlaltdel",
+    "-fb reactorex -ase 2 -sfb",
+    "-fb kijin -ase 2",
+    "-fb number060 -asr 2 -sfb",
+    "-fb ctrlaltdel -ase 2 -sfb",
     "-fb random",
     "-fb atmorpheus -oa 76.1.1.2.1.1",
 ]
