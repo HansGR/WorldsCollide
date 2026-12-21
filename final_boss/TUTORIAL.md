@@ -277,7 +277,7 @@ Finding the helper for a need:
 | Damage by experience, damage to MP too | `experience_damage_mod`, `mp_damage_mod` | King Pug, Juggernaut |
 | Other monsters in the fight | `helper_enemy_mod`, `helpers_mod`, `helpers_layout_mod`, `helper_palette_mod` / `helper_sprite_mod` | Grampaluma (called in), CTRL/ALT/DEL (there from the start) |
 | His attack looks like an enemy's special, or the reverse | `attack_special_animation_mod`, `special_attack_animation_mod` | Negarapa, Uncle Ulty |
-| Recolour an attack | `attack_colors_mod`, `add_palette` | Ultimaro |
+| Recolour an attack | `attack_colors_mod` with `tint(r, g, b)` (in `data_mod`, after the slot is made); `battle_attack_colors_mod` for an attack with no slot of its own | Ultimaro, Number 060, Kijin |
 | Text before the big attack | `goner_text_mod`, `goner_sprite_mod` | Ultimaro, Reactor EX |
 | A harder version behind `-fbhm` | `self.hard_mode` | Juggernaut, King Pug, Atmorpheus |
 
@@ -344,7 +344,10 @@ So that an address in a boss file is not a mystery:
 | `C2/4BFA` | "Has his script run this batch of counters?" | `death_in_own_counter_mod` |
 | `C2/62F1` | Applies a strike's damage | Reactor EX, Kijin, Number 060, CTRL/ALT/DEL, and others: the general-purpose hook |
 | `C2/642D` | Carries out a script animation (`FA`) | Animations of a boss's own: a shake, a dim, a half wait |
+| `C2/3687` | Gives the attack's own id as the name to show | Kijin: Shock Wave after Ianuki is named Ianuki |
 | `C2/A96B` | The final death's crumble | Bosses with helpers or lowered sprites |
+| `C1/9CD8` | An attack's animation data has been copied to RAM | `battle_attack_colors_mod` |
+| `C1/CDC4`, `C1/CDDF` | The two animation commands that step a character to the other row | Kijin's Faultline: only from the back row |
 | `C2/D01A`, `C2/C4A4` | Formation molds and their sprite lists | `helpers_layout_mod` |
 | `C1/1333` | Draws the tiers | Playtest ROMs only |
 
@@ -424,6 +427,12 @@ Each of these cost a debugging session. The README's change history and the ARCH
 13. **Bank C2 and script space run out** only with heavy flag sets.
 14. **Descriptions written from data.** Several animations did not look like what the data suggested. Look.
 15. **`$F8` is not scratch** during script reading; `$EE` and `$EF` are.
+16. **Rows are kept twice.** The battle's data has a character's row (`$3AA1`); the graphics keep their own (`$2EC5`, 32 bytes a character) and only two animation commands change it (R.Polarity's script). Changing the data alone leaves the character standing in the wrong row.
+17. **A heal is not shown unless something shows it.** Adding to HP directly is silent; `$33E4` (healed) of the entity, written where damage is applied, shows the green number. For an attack on MP, what it heals goes to MP: add the HP yourself and write the number.
+18. **`battle_mod` runs before the attacks' data is written.** Anything that edits a remade slot's animation record (colors) belongs in `data_mod`, after `new_attack_mod`.
+19. **Do not reuse the name of an address.** The hooks are Python that writes assembly: `command = 0xef` and, further down, `for ... command in entries` is a hook that writes to `$00`. It builds, and nothing fails until the value is not 0 (Kijin's Throw froze the game this way). Assert the addresses after any loop near them.
+20. **`$00` and `$01` must stay zero.** The graphics code (bank C1) uses them as its zero.
+21. **There are disassemblies.** `claude_reference/bankC1.txt` and `ff6_bank_c2.txt` on the notes branch are commented disassemblies of the graphics and logic banks. Read them before guessing from bytes.
 
 ---
 

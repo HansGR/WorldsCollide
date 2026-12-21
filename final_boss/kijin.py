@@ -35,6 +35,8 @@ class Kijin(FinalBoss):
     BLOODLUST, BLOODLUST_NAME, BLOODLUST_SOURCE = "Revenger", "Bloodlust", "Bserk"
     IANUKI_SECOND = "Shock Wave"            # the game's own, for the damage of ianuki's first part
     FAULTLINE_POWER = 75
+    ROWS_ANIMATION = 0x19b                  # r.polarity's first layer: its targets step to their rows
+    RED = (31, 6, 8)                        # the hue of bloodlust and of ianuki's second part
     IANUKI_SIXTEENTHS = 8                   # of the hp its targets have
     MOST = 9999
     THROWN = ["Dirk", "Ashura", "Imperial", "Murasame", "Ragnarok"]
@@ -45,7 +47,7 @@ class Kijin(FinalBoss):
     ONE_TARGET, SOME_TARGETS = 0x43, 0x63   # shock wave's, shrapnel's (the script says who)
     NO_DEFENSE, NO_SPLIT, NOT_IF_DEATH_PROTECTED = 0x20, 0x40, 0x02     # of flags 1
     NOT_DODGED, FRACTION = 0x20, 0x80       # of flags 3
-    NO_EFFECT = 0xff
+    NO_EFFECT, FAULTLINE_EFFECT = 0xff, 0x45        # (0x45: a special effect that does nothing in the game)
 
     # script
     HIT_BY_COMMAND, HIT_BY_ELEMENT, BIT_SET, BIT_CLEAR = 0x01, 0x04, 0x14, 0x15     # conditions
@@ -206,6 +208,14 @@ class Kijin(FinalBoss):
         change(faultline, self.FLAGS1_BYTE, on = self.NO_DEFENSE | self.NO_SPLIT)
         put(faultline, self.MP_BYTE, 0)
         put(faultline, self.POWER_BYTE, self.FAULTLINE_POWER)
+        put(faultline, self.EFFECT_BYTE, self.FAULTLINE_EFFECT)    # (faultline_mod: magnitude8's own and the row)
+        # and the target is seen to step to the row it is in: the part of r.polarity's animation
+        # that moves its targets to their rows (the only animation script with those commands),
+        # as the layer of the animation that magnitude8 does not use
+        ANIMATIONS, ANIMATION_SIZE, THIRD_LAYER, NO_LAYER = 0x107fb2, 14, 4, [0xff, 0xff]
+        animation = ANIMATIONS + name_id[self.FAULTLINE] * ANIMATION_SIZE
+        assert data.rom.get_bytes(animation + THIRD_LAYER, 2) == NO_LAYER
+        data.rom.set_bytes(animation + THIRD_LAYER, list(self.ROWS_ANIMATION.to_bytes(2, "little")))
 
         # ianuki: half the hp its targets have, as demi takes it (not from those protected from
         # death), not dodged. raid's looks
@@ -225,6 +235,25 @@ class Kijin(FinalBoss):
         change(bloodlust, self.FLAGS3_BYTE, on = self.NOT_DODGED)
         put(bloodlust, self.MP_BYTE, 0)
         put(bloodlust, self.HIT_RATE_BYTE, 0)
+        # it is red (here, once its animation is in place: the attacks' data is written after
+        # battle_mod). its palettes, and what its animation script does to the background: the
+        # script is revenger's alone (asserted), a run of the background's colors going one way
+        # and back (b6: 0x80 red, 0x40 green, 0x20 blue, 0x10 less). red in their place: green
+        # and blue out, and back in
+        self.attack_colors_mod(name_id[self.BLOODLUST], self.tint(*self.RED))
+        ANIMATIONS, ANIMATION_SIZE, SCRIPT_POINTERS, SCRIPTS = 0x107fb2, 14, 0x11ead8, 0x100000
+        rom = data.rom
+        layer = int.from_bytes(rom.get_bytes(ANIMATIONS + name_id[self.BLOODLUST] * ANIMATION_SIZE, 2), "little") & 0x7fff
+        for attack in range(256):
+            if attack != name_id[self.BLOODLUST]:
+                layers = rom.get_bytes(ANIMATIONS + attack * ANIMATION_SIZE, 6)
+                assert layer not in [int.from_bytes(layers[index : index + 2], "little") & 0x7fff for index in (0, 2, 4)]
+        script = SCRIPTS + int.from_bytes(rom.get_bytes(SCRIPT_POINTERS + layer * 2, 2), "little")
+        COLORS = [(11, 0x81), (17, 0x41), (23, 0x91), (29, 0x21), (35, 0x51), (41, 0x81), (43, 0x31), (49, 0x91)]   # (where, what)
+        LESS_GREEN_AND_BLUE, BACK = 0x61, 0x71
+        for index, (offset, old) in enumerate(COLORS):
+            assert rom.get_bytes(script + offset - 1, 2) == [0xb6, old]
+            rom.set_bytes(script + offset, [BACK if index % 2 else LESS_GREEN_AND_BLUE])
 
     def battle_mod(self):
         pixels, _ = self.enemy_sprite(self.source)
@@ -235,6 +264,12 @@ class Kijin(FinalBoss):
         self.damaged_condition_mod()
         self.choices_mod(self.choices, own_targets = self.targets(), paired = self.paired)
         self.attacks_mod()
+        self.faultline_mod()
+        self.faultline_rows_mod()
+        self.ianuki_name_mod()
+        # ianuki's second part is red (bloodlust: data_mod)
+        from data.spell_names import name_id
+        self.battle_attack_colors_mod(name_id[self.IANUKI_SECOND], self.tint(*self.RED))
 
     def targets(self):
         # the targets of its own, for its choices: code that leaves them in $b8, or the carry
@@ -407,7 +442,6 @@ class Kijin(FinalBoss):
         #   targeting+  it gains the most hp of the one who was marked and is gone
         #   ianuki      what the party loses is added up
         #   shock wave  after ianuki: the marked one loses that sum
-        #   faultline   who it damages is put in the front row
         # x = the attacker. 16 bit a, 8 bit x and y
         from data.spell_names import name_id
         APPLY_START, APPLY_END = 0x262f1, 0x262f4           # stz $f0 / stz $f2
@@ -432,8 +466,6 @@ class Kijin(FinalBoss):
             asm.BEQ("IANUKI"),
             asm.CMP(name_id[self.IANUKI_SECOND], asm.IMM8),
             asm.BEQ("SECOND"),
-            asm.CMP(name_id[self.FAULTLINE], asm.IMM8),
-            asm.BEQ("FAULTLINE"),
             "OURS",
             asm.A16(),
             asm.LDX(monster, asm.IMM8),
@@ -492,21 +524,6 @@ class Kijin(FinalBoss):
             asm.STA(damage_taken, asm.ABS_X),
             asm.BRA("OURS_TOO"),
 
-            "FAULTLINE",
-            asm.LDX(LAST, asm.IMM8),
-            "SHAKEN",
-            asm.A16(),
-            asm.LDA(damage_taken, asm.ABS_X),
-            asm.CMP(NONE, asm.IMM16),
-            asm.A8(),                           # (keeps the zero flag)
-            asm.BEQ("NOT_SHAKEN"),
-            asm.LDA(row, asm.ABS_X),
-            asm.AND(0xff ^ BACK, asm.IMM8),
-            asm.STA(row, asm.ABS_X),
-            "NOT_SHAKEN",
-            asm.DEX(),
-            asm.DEX(),
-            asm.BPL("SHAKEN"),
             "OURS_TOO",
             asm.A16(),
             asm.LDX(monster, asm.IMM8),
@@ -515,3 +532,135 @@ class Kijin(FinalBoss):
         hook = Write(Bank.F0, src, "kijin: its own attacks, when their damage is applied")
         Reserve(APPLY_START, APPLY_END, "kijin: damage is applied", asm.NOP()).write(
             asm.JSL(hook.start_address_snes))
+
+    def faultline_mod(self):
+        # faultline's special effect, for each target: not for one who floats (magnitude8's own
+        # effect, which jumps to the game's "it misses"), and the target is in the front row.
+        # in the effect, as r.polarity changes rows (before the attack is shown: the battle then
+        # shows them where they are. a row changed as the damage is applied is not shown)
+        # y = the target. 8 bit a, x and y. in bank c2: it jumps there
+        TARGET_EFFECTS, NOTHING, MISSES = 0x23dcd, 0x388c, 0x3b1b
+        MAGNITUDE8_EFFECT = 0x3b6b              # lda $3ef9,y / bmi (misses) / rts
+        assert Read(0x20000 + MAGNITUDE8_EFFECT, 0x20000 + MAGNITUDE8_EFFECT + 5) == [0xb9, 0xf9, 0x3e, 0x30, 0xab, 0x60]
+        statuses4, row, BACK = 0x3ef9, 0x3aa1, 0x20
+
+        pointer = TARGET_EFFECTS + self.FAULTLINE_EFFECT * 2
+        assert Read(pointer, pointer + 1) == list(NOTHING.to_bytes(2, "little")), "the effect is in use"
+        space = Write(Bank.C2, [
+            asm.LDA(statuses4, asm.ABS_Y),
+            asm.BPL("STANDS"),
+            asm.JMP(MISSES, asm.ABS),
+            "STANDS",
+            asm.LDA(row, asm.ABS_Y),
+            asm.AND(0xff ^ BACK, asm.IMM8),
+            asm.STA(row, asm.ABS_Y),
+            asm.RTS(),
+        ], "kijin: faultline")
+        Reserve(pointer, pointer + 1, "kijin: faultline effect pointer").write(
+            list((space.start_address & 0xffff).to_bytes(2, "little")))
+
+    def ianuki_name_mod(self):
+        # ianuki's second part is the game's shock wave: it is shown under ianuki's name. where
+        # an attack's name is its own number (C2/3687, for the name shown at the top), its
+        # shock wave after ianuki has ianuki's
+        # y = the attacker. 8 bit a
+        from data.spell_names import name_id
+        NAME_START, NAME_END = 0x23687, 0x23689         # lda $b6 / rts
+        assert Read(NAME_START, NAME_END) == [0xa5, 0xb6, 0x60]
+        attack, enemy_ids, monster = 0xb6, 0x33a8, 8
+        flags = 0x3eb0 + self.FLAGS
+
+        name = Write(Bank.F0, [
+            asm.LDA(attack, asm.DIR),
+            asm.CMP(name_id[self.IANUKI_SECOND], asm.IMM8),
+            asm.BNE("ITS_OWN"),
+            asm.CPY(monster, asm.IMM8),
+            asm.BNE("ITS_OWN"),
+            asm.LDA(enemy_ids + monster, asm.ABS),
+            asm.CMP(self.enemy_id & 0xff, asm.IMM8),
+            asm.BNE("AS_IT_IS"),
+            asm.LDA(enemy_ids + monster + 1, asm.ABS),
+            asm.CMP(self.enemy_id >> 8, asm.IMM8),
+            asm.BNE("AS_IT_IS"),
+            asm.LDA(flags, asm.ABS),
+            asm.AND(1 << self.SUM_WAITS, asm.IMM8),
+            asm.BEQ("AS_IT_IS"),
+            asm.LDA(name_id[self.IANUKI], asm.IMM8),
+            asm.RTL(),
+            "AS_IT_IS",
+            asm.LDA(attack, asm.DIR),
+            "ITS_OWN",
+            asm.RTL(),
+        ], "kijin: ianuki's name for its second part")
+        space = Write(Bank.C2, [
+            asm.JSL(name.start_address_snes),
+            asm.RTS(),
+        ], "kijin: ianuki's name, call")
+        Reserve(NAME_START, NAME_END, "kijin: an attack's name").write(
+            asm.JMP(space.start_address, asm.ABS))
+
+    def faultline_rows_mod(self):
+        # faultline's animation has r.polarity's layer, in which the targets step to the other
+        # row: the battle's graphics keep each character's row themselves ($2ec5, 32 bytes a
+        # character: 1 is the back row), and the two animation commands of that layer (80 53: a
+        # step; 80 54: the row kept is the other one) change it whatever the battle's data
+        # says. for faultline, in its battle, they do nothing when the row shown is already
+        # the row the target is in ($3aa1): it steps forward only from the back row.
+        # (the battle carries out an action and shows it before the next: the data is as
+        # faultline left it while its animation is shown)
+        # where each command takes its target (C1/CDC4, C1/CDDF): negative is "not a character",
+        # and the command then does nothing
+        # 8 bit a, 16 bit x and y. returns a = the target, x = the animation
+        from data.spell_names import name_id
+        animation, target, shown_attack, first_enemy = 0x7af6, 0x6a39, 0x626a, 0x33b0
+        row, row_shown, BACK, BACK_SHOWN = 0x3aa1, 0x2ec5, 0x20, 0x01
+
+        rows = Write(Bank.F0, [
+            asm.LDX(animation, asm.ABS),
+            asm.LDA(shown_attack, asm.ABS),
+            asm.CMP(name_id[self.FAULTLINE], asm.IMM8),
+            asm.BNE("AS_IT_IS"),
+            asm.LDA(first_enemy, asm.ABS),
+            asm.CMP(self.enemy_id & 0xff, asm.IMM8),
+            asm.BNE("AS_IT_IS"),
+            asm.LDA(first_enemy + 1, asm.ABS),
+            asm.CMP(self.enemy_id >> 8, asm.IMM8),
+            asm.BNE("AS_IT_IS"),
+            asm.LDA(target, asm.ABS_X),
+            asm.BMI("AS_IT_IS"),
+            asm.PHY(),
+            asm.A16(),
+            asm.AND(0x0003, asm.IMM16),
+            asm.ASL(),
+            asm.TAX(),                          # the character, in the battle's data
+            asm.ASL(), asm.ASL(), asm.ASL(), asm.ASL(),
+            asm.TAY(),                          # and in the graphics'
+            asm.A8(),
+            asm.LDA(row, asm.ABS_X),
+            asm.AND(BACK, asm.IMM8),
+            asm.BEQ("IN_FRONT"),
+            asm.LDA(row_shown, asm.ABS_Y),
+            asm.AND(BACK_SHOWN, asm.IMM8),
+            asm.BNE("AS_SHOWN"),
+            asm.BRA("TO_STEP"),
+            "IN_FRONT",
+            asm.LDA(row_shown, asm.ABS_Y),
+            asm.AND(BACK_SHOWN, asm.IMM8),
+            asm.BEQ("AS_SHOWN"),
+            "TO_STEP",
+            asm.PLY(),
+            asm.LDX(animation, asm.ABS),
+            "AS_IT_IS",
+            asm.LDA(target, asm.ABS_X),
+            asm.RTL(),
+            "AS_SHOWN",
+            asm.PLY(),
+            asm.LDX(animation, asm.ABS),
+            asm.LDA(0x80, asm.IMM8),            # (nobody: the command does nothing)
+            asm.RTL(),
+        ], "kijin: faultline's row step, only from the back row")
+        for start in (0x1cdc4, 0x1cddf):
+            assert Read(start, start + 5) == [0xae, animation & 0xff, animation >> 8, 0xbd, target & 0xff, target >> 8]
+            Reserve(start, start + 5, "kijin: an animation's row command", asm.NOP()).write(
+                asm.JSL(rows.start_address_snes))
+

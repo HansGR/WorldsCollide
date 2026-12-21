@@ -1341,8 +1341,10 @@ class FinalBoss:
         assert len(choices) <= len(values), "more choices than attack values for them"
         for choice in choices:
             for entry in choice:
-                attack, command = (entry[0], entry[2] if len(entry) == 3 else 0) if isinstance(entry, tuple) else (entry, 0)
-                assert command or attack not in values[:len(choices)], f"attack {attack} is a choice's value: CHOICE_AVOID"
+                # (names of their own: "command" is the scratch byte, below)
+                entry_attack, entry_command = (entry[0], entry[2] if len(entry) == 3 else 0) if isinstance(entry, tuple) else (entry, 0)
+                assert entry_command or entry_attack not in values[:len(choices)], f"attack {entry_attack} is a choice's value: CHOICE_AVOID"
+        assert (count, number, target, command) == (0xee, 0xef, 0xee, 0xef)
         which_choice = Write(Bank.F0, [values.index(value) if value in values[:len(choices)] else NOT_A_CHOICE
                                        for value in self.CHOICE_VALUES], "final boss: script choices, by attack value")
         records = Write(Bank.F0, records, "final boss: script choices")
@@ -1724,6 +1726,61 @@ class FinalBoss:
             colors = [data[index * 2] | (data[index * 2 + 1] << 8) for index in range(PALETTE_COLORS)]
             space = Reserve(animation + LAYER_PALETTES + layer, animation + LAYER_PALETTES + layer, "attack animation palette")
             space.write(self.add_palette([color(old) for old in colors]))
+
+    # ways to color: a function of a 15 bit color for attack_colors_mod and battle_attack_colors_mod
+    @staticmethod
+    def tint(red, green, blue):
+        # each color as bright as it was, in this hue (the parts of 31 that the brightest has)
+        def color(old):
+            bright = max(old & 0x1f, (old >> 5) & 0x1f, (old >> 10) & 0x1f)
+            return (bright * red // 31) | ((bright * green // 31) << 5) | ((bright * blue // 31) << 10)
+        return color
+
+    def battle_attack_colors_mod(self, attack, color):
+        # an attack that is not his alone (no slot left to copy it to) in other colors, in his
+        # battle only: whoever uses it there. as attack_colors_mod, but the palettes are put in
+        # the copy of its animation data that the battle makes as it is shown (C1/9CCA: 14 bytes
+        # to $6273), when the battle's first monster is him
+        # 8 bit a, 16 bit x and y
+        ATTACK_ANIMATIONS, ATTACK_ANIMATION_SIZE, LAYERS, LAYER_PALETTES = 0x107fb2, 14, 3, 6
+        PALETTE_COLORS = PALETTE_SIZE // 2
+        LOADED_START, LOADED_END = 0x19cd8, 0x19cdd     # lda $627c / sta $e9e7
+        assert Read(LOADED_START, LOADED_END) == [0xad, 0x7c, 0x62, 0x8d, 0xe7, 0xe9]
+        shown, loaded, first_enemy = 0x7e626a, 0x7e6273, 0x7e33b0
+
+        animation = ATTACK_ANIMATIONS + attack * ATTACK_ANIMATION_SIZE
+        src = [
+            Read(LOADED_START, LOADED_END),
+            asm.PHA(),
+            asm.LDA(shown, asm.LNG),
+            asm.CMP(attack, asm.IMM8),
+            asm.BNE("DONE"),
+            asm.LDA(first_enemy, asm.LNG),
+            asm.CMP(self.enemy_id & 0xff, asm.IMM8),
+            asm.BNE("DONE"),
+            asm.LDA(first_enemy + 1, asm.LNG),
+            asm.CMP(self.enemy_id >> 8, asm.IMM8),
+            asm.BNE("DONE"),
+        ]
+        for layer in range(LAYERS):
+            if Read(animation + layer * 2, animation + layer * 2 + 1) == [0xff, 0xff]:
+                continue                    # the layer has no animation
+            palette = Read(animation + LAYER_PALETTES + layer, animation + LAYER_PALETTES + layer)[0]
+            address = PALETTES + palette * PALETTE_SIZE
+            data = Read(address, address + PALETTE_SIZE - 1)
+            colors = [data[index * 2] | (data[index * 2 + 1] << 8) for index in range(PALETTE_COLORS)]
+            src += [
+                asm.LDA(self.add_palette([color(old) for old in colors]), asm.IMM8),
+                asm.STA(loaded + LAYER_PALETTES + layer, asm.LNG),
+            ]
+        src += [
+            "DONE",
+            asm.PLA(),
+            asm.RTL(),
+        ]
+        colors_space = Write(Bank.F0, src, "final boss: an attack's colors in his battle")
+        Reserve(LOADED_START, LOADED_END, "final boss: an attack's animation data is loaded", asm.NOP()).write(
+            asm.JSL(colors_space.start_address_snes))
 
     def attack_special_animation_mod(self, attack, enemy = None):
         # the other way around: an attack of his looks and sounds like the special attack of this

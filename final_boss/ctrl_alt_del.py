@@ -232,6 +232,8 @@ class CtrlAltDel(FinalBoss):
         put(desync, self.TARGETS_BYTE, self.SOME_TARGETS)
         put(desync, self.MP_BYTE, 0)
         put(desync, self.EFFECT_BYTE, self.SWEEP_EFFECT)
+        # it is black and white (here, once its animation is in place)
+        self.attack_colors_mod(name_id[self.DESYNC], self.tint(31, 31, 31))
 
         # execute: an attack that damages the party, not dodged: how much, and whom, are attacks_mod's
         execute = self.new_attack_mod(data, name_id[self.EXECUTE], name_id[self.EXECUTE_SOURCE], self.EXECUTE_NAME,

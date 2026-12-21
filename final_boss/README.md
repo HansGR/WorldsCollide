@@ -775,16 +775,15 @@ After 13 it goes on from 11.
 ### Attacks
 
 - **Targeting+** (Targeting's looks): marks one of the party. When the one it had marked is dead, stone or a zombie as it marks another, it gains that one's most HP (shown in green on it). One who died and came back with Life 3 before its next turn or answer stays marked.
-- **Faultline** (Magnitude8's looks): earth, power 75, whatever the magic defense. Not for those who float. Who it damages is in the front row from then on.
+- **Faultline** (Magnitude8's looks): earth, power 75, whatever the magic defense. Not for those who float. Its target is in the front row from then on, and is seen to step there.
 - **Ianuki**: first, with Raid's looks, everyone but the marked character loses half the HP they have (not those protected from instant death; not dodged). Then Shock Wave on the marked character for all that was lost together, 9999 at most; it cannot miss.
-- **Bloodlust** (Revenger's looks): Berserk for everyone in the back row, not dodged. Nothing if nobody is.
+- **Bloodlust** (Revenger's looks, in red): Berserk for everyone in the back row, not dodged. Nothing if nobody is.
 - **The throws** are a monster's: 9999, whatever the weapon.
 
 ### Where it departs from its design
 
 - The sprite is the game's KatanaSoul at twice its size, as the other final bosses are (the design's 1.1 times was small on the screen), in colors taken from the picture that came with the design. The blade shares two colors with the robe in the game's sprite; it was given two of its own.
-- Faultline moves its target to the front row for the battle's reckoning at once, but the character is not seen to step forward: they stand where they stood until their row is next changed.
-- Bloodlust and the second part of Ianuki are not tinted red: Revenger's and Shock Wave's own colors. The second part of Ianuki is named Shock Wave on the screen.
+- The second part of Ianuki is the game's Shock Wave, shown under Ianuki's name and in red. Any Shock Wave in Kijin's battle is red (a Rage's, say): the color is the battle's, there being no attack slot left for a copy.
 - An enemy that is protected from Slow is protected from Haste, so for its own Haste it had to lose both: Slow can be cast on it.
 - "Damaged by magic" is by command (Magic, X-Magic, Lore, an esper); every other command's damage is answered as a physical attack's. Damage of an element is answered with ForceField whatever the command.
 
@@ -861,7 +860,7 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 - The sprite is at the other final bosses' size, not 1.25 times MagiMaster's.
 - No Quick is cast in the second stage's second turn: the two spells that would follow it are cast in that turn. A monster under the game's Quick is not something its battle code is made for, and there is no attack slot left for a Quick of its own (so that turn does not cost it Quick's 99 MP twice).
 - Transience is shown as Haste's animation, then Condemned's: not Haste and Ether at once. The MP it gives is not shown as numbers.
-- Oblivion, PhaseShift and Death Pact are in their animations' own colors (not blue), and Death Pact has Roulette's alone, without Havoc Wing.
+- Death Pact has Roulette's animation alone, without Havoc Wing.
 - The stages change on its next turn, not at the hit that crosses the line; the lesser damage and the answers go with the stage its turns are in.
 
 ## CTRL/ALT/DEL
@@ -942,7 +941,7 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 - Regenerate does not look for Life 3 first: one with Life 3 is brought back by it as the game does.
 - Desync starts all four waits over from none: the design's two at a quarter are not done (the game starts a wait over from none when it drops what someone was about to do).
 - Execute shows nothing on those it spares, not "miss".
-- Desync is in Sand Storm's own colors, not black and white; OverClock has WallChange's sound.
+- Desync is Sand Storm in white: the sand is a few specks of the screen, so "static" is faint. OverClock has WallChange's sound.
 - The sprites are the game's Veteran at its own size, not twice it: a formation's monsters share one sheet of graphics, and three at twice the size do not fit it.
 - CTRL is the final boss's enemy: the final death (the three crumble, the battle ends) is its, and is shown where it stands.
 
@@ -990,7 +989,7 @@ Sprites and looks:
 - `giant_sprite_mod(enemy, shadow_color, shadow_rows, scale, lower, right, pixels, palette)`: the boss gets an enemy's sprite, enlarged (2x if it fits the formation's 128x128 pixels, otherwise as large as fits, or at `scale`). `pixels` and `palette` show a sprite drawn for him instead; `lower` and `right` place it.
 - `goner_sprite_mod(pixels, palette, move)`: a 32x32 picture where Kefka's laughing head appears before Goner. `goner_text_mod(data, text)`: what is said (a line holds about 32 letters). `goner_colors_mod(...)`: Goner's colors.
 - `attack_special_animation_mod(attack, enemy)` or `({attack: enemy})`: an attack is shown and sounds as that enemy's special does. `special_attack_animation_mod(attack)` is the reverse: his special looks like an attack.
-- `attack_colors_mod(attack, color)`, `add_palette(colors)`: recolor an attack; add an animation palette (room for 8).
+- `attack_colors_mod(attack, color)`, `add_palette(colors)`: recolor an attack; add an animation palette (room for 8). `tint(r, g, b)` makes the color function for a hue. Call it in `data_mod` after `new_attack_mod` for a remade slot. It changes palettes: what an animation's *script* does to the background's colors (Revenger's, Goner's, Merton's flashes) is bytes of the script (`b6 xx`: Kijin's `data_mod` and `goner_colors_mod` rewrite one that is the slot's alone). `battle_attack_colors_mod(attack, color)`: the same for an attack with no slot of its own, in his battle only.
 
 Attacks:
 
@@ -1035,6 +1034,12 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-21**
 
+- **Fix: Kijin's Throw turns froze the game** (turn 6, and one choice of turn 9; in every pack so far). `choices_mod` kept a choice's command in the wrong byte of memory: `$00`, which the battle's graphics rely on being zero, where it meant `$EF` (a Python loop variable had the name of the address). An attack's command is 0, so nothing showed until a choice named one: Throw is 8. No other boss has a choice with a command. See "The Throw freeze" at the end.
+- **Fix:** Kijin's Faultline put its target in the front row without showing it: the character stood in the back until their row next changed. The target now steps forward as R.Polarity's targets do (that part of its animation), and only when they were in the back row.
+- Reactor EX: what POWER TAP heals it is shown on it, in green.
+- Kijin: the second part of Ianuki is shown under Ianuki's name, and is red; Bloodlust is red.
+- Number 060: Oblivion and PhaseShift are blue. CTRL/ALT/DEL: Desync is white.
+- `tint(red, green, blue)` for `attack_colors_mod`; `battle_attack_colors_mod(attack, color)` recolors an attack that has no slot of its own, in his battle only. **Recolor a remade slot in `data_mod`, after `new_attack_mod`**: the attacks' data is written after `battle_mod`, and a recolor done there is overwritten.
 - `TUTORIAL.md`: the battle program for someone about to read this directory (the engine, scripts, WC's hooks, the budget a new boss has, the bosses as examples).
 - Number 060's notes said its stages change when a list of turns ends. They change on its next turn (seen in its first tests: Death Pact came on the turn after its HP was set).
 - **Fix (review of attack values, see the technical notes at the end):** the values King Pug, Juggernaut, Ultimaro, Grampaluma and Star Eater give a meaning in their scripts (the weakness attack, the mirror cast, the jump, the throws, Flash) were read that way in every monster's script of the seed, and with scaled final battles (`-sfb`) King Pug's and Juggernaut's were scaled away. They now count only in the boss's and his helpers' scripts, only when written in the script, and scaling leaves them.
@@ -1206,3 +1211,12 @@ A script's attack is one byte. Most values are the attack with that id; some hav
 - **Bank C2 runs out of room.** The hooks' code there is kept to a few bytes each (the tests are in bank F0), because with many flags bank C2 is nearly full: King Pug's hard mode with the playtest flags failed to build when 40 bytes were added there. A build that fails with "Unable to allocate block" in a boss's code is this; `build_packs.sh` (every boss with the full playtest flags) is the check.
 - **With `-sfb`**, the spells written in a boss's script are scaled, by design: his themed turns change. The attacks in choice lists do not.
 
+## The Throw freeze (2026-12-21)
+
+Kijin's choices that throw (`(item, target, THROW)` entries of `choices_mod`) froze the game as the item's name was shown.
+
+- **Cause.** `choices_mod` names its scratch bytes `count, number, target, command = 0xee, 0xef, 0xee, 0xef`. A loop that validates the lists, a few lines on, assigned `attack, command = ...` for each entry: from there `command` was the last entry's command (0, for an attack), and every `STA command` / `LDA command` of the hook was of `$00`. `$00` and `$01` are the graphics code's zero (bank C1 loads its counters with `LDY $00`): with 8 there, the loop that reads a window's four numbers (C1/53AC) does not end, and writes over memory.
+- **Why it was not seen.** A plain attack's command is 0, so the hook wrote the 0 that was there. Kijin is the only boss with a command in a choice, and his throws are on turn 6 at the earliest: the earlier emulator runs of the four bosses did not go that far.
+- **The fix** is the loop's variable names, and an assert after it that the four scratch bytes are what they were.
+- **How it was found**, for the next freeze: markers. A stub in free ROM that writes a byte to unused memory (`$7E1E00+n`) and runs the instructions it replaces, called by `JSL` from a site of four or more whole bytes; the harness prints which markers were written each frame (`BEACON=1` in `kj_test.py`; `beacons.py ROM OUT site:size ...` on the notes branch). Halving the path from "the name is prepared" (C2/3666) to "the animation starts" (C1/B766) took five builds. The game's own monsters throw weapons (script command `F6 01`): the Throw command itself was never at fault.
+- **Still open: `-sfb` and the bosses' own numbers.** With `-sfb` the boss's HP and MP are scaled to the party's level (7384 HP and 280 MP at level 40, for Number 060's 65535 and 2500). Thresholds and costs written as numbers are not scaled: Number 060 starts below both of its stage thresholds, and Death Pact's 150 MP of his 280 soon kills him (he dies at 0 MP). Any boss with an HP threshold written as a number starts in its last stage. The playtest packs are without `-sfb`.

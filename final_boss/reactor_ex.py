@@ -45,7 +45,7 @@ class ReactorEX(FinalBoss):
     ALL_OF_THE_PARTY = 0x6e
     NO_DEFENSE_NO_SPLIT = 0x60              # of flags 1
     RUNIC = 0x08                            # of flags 2
-    NOT_DODGED = 0x20                       # of flags 3
+    NOT_DODGED, DRAINS = 0x20, 0x02         # of flags 3
     HASTE = 0x08                            # of the third status byte
     CORE_FLARE_EFFECT, POWER_TAP_EFFECT, ARMED_EFFECT = 0x45, 0x46, 0x47       # special effects that do nothing in the game
 
@@ -58,6 +58,7 @@ class ReactorEX(FinalBoss):
     SECOND_STAGE = 56                       # percent of its hp: 36700 of 65535
     # the battle's script variables (2 and 3 are the damaged condition's), and FLAGS's bits
     FLAGS, DAMAGED_TIMES, DAMAGED_TIMES_KEPT, ARMED = 0, 4, 5, 6
+    TAPPED = 7                              # (two bytes) the hp power tap gave it, to show
     SAID, LIST_START = 0, 1                 # it has said that it lost stability; its second stage's turns start again
     REDLINE_ARMED, FEEDBACK_ARMED = 0x01, 0x02          # ARMED's bits
     SHAKE, NO_SHAKE = 0x15, 0x16            # a script's animations of its own (shake_mod): the battlefield shakes, and no longer does
@@ -207,6 +208,7 @@ class ReactorEX(FinalBoss):
         # much, and its hp, are its special effect's
         power_tap = self.new_attack_mod(data, name_id[self.POWER_TAP], name_id[self.POWER_TAP_SOURCE], self.POWER_TAP_NAME)
         change(power_tap, self.FLAGS2_BYTE, off = self.RUNIC)
+        change(power_tap, self.FLAGS3_BYTE, off = self.DRAINS)      # (the mp is not given to it: hp is, by its effect)
         change(power_tap, self.FLAGS3_BYTE, on = self.NOT_DODGED)
         put(power_tap, self.MP_BYTE, 0)
         put(power_tap, self.HIT_RATE_BYTE, 0)
@@ -305,6 +307,7 @@ class ReactorEX(FinalBoss):
         ] + [
             asm.CLC(), asm.ADC(damage, asm.ABS),
         ] * (self.POWER_TAP_HEALS - 1) + [
+            asm.STA(variables + self.TAPPED, asm.ABS),      # (shown on it as healing: armed_mod)
             asm.CLC(),
             asm.ADC(hp, asm.ABS_X),
             asm.BCS("MOST"),
@@ -341,12 +344,26 @@ class ReactorEX(FinalBoss):
         # x = the attacker. 16 bit a, 8 bit x and y
         APPLY_START, APPLY_END = 0x262f1, 0x262f4           # stz $f0 / stz $f2
         assert Read(APPLY_START, APPLY_END) == [0x64, 0xf0, 0x64, 0xf2]
-        damage_taken, NONE, MOST = 0x33d0, 0xffff, 9999
+        from data.spell_names import name_id
+        damage_taken, healed, NONE, MOST = 0x33d0, 0x33e4, 0xffff, 9999
+        attack, tapped = 0xb6, 0x3eb0 + self.TAPPED
         monster = 8                             # the first monster, among the battle's ten
         armed = 0x3eb0 + self.ARMED             # the script's variables
 
         src = [
             Read(APPLY_START, APPLY_END),
+            # power tap, its own: what it gained is shown on it as healing (the hp is its
+            # already: an attack on mp gives what it heals to mp)
+            asm.CPX(monster, asm.IMM8),
+            asm.BNE("NOT_TAP"),
+            asm.A8(),
+            asm.LDA(attack, asm.DIR),
+            asm.CMP(name_id[self.POWER_TAP], asm.IMM8),
+            asm.A16(),                          # (keeps the zero flag)
+            asm.BNE("NOT_TAP"),
+            asm.LDA(tapped, asm.ABS),
+            asm.STA(healed + monster, asm.ABS),
+            "NOT_TAP",
             asm.LDA(damage_taken + monster, asm.ABS),
             asm.BEQ("DONE"),
             asm.CMP(NONE, asm.IMM16),

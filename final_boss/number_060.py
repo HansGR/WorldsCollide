@@ -34,6 +34,7 @@ class Number060(FinalBoss):
     OBLIVION_POWER, OBLIVION_MP, OBLIVION_BURNS, OBLIVION_BURNS_MORE = 110, 150, 100, 51    # mp from each: 100 to 150
     TRANSIENCE_MP, TRANSIENCE_RESTORES = 75, 250
     DEATH_PACT_MP, PHASESHIFT_MP = 150, 100
+    BLUE = (8, 14, 31)                      # the hue of oblivion and phaseshift
     # where condemned counts from, in its battle: 15 to 35 (negarapa's condemned_count_mod, with no stamina)
     CONDEMNED_COUNT, CONDEMNED_COUNT_RANGE, CONDEMNED_STAMINA_SHIFT = 15, 21, 8
     SECOND_STAGE_HP, THIRD_STAGE_HP, SECOND_STAGE_MP = 55000, 35000, 2000      # at these or below
@@ -241,6 +242,11 @@ class Number060(FinalBoss):
         put(phaseshift, self.EFFECT_BYTE, self.PHASESHIFT_EFFECT)
         put(phaseshift, self.STATUS_BYTE, 0x00, 0x00, 0x00, 0x00)
         put(phaseshift, self.FLAGS4_BYTE, 0x00)         # (slow 2's: a miss where its status is not set)
+
+        # oblivion and phaseshift are blue (here, once their animations are in place: the
+        # attacks' data is written after battle_mod)
+        for attack in (self.OBLIVION, self.PHASESHIFT):
+            self.attack_colors_mod(name_id[attack], self.tint(*self.BLUE))
 
     def battle_mod(self):
         from final_boss.negarapa import Negarapa
