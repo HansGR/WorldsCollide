@@ -4636,3 +4636,12 @@ Hans's four concerns about Reactor EX, Kijin, Number 060 and CTRL/ALT/DEL, and a
 - **Test every turn of a new boss in the emulator, not the first few**: force late turns if needed (PATCH a choice list). The earlier runs of Kijin stopped before turn 6.
 - **`-sfb`:** HP and MP are scaled (about 0.11x at level 40). Script thresholds are percentages (fine). Number 060's numeric stage thresholds are, with `-sfb` only, parts in 256 of `$3C1C`/`$3C30` computed in the condition (`self.scaled`); unscaled builds unchanged. Hans decided MP costs do NOT scale: scaled Number 060 dies of his own costs early in stage 2. Rarely used flag.
 - Packs `261221d`.
+
+## Serving `final-boss` from a website (2026-12-21)
+
+Hans's test site: Ultima (frontend, `HansGR/Ultima` `main`, on Vercel) calls narshe (backend, `HansGR/narshe`, on Google Cloud Run), which runs WorldsCollide. The frontend never chooses the WC branch: narshe's Dockerfile clones it at image build (`ARG WC_REPO`, `ARG WC_BRANCH`, defaults `HansGR/WorldsCollide` at `final-boss`). **A new commit on `final-boss` reaches the site only when narshe's image is rebuilt** (re-run its Cloud Build trigger). `<narshe>/api/wc` reports the commit it runs.
+
+- Ultima: "Final Boss" `FlagSelect` (`-fb`) in `card-components/Bosses.tsx`; the flagstring is built only from flags in the schema (narshe's `/api/metadata/flag`, fallback `public/metadata-fallback/flag.json`), so a new flag must be in both, and in `USED_FLAGS` of `HiddenFlagsCard.tsx`. Argparse help text is shown as is: no `%(choices)s`.
+- narshe needs: `PATCH_BUCKET`, `PUBLIC_URL`, `ENV`, `FF3_INPUT_ROM` (the ROM in a bucket mounted as a volume: never in git), secret `RECAPTCHA_SECRET` (own v3 pair; site key in Vercel `NEXT_PUBLIC_RECAPTCHA_KEY`), the site's origin in CORS (`CORS_EXTRA_ORIGINS`), a `(default)` Firestore/Datastore database, and a record `api_key<ENV>/ff6wc` with `name` for the Seed Details page.
+- Service account roles: Secret Accessor on the secret, Cloud Datastore User, and on the patch bucket a role with `storage.buckets.get` (Storage Admin on the bucket, or Object Admin + Legacy Bucket Reader: Object Admin alone is not enough).
+- Failures are in Cloud Run's logs (not Vercel's): "Seed generation pipeline encountered an unhandled exception" has the traceback.
