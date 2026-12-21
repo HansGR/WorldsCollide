@@ -744,21 +744,21 @@ On its first turn there: "REACTOR CORE HAS LOST STABILITY" and the battlefield s
 
 ### Battle program
 
-A slash separates choices, each as likely as the others; "A, then B / C, then D" is A, then one of B and C, then D, all in one turn. Unless it says otherwise an attack is on the marked character.
+A slash separates the choices of a turn, each as likely as the others; a choice in parentheses is two attacks, one after the other. Unless it says otherwise an attack is on the marked character.
 
 **Entrance:** Targeting+.
 
 **Before every turn and every answer:** if the marked character is dead, stone or a zombie, Targeting+ on another (any of those who are not), and then the turn or the answer.
 
-1. Faultline / Haste (itself) / Battle / Battle, then Battle
-2. Battle, then Battle / Battle / Shrapnel (whole party), then Battle / Shrapnel / nothing (three attacks at most)
+1. Faultline / Haste (itself) / Battle / (Battle, then Battle)
+2. (Battle, then Battle) / Battle / (Shrapnel on the whole party, then Battle) / Shrapnel / nothing
 3. Bloodlust
 4. Ianuki
-5. Shrapnel (whole party), then Battle / Faultline / Ianuki / HyperDrive / nothing
+5. (Shrapnel on the whole party, then Battle) / Faultline / Ianuki / HyperDrive / nothing
 6. Throws a Dirk / an Ashura / an Imperial / a Murasame / a Ragnarok
 7. Flare Star (as the game aims it) / Ianuki
 8. Haste (itself), then Bloodlust
-9. Battle, then Battle / HyperDrive / throws a Ragnarok
+9. (Battle, then Battle) / HyperDrive / throws a Ragnarok
 10. Stop, then Blaster
 11. GrandTrain (whole party), then Ianuki
 12. Ultima (whole party), then Ianuki
@@ -815,7 +815,7 @@ By its HP, and its MP for the second; looked at when a list of turns ends (as fi
 
 ### Battle program
 
-A slash separates choices, each as likely as the others; "A, then B / C, then D" is A, then one of B and C, then D, all in one turn.
+A slash separates the choices of a turn, each as likely as the others; a choice in parentheses is two casts, one after the other.
 
 **First stage**
 
@@ -830,12 +830,12 @@ A slash separates choices, each as likely as the others; "A, then B / C, then D"
 **Second stage**
 
 1. Transience
-2. Rasp, then Rflect (itself) / Bio / Slow / Fire 3
+2. (Rasp, then Rflect on itself) / (Rasp, then Bio) / (Rasp, then Slow) / (Rasp, then Fire 3)
 3. Oblivion / Merton / Transience
-4. Rasp, then Meteor / Fire 3, then Ice 3 / Bolt 3, then Fire 3 / Ice 3, then Bolt 3 (five casts)
+4. (Rasp, then Meteor) / (Fire 3, then Ice 3) / (Bolt 3, then Fire 3) / (Ice 3, then Bolt 3)
 5. PhaseShift / Merton / Oblivion / Aero / W Wind / Meteor
-6. Transience / Rasp, then Quartr / Slow 2 / Osmose
-7. Rasp, then Rasp / Fire 3, then Ice 3 / Bolt 3, then Fire 3 / Ice 3, then Bolt 3 (five casts)
+6. Transience / (Rasp, then Quartr) / Slow 2 / Osmose
+7. (Rasp, then Rasp) / (Fire 3, then Ice 3) / (Bolt 3, then Fire 3) / (Ice 3, then Bolt 3)
 
 - **Hit:** Battle 1/2.
 
@@ -863,7 +863,6 @@ A slash separates choices, each as likely as the others; "A, then B / C, then D"
 - Transience is shown as Haste's animation, then Condemned's: not Haste and Ether at once. The MP it gives is not shown as numbers.
 - Oblivion, PhaseShift and Death Pact are in their animations' own colors (not blue), and Death Pact has Roulette's alone, without Havoc Wing.
 - The stages change when a list of turns ends, not at the hit that crosses the line; the lesser damage and the answers go with the stage its turns are in.
-- The turn lists are read as Kijin's are, which makes the second stage's turns 4 and 7 five casts each.
 
 ## CTRL/ALT/DEL
 
@@ -1029,6 +1028,10 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-21**
+
+- Kijin and Number 060: the designer's "A, then B / C, then D" is two choices of two attacks each, (A, then B) and (C, then D). Kijin's turns 1, 2, 5 and 9 and Number 060's second-stage turns 4, 6 and 7 are that again (Number 060's 4 and 7 were five casts).
 
 **2026-12-20**
 

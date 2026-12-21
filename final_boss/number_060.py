@@ -95,7 +95,8 @@ class Number060(FinalBoss):
         spells = attacks("Fire 3", "Ice 3", "Bolt 3", "Rasp", "Flare", "Pearl", "Meteor", "Bio", "CleanSweep")
 
         # its choices (choices_mod: an attack value for each list). a list named with a + gives
-        # what follows the pick of the list before it (transience's second part)
+        # what follows the pick of the list before it: transience's second part, and the second
+        # spell of a pair (in the design, "a, then b / c, then d" is two choices of two spells)
         choices = {
             "spells"        : spells,
             "more"          : attacks("W Wind", "Quake", "Quartr", "Quasar", "Meteor", "Aero", "Doom", "Demi", "L.4 Flare", "Sour Mouth"),
@@ -108,15 +109,13 @@ class Number060(FinalBoss):
             "after rasp"    : [(name_id["Rflect"], self.SELF)] + attacks("Bio", "Slow", "Fire 3"),
             "third"         : [oblivion, merton, transience],
             "third+"        : [nothing, nothing, transience_second],
-            "meteor/fire"   : attacks("Meteor", "Fire 3"),
-            "ice/bolt"      : attacks("Ice 3", "Bolt 3"),
-            "fire/ice"      : attacks("Fire 3", "Ice 3"),
-            "bolt"          : attacks("Bolt 3"),
+            "fourth"        : attacks("Rasp", "Fire 3", "Bolt 3", "Ice 3"),
+            "fourth+"       : attacks("Meteor", "Ice 3", "Fire 3", "Bolt 3"),
             "fifth"         : [(phaseshift, self.ALL_CHARACTERS), merton, oblivion] + attacks("Aero", "W Wind", "Meteor"),
-            "sixth"         : [transience, rasp],
-            "sixth+"        : [transience_second, nothing],
-            "sixth, last"   : attacks("Quartr", "Slow 2", "Osmose"),
-            "rasp/fire"     : attacks("Rasp", "Fire 3"),
+            "sixth"         : [transience, rasp] + attacks("Slow 2", "Osmose"),
+            "sixth+"        : [transience_second] + attacks("Quartr") + [nothing, nothing],
+            "seventh"       : attacks("Rasp", "Fire 3", "Bolt 3", "Ice 3"),
+            "seventh+"      : attacks("Rasp", "Ice 3", "Fire 3", "Bolt 3"),
             "haste"         : [(name_id["Haste"], self.SELF_WITHOUT_HASTE)],
             "last 1"        : [merton, oblivion],
             "last 2"        : [transience, oblivion],
@@ -174,10 +173,10 @@ class Number060(FinalBoss):
             + choice("transience", "transience+") + [EndTurn()]
             + choice("rasp", "after rasp") + [EndTurn()]
             + choice("third", "third+") + [EndTurn()]
-            + choice("rasp", "meteor/fire", "ice/bolt", "fire/ice", "bolt") + [EndTurn()]
+            + choice("fourth", "fourth+") + [EndTurn()]
             + choice("fifth") + [EndTurn()]
-            + choice("sixth", "sixth+", "sixth, last") + [EndTurn()]
-            + choice("rasp", "rasp/fire", "ice/bolt", "fire/ice", "bolt") + [EndIf()]
+            + choice("sixth", "sixth+") + [EndTurn()]
+            + choice("seventh", "seventh+") + [EndIf()]
             # the first stage
             + [Set(self.STAGE, 1)]
             + choice("spells") + [EndTurn()]

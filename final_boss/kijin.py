@@ -97,26 +97,26 @@ class Kijin(FinalBoss):
         shrapnel_all, shrapnel = (shrapnel, self.ALL_CHARACTERS), marked(shrapnel)
         ianuki, haste = (ianuki, self.UNMARKED), (haste, self.SELF)
 
-        # its choices (choices_mod: an attack value for each list). "a, then b / c / d, then e"
-        # is a, then one of b, c and d, then e. a list named with a + gives what follows the
-        # pick of the list before it (ianuki's second part)
+        # its choices (choices_mod: an attack value for each list). in the design, "a, then b /
+        # c / d, then e" is three choices: (a, then b), c, and (d, then e). a list named with a +
+        # gives what follows the pick of the list before it
         choices = {
             "mark"      : [(targeting, self.MARK)],
             "first"     : [faultline, haste, battle, battle],
-            "battle"    : [battle],
-            "second"    : [battle, battle, shrapnel_all],
-            "second, last" : [battle, shrapnel, nothing],
+            "first+"    : [nothing, nothing, nothing, battle],
+            "second"    : [battle, battle, shrapnel_all, shrapnel, nothing],
+            "second+"   : [battle, nothing, battle, nothing, nothing],
             "bloodlust" : [(bloodlust, self.BACK_ROW)],
             "ianuki"    : [ianuki],
             "ianuki+"   : [shock],
-            "shrapnel"  : [shrapnel_all],
-            "fifth"     : [battle, faultline, ianuki, hyperdrive, nothing],
-            "fifth+"    : [nothing, nothing, shock, nothing, nothing],
+            "fifth"     : [shrapnel_all, faultline, ianuki, hyperdrive, nothing],
+            "fifth+"    : [battle, nothing, shock, nothing, nothing],
             "sixth"     : [thrown(item) for item in self.THROWN],
             "seventh"   : attacks("Flare Star") + [ianuki],
             "seventh+"  : [nothing, shock],
             "haste"     : [haste],
             "ninth"     : [battle, hyperdrive, thrown(self.THROWN[-1])],
+            "ninth+"    : [battle, nothing, nothing],
             "stop"      : [marked(name_id["Stop"])],
             "blaster"   : [marked(name_id["Blaster"])],
             # damaged by magic with no element, and by anything else
@@ -149,15 +149,15 @@ class Kijin(FinalBoss):
         turns = (
             # ten turns, once
             [If(self.BIT_CLEAR, self.FLAGS, self.LAST_TURNS)]
-            + turn("first") + choice("battle") + [EndTurn()]
-            + turn("battle") + choice("second") + choice("second, last") + [EndTurn()]
+            + turn("first") + [EndTurn()]
+            + turn("second") + [EndTurn()]
             + turn("bloodlust") + [EndTurn()]
             + turn("ianuki") + [EndTurn()]
-            + turn("shrapnel") + choice("fifth") + choice("fifth+") + [EndTurn()]
+            + turn("fifth") + [EndTurn()]
             + turn("sixth") + [EndTurn()]
             + turn("seventh") + [EndTurn()]
             + turn("haste") + choice("bloodlust") + [EndTurn()]
-            + turn("battle") + choice("ninth") + [EndTurn()]
+            + turn("ninth") + [EndTurn()]
             + turn("stop") + choice("blaster") + [Bits(self.SET_BIT, self.FLAGS, self.LAST_TURNS), EndIf()]
             # and three, for good
             + choice("mark") + [Spell(grand_train)] + choice("ianuki") + choice("ianuki+") + [EndTurn()]
