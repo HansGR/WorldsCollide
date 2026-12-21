@@ -84,8 +84,9 @@ class EnemyScriptCommands:
         boss = final_boss.get()
         assert not any(is_tier_value(value) for value in values), "ability scaling has these values"
         boss.command_values = set(values)
+        # (bank c2 has little room: the test is in bank f0, and says yes with the carry)
         enemy_ids, script_command, RANDOM_ATTACK = 0x33a8, 0x3a2c, 0xf0
-        src = [
+        test = Write(Bank.F0, [
             asm.PHA(),
             asm.A16(),
             asm.LDA(enemy_ids, asm.ABS_Y),
@@ -93,23 +94,30 @@ class EnemyScriptCommands:
              for instruction in (asm.CMP(enemy, asm.IMM16), asm.BEQ("HIS_SCRIPT"))] + [
             asm.A8(),
             asm.PLA(),
-            asm.BRA(plain),
+            "NO",
+            asm.CLC(),
+            asm.RTL(),
             "HIS_SCRIPT",
             asm.A8(),
             asm.PLA(),
             asm.CMP(script_command, asm.ABS),
-            asm.BEQ("IN_SCRIPT"),
+            asm.BEQ("YES"),
             asm.PHA(),
             asm.LDA(script_command, asm.ABS),
             asm.CMP(RANDOM_ATTACK, asm.IMM8),
             asm.PLA(),                          # (keeps the carry)
-            asm.BLT(plain),
+            asm.BLT("NO"),
         ] + [instruction for argument in range(1, 4)
-             for instruction in (asm.CMP(script_command + argument, asm.ABS), asm.BEQ("IN_SCRIPT"))] + [
-            asm.BRA(plain),
-            "IN_SCRIPT",
+             for instruction in (asm.CMP(script_command + argument, asm.ABS), asm.BEQ("YES"))] + [
+            asm.BRA("NO"),
+            "YES",
+            asm.SEC(),
+            asm.RTL(),
+        ], "enemy script: is this value the final boss's own")
+        return [
+            asm.JSL(test.start_address_snes),
+            asm.BCC(plain),
         ]
-        return src
 
     def jump_attack_mod(self):
         # the attack JUMP is the jump command, as script command [0xf4, 0x16, ...] uses it (umaro's

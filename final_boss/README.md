@@ -1185,6 +1185,7 @@ A script's attack is one byte. Most values are the attack with that id; some hav
 ### What was verified
 
 - Every boss, with `-ase`, `-asr` and `-sfb`: his own values are in his script as written (the build asserts it), and builds are in `tests/rom_smoke.py`.
+- All 39 playtest ROMs (every boss and hard mode, three levels) build with the full playtest flags.
 - 96 builds of all bosses and `-fb random` with random mixes of the flags that touch scripts or attack values (`-ase`/`-asr` at several factors, `-sfb`, `-sed`, `-msl`, `-be`, `-cmd`, `-dgne`, `-wnz`, `-mmnu`, `-pd`, `-rechu`, `-bbs`/`-bbr`, `-stl`, `-fbhm`): none failed.
 - In the emulator, with the playtest's battle flags (and with `-sfb`): Reactor EX, Kijin, Number 060, CTRL/ALT/DEL and Star Eater use their own attacks; Grampaluma jumps and throws; Ultimaro and Juggernaut act the same before and after rule 1, action for action.
 - Not seen in the emulator: another monster with Wind Slash or Sun Bath in a King Pug or Juggernaut seed (the rule is the same code as the choices').
@@ -1198,5 +1199,6 @@ A script's attack is one byte. Most values are the attack with that id; some hav
 - **A choice inside an 0xF0** (one of three): not supported, and asserted.
 - **A helper with a script of its own that uses these values** must be in `HELPER_ENEMIES`.
 - **A boss's script over 384 bytes that does not fit**, or more flags that add script bytes: the build fails with "Not enough space", as before.
+- **Bank C2 runs out of room.** The hooks' code there is kept to a few bytes each (the tests are in bank F0), because with many flags bank C2 is nearly full: King Pug's hard mode with the playtest flags failed to build when 40 bytes were added there. A build that fails with "Unable to allocate block" in a boss's code is this; `build_packs.sh` (every boss with the full playtest flags) is the check.
 - **With `-sfb`**, the spells written in a boss's script are scaled, by design: his themed turns change. The attacks in choice lists do not.
 
