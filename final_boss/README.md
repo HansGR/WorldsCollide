@@ -1016,7 +1016,9 @@ Helpers in the formation (Grampaluma, Star Eater): `helpers_mod`, `helpers_layou
 
 ## Ability scaling
 
-`final_boss.OWN_ABILITIES` (HyperDrive and Goner) are attacks only final Kefka has, which the bosses remake. With any `-fb` value but the default, ability scaling (`-ase`, `-asr`) gives them to no other enemy, and with `-sfb` the boss's own are not scaled into other attacks. This holds for `-fb random` even when Kefka is drawn, so scaled attacks elsewhere do not give the boss away.
+`final_boss.OWN_ABILITIES` (HyperDrive and Goner) are attacks only final Kefka has, which the bosses remake. With any `-fb` value but the default, ability scaling (`-ase`, `-asr`) gives them to no other enemy, and with `-sfb` the boss's own are not scaled into other attacks. This holds for `-fb random` even when Kefka is drawn, so scaled attacks elsewhere do not give the boss away. The other slots the bosses remake (`final_boss.FREE_SLOTS`: Revenger, Confusion, Clear) are in no ability tier; the build checks it.
+
+The boss and his helpers (`HELPER_ENEMIES`) are scaled only with `-sfb`. Then the spells written in their scripts become spells of their tier, as any monster's do; the attacks inside a choice list (`choices_mod`) and King Pug's weakness spells are not in a script and stay as they are. What ability scaling does to the attack values a script can hold, and how the bosses' own values live with it, is in the technical notes at the end.
 
 ## Tooling and notes
 
@@ -1031,6 +1033,9 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-21**
 
+- **Fix (review of attack values, see the technical notes at the end):** the values King Pug, Juggernaut, Ultimaro, Grampaluma and Star Eater give a meaning in their scripts (the weakness attack, the mirror cast, the jump, the throws, Flash) were read that way in every monster's script of the seed, and with scaled final battles (`-sfb`) King Pug's and Juggernaut's were scaled away. They now count only in the boss's and his helpers' scripts, only when written in the script, and scaling leaves them.
+- **Fix:** Star Eater did not build with ability scaling, `-cmd`, `-be` or `-rechu` unless other flags made room: its script left 1 byte of the scripts' room. A final boss's script now goes to other room when the scripts do not fit.
+- A final boss's helpers (ChromeFists, Spirits, ALT and DELETE) are of the final battle for ability scaling: scaled only with `-sfb`, as he is. (The Spirits' Scar Beam and Pearl were scaled in every seed with scaling.)
 - **Fix:** Reactor EX, Kijin, Number 060 and CTRL/ALT/DEL did not use their attacks in seeds with ability scaling (`-ase`, `-asr`): the attack values their choice lists were under (the espers') are, with scaling, "a spell of this tier" in any script. The lists are now under values scaling leaves alone, and scaling leaves them in the bosses' and their helpers' scripts. And in every seed with one of these four, an ordinary script attack of any monster could come out as another command (an item, a message): the hook looked at a byte only a choice sets.
 - Kijin and Number 060: the designer's "A, then B / C, then D" is two choices of two attacks each, (A, then B) and (C, then D). Kijin's turns 1, 2, 5 and 9 and Number 060's second-stage turns 4, 6 and 7 are that again (Number 060's 4 and 7 were five casts).
 
@@ -1133,3 +1138,65 @@ On branch `door_rando_ruin_rewrite`:
 **Earlier in 2026-11**
 
 - Ultimaro, Uncle Ulty, Grampaluma, King Pug, CzarDragon, Juggernaut and Negarapa added, each from final Kefka's script.
+
+---
+
+# Technical notes
+
+## Attack values in enemy scripts: who owns which, and what can collide
+
+A script's attack is one byte. Most values are the attack with that id; some have been given another meaning, by the randomizer or by a final boss. In 2026-12 two bosses' meanings collided with ability scaling and four bosses did not attack at all in playtest seeds. This is the whole map, as reviewed then.
+
+### Where a script's attack value is read
+
+| Where | What | When it is there |
+|---|---|---|
+| Build: `EnemyScripts.mod` | Per-enemy script changes (all before the final boss's script is written, all for enemies named in them) | by flag |
+| Build: `final_boss.get().scripts_mod` | The final boss's script, and his helpers' | `-fb` |
+| Build: `EnemyScriptAbilities.scale_abilities_mod` | Every `Spell` and `RandomAttack` of every script: an attack in `SPELL_CATEGORY` becomes its tier's value. **Runs after the boss's script is written.** Skips the final battle's enemies and the boss's helpers unless `-sfb` | `-ase`, `-asr` |
+| Battle: C2/1B22 (`random_tiered_ability_mod`) | A value 0x36-0x50 or 0x55-0x60 becomes a spell picked from its tier, **in any script** | `-ase`, `-asr` |
+| Battle: C2/1B25 | `jump_attack_mod`, `command_attacks_mod` or `choices_mod` (one of them: they take the same three bytes) | by boss |
+| Battle: C2/1DBF | The game: the command to use the attack with | always |
+
+### Who owns which values
+
+| Values | Owner | Meaning |
+|---|---|---|
+| 0x00-0x35 | the game | spells |
+| 0x36-0x50 (the espers' attacks) | ability scaling | an element and a tier (`is_tier_value`) |
+| 0x51-0x54 | the game | the scrolls, Storm (some scripts use them) |
+| 0x55-0x60 | ability scaling | cure, tek, damage and special tiers |
+| 0x61, 0x62 | nobody | free |
+| 0x63-0x66 | `JUMP`, `THROW`, `WEAKNESS`, `MIRROR_CAST` | Ultimaro, Grampaluma; Grampaluma; King Pug; Juggernaut. Also Wind Slash (0x65) and Sun Bath (0x66), which 4 and 2 of the game's scripts use, and both are in ability tiers |
+| 0x67-0x87 (dances, slots, magitek) | `choices_mod` (`CHOICE_VALUES`), less a boss's `CHOICE_AVOID`; Star Eater's Flash (0x68); Grampaluma's Shadow Edge | Reactor EX, Kijin, Number 060, CTRL/ALT/DEL. About twenty of the game's scripts use some of these as attacks, and fifteen are in ability tiers |
+| 0x88 up | the game | monsters' attacks |
+
+### The rules that keep them apart
+
+1. **A boss's value counts only in his own script.** The hooks at C2/1B25 ask whose script is being read (`$33A8,Y`): the boss's enemy or one of `HELPER_ENEMIES`. For anyone else every value is the attack it is. (Before: King Pug's seed made the four monsters with Wind Slash cast his weakness attack; Juggernaut's made the two with Sun Bath mirror cast.)
+2. **And only when it is written in the script.** The value must be the script command itself (`$3A2C`), or one of the three of an 0xF0 (`$3A2D-F`) for the command attacks; a choice must be the command itself. A spell that ability scaling picked for a tier can have any of these ids, in the boss's own script too with `-sfb`: it is then the attack.
+3. **A boss's values are none of ability scaling's.** `is_tier_value` is asserted for `CHOICE_VALUES` and for every value given to `command_attacks_mod`.
+4. **Build-time scaling leaves them.** `FinalBoss.keeps_value(attack, enemy)` is asked in `_scale_ability`. After all scripts are done, `EnemyScripts.mod` asserts that the boss's own values (`own_script_values`) are what they were when his script was written.
+5. **A choice's value is not an attack of the same boss.** `choices_mod` asserts that no attack in his lists has the id of a value he uses for a choice; `CHOICE_AVOID` names the ones to leave out.
+6. **The hook reads nothing a choice did not set.** A choice's record marks "no target" (0xFE) so that the entry's command byte (`$EF`) is looked at only after a choice; for a plain attack it is whatever was there.
+7. **The remade attack slots are in no tier.** Goner and HyperDrive are taken out of the tiers with any `-fb`; Revenger, Confusion and Clear are asserted to be in none.
+8. **The scripts' room.** 14672 bytes for all scripts; a boss's script nearly fills what is free (Star Eater left 1 byte). Ability scaling adds 5 bytes to other scripts, `-cmd` 6, `-be` 2, `-rechu` 2. When they do not fit, `EnemyScripts.write` puts the final boss's script in free room after the enemy names (bank CF, 384 bytes, in reach of the 16 bit script pointers).
+
+### What was verified
+
+- Every boss, with `-ase`, `-asr` and `-sfb`: his own values are in his script as written (the build asserts it), and builds are in `tests/rom_smoke.py`.
+- 96 builds of all bosses and `-fb random` with random mixes of the flags that touch scripts or attack values (`-ase`/`-asr` at several factors, `-sfb`, `-sed`, `-msl`, `-be`, `-cmd`, `-dgne`, `-wnz`, `-mmnu`, `-pd`, `-rechu`, `-bbs`/`-bbr`, `-stl`, `-fbhm`): none failed.
+- In the emulator, with the playtest's battle flags (and with `-sfb`): Reactor EX, Kijin, Number 060, CTRL/ALT/DEL and Star Eater use their own attacks; Grampaluma jumps and throws; Ultimaro and Juggernaut act the same before and after rule 1, action for action.
+- Not seen in the emulator: another monster with Wind Slash or Sun Bath in a King Pug or Juggernaut seed (the rule is the same code as the choices').
+
+### When this would break again
+
+- **Ability scaling claims more values** (a new tier category): `is_tier_value` must say so; the asserts of rule 3 then fail the build until the bosses' values move.
+- **A boss uses, as an attack, an id that is one of his choice values** (a dance, a slot or a magitek attack: 0x67-0x87): the build fails (rule 5); name it in `CHOICE_AVOID`. A boss has 33 values less those, so at most that many lists.
+- **Something new rewrites scripts after the final boss's is written** (as build-time scaling does) without asking `keeps_value`: the build fails (rule 4).
+- **Something new hooks C2/1B22-1B27**, or changes what `$3A2C-$3A2F` hold when an attack is chosen: rules 1 and 2 read them. A second hook at C2/1B25 fails the build (the bytes are reserved once); a boss cannot use both `command_attacks_mod` and `choices_mod` (a choice entry can throw: `(item, target, 0x08)`).
+- **A choice inside an 0xF0** (one of three): not supported, and asserted.
+- **A helper with a script of its own that uses these values** must be in `HELPER_ENEMIES`.
+- **A boss's script over 384 bytes that does not fit**, or more flags that add script bytes: the build fails with "Not enough space", as before.
+- **With `-sfb`**, the spells written in a boss's script are scaled, by design: his themed turns change. The attacks in choice lists do not.
+

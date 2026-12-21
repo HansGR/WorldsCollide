@@ -17,6 +17,11 @@ WEAKNESS = 0x65
 # and one which is the esper of a character of the party, for scripts which call command_attacks_mod with mirror_cast
 MIRROR_CAST = 0x66
 
+# with ability scaling (random_tiered_ability_mod), these attack values in any script are "a spell
+# of this tier", made into one as the script is read: nothing else can use them as values of its own
+def is_tier_value(value):
+    return 0x36 <= value <= 0x50 or CURE0 <= value <= SPECIAL2
+
 def get_custom_ability_tier(category_tier):
     if category_tier >= 0x55:
         category_tier -= 1
@@ -67,6 +72,45 @@ class EnemyScriptCommands:
             asm.JSR(hp_percent_calculate, asm.ABS),
         )
 
+    def _own_script_value(self, plain, values):
+        # for the attack values a final boss's script gives a meaning of its own: go to "plain"
+        # unless the script being read is his (or a helper's of his) and the value is written in
+        # the script command itself. other monsters' scripts have these values as the attacks
+        # they are (wind slash, sun bath...), and with ability scaling a spell picked for a tier
+        # can be one of them, in his script too (with -sfb)
+        # a = the attack, y = the monster. 8 bit a, x and y. a is kept
+        # (values: the ones given a meaning. the boss keeps them, for FinalBoss.keeps_value)
+        import final_boss
+        boss = final_boss.get()
+        assert not any(is_tier_value(value) for value in values), "ability scaling has these values"
+        boss.command_values = set(values)
+        enemy_ids, script_command, RANDOM_ATTACK = 0x33a8, 0x3a2c, 0xf0
+        src = [
+            asm.PHA(),
+            asm.A16(),
+            asm.LDA(enemy_ids, asm.ABS_Y),
+        ] + [instruction for enemy in [boss.enemy_id] + list(boss.HELPER_ENEMIES)
+             for instruction in (asm.CMP(enemy, asm.IMM16), asm.BEQ("HIS_SCRIPT"))] + [
+            asm.A8(),
+            asm.PLA(),
+            asm.BRA(plain),
+            "HIS_SCRIPT",
+            asm.A8(),
+            asm.PLA(),
+            asm.CMP(script_command, asm.ABS),
+            asm.BEQ("IN_SCRIPT"),
+            asm.PHA(),
+            asm.LDA(script_command, asm.ABS),
+            asm.CMP(RANDOM_ATTACK, asm.IMM8),
+            asm.PLA(),                          # (keeps the carry)
+            asm.BLT(plain),
+        ] + [instruction for argument in range(1, 4)
+             for instruction in (asm.CMP(script_command + argument, asm.ABS), asm.BEQ("IN_SCRIPT"))] + [
+            asm.BRA(plain),
+            "IN_SCRIPT",
+        ]
+        return src
+
     def jump_attack_mod(self):
         # the attack JUMP is the jump command, as script command [0xf4, 0x16, ...] uses it (umaro's
         # script), so that a script can choose between jumping and its attacks with 0xf0.
@@ -74,9 +118,10 @@ class EnemyScriptCommands:
         JUMP_COMMAND = 0x16
         CHOOSE_ATTACK_COMMAND = 0x1dbf      # a = command to use the attack in a with, b = the attack
 
-        src = [
+        src = self._own_script_value("PLAIN", [JUMP]) + [
             asm.CMP(JUMP, asm.IMM8),
             asm.BEQ("JUMP"),
+            "PLAIN",
             asm.JMP(CHOOSE_ATTACK_COMMAND, asm.ABS),
 
             "JUMP",
@@ -118,7 +163,8 @@ class EnemyScriptCommands:
         CHOOSE_ATTACK_COMMAND = 0x1dbf      # a = command to use the attack in a with, b = the attack
         weak_elements = 0x3be0
 
-        src = []
+        src = self._own_script_value("PLAIN", list(attacks) + [WEAKNESS] * (weakness_attacks is not None)
+                                              + [MIRROR_CAST] * (mirror_cast is not None))
         for index, attack in enumerate(attacks):
             src += [
                 asm.CMP(attack, asm.IMM8),
@@ -397,6 +443,7 @@ class EnemyScriptCommands:
                 "CHOSEN",
             ]
         src += [
+            "PLAIN",
             asm.JMP(CHOOSE_ATTACK_COMMAND, asm.ABS),
         ]
         for index, (command, argument) in enumerate(attacks.values()):
@@ -478,6 +525,10 @@ class EnemyScriptCommands:
         # with -fb, the final boss's own attacks are not in the tiers
         import final_boss
         own_abilities = [name_id[name] for name in final_boss.own_abilities()]
+        # (and the other slots the final bosses remake must be in no tier: any monster could be given them)
+        for category in categories:
+            for tier in category:
+                assert not any(name_id[name] in tier for name in final_boss.FREE_SLOTS), "a final boss's attack slot is in an ability tier"
 
         tier_addresses = []
         for category in categories:

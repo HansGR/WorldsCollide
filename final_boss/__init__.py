@@ -101,6 +101,9 @@ ALL_NAMES = NAMES + EXTENDED_NAMES
 
 # the attacks only final kefka has, which the other final bosses change
 OWN_ABILITIES = ("HyperDrive", "Goner")
+# the other attack slots the final bosses remake: attacks no script, sketch, control, rage or
+# ability tier has (final kefka's revenger, and two the game never uses)
+FREE_SLOTS = ("Revenger", "Confusion", "Clear")
 
 _final_boss = None
 

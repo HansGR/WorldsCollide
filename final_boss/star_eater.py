@@ -6,6 +6,7 @@ import instruction.asm as asm
 from final_boss.final_boss import FinalBoss, HELPER_ENEMY, CHANCE, ABILITY_DATA_START
 
 class StarEater(FinalBoss):
+    HELPER_ENEMIES = (HELPER_ENEMY,)        # (of the final battle, as he is: ability scaling treats them as it does him)
     # star eater, of the extended catalog (asked for by name: never the random final boss). a
     # design from the community, after flameeater: it calls spirits, four at the most, which
     # heal it with what hp they have left when they are hurt and not finished off. few counters.

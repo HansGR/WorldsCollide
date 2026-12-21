@@ -18,7 +18,6 @@ class CtrlAltDel(FinalBoss):
     HINT_NAME, HINT_PRONOUN = "CTRL/ALT/DEL", "them"
     HELPER_NAMES = ["ALT", "DELETE"]
     HELPER_ENEMIES = [HELPER_ENEMY, SECOND_HELPER_ENEMY]
-    CHOICE_ENEMIES = HELPER_ENEMIES
     SKETCH = "Revenger"                     # overclock
     CHOICE_AVOID = ("Harvester", "Surge", "Whump", "Shock")   # attacks of theirs among the values of choices
     HELPER_SKETCHES = ["Slow 2", "Ultima"]

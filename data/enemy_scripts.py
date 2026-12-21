@@ -308,11 +308,36 @@ class EnemyScripts():
             self.chupon_sneeze_all()
 
         import final_boss
-        final_boss.get().scripts_mod(self)
+        boss = final_boss.get()
+        boss.scripts_mod(self)
+        own_values = boss.own_script_values(self)
 
         if self.args.ability_scaling:
             self.enemy_script_abilities.scale_abilities_mod()
 
+        # (whatever is done to scripts after the final boss's is written must leave the attack
+        # values his script gives a meaning of its own: FinalBoss.keeps_value)
+        assert boss.own_script_values(self) == own_values, "the final boss's script values were changed"
+
     def write(self):
-        self.script_data.assign([script.data() for script in self.scripts])
+        data = [script.data() for script in self.scripts]
+
+        # the scripts have a fixed room, which a custom final boss's script nearly fills: a few
+        # flags add bytes to other scripts (ability scaling 5, -cmd 6, -be 2, -rechu 2), and with
+        # no room left his script goes to other free room the 16 bit script pointers reach
+        # (bank cf, after the enemy names), with a pointer written for it
+        moved = None
+        if sum(len(script) for script in data) > self.SCRIPTS_END - self.SCRIPTS_START + 1:
+            import final_boss
+            from memory.space import Bank, Write
+            boss = final_boss.get().enemy_id
+            space = Write(Bank.CF, data[boss], "final boss's battle script")
+            assert self.SCRIPTS_START <= space.start_address <= self.SCRIPTS_START + 0xffff, "out of the script pointers' reach"
+            moved = (boss, space.start_address - self.SCRIPTS_START)
+            data[boss] = [0xff, 0xff]           # (an empty script in its place: two ends)
+
+        self.script_data.assign(data)
         self.script_data.write()
+        if moved is not None:
+            boss, pointer = moved
+            self.rom.set_bytes(self.SCRIPT_PTRS_START + boss * self.rom.SHORT_PTR_SIZE, list(pointer.to_bytes(2, "little")))

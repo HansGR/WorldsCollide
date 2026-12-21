@@ -1250,19 +1250,45 @@ class FinalBoss:
 
     def choice_values(self):
         from data.spell_names import name_id
+        from data.enemy_script_custom_commands import is_tier_value
         avoid = [name_id[name] for name in self.CHOICE_AVOID]
+        assert not any(is_tier_value(value) for value in self.CHOICE_VALUES), "ability scaling has these values"
         return [value for value in self.CHOICE_VALUES if value not in avoid]
 
     def choice_value(self, index):
         return self.choice_values()[index]
 
-    CHOICE_ENEMIES = ()                     # his helpers whose scripts have choices too
+    HELPER_ENEMIES = ()                     # the enemies that are his helpers, in his battle
 
-    def is_choice(self, attack, enemy):
-        # (for ability scaling, which goes through every script after his is written: these
-        # values in his script, or his helpers', are not the attacks they are elsewhere)
-        return (getattr(self, "choices", None) is not None and enemy in [self.enemy_id] + list(self.CHOICE_ENEMIES)
-                and attack in self.choice_values())
+    def keeps_value(self, attack, enemy):
+        # for ability scaling, which goes through every script after his is written: is this
+        # attack value, in this enemy's script, one with a meaning of its own (a choice, or one
+        # of the command attacks: the jump, a throw, the weakness, the mirror cast, flash)? then it
+        # is not the attack it is elsewhere, and stays
+        if type(self) is FinalBoss or enemy not in [self.enemy_id] + list(self.HELPER_ENEMIES):
+            return False
+        if attack in getattr(self, "command_values", ()):       # (jump_attack_mod, command_attacks_mod)
+            return True
+        return getattr(self, "choices", None) is not None and attack in self.choice_values()
+
+    def own_script_values(self, scripts):
+        # every such value in his script and his helpers', in order: taken after his script is
+        # written and compared when all the scripts are done (data/enemy_scripts.py), so that
+        # a later change to scripts which does not know them fails the build, not the battle
+        import data.enemy_script_commands as ai_instr
+        values = []
+        for enemy in [self.enemy_id] + list(self.HELPER_ENEMIES):
+            for instruction in scripts.scripts[enemy].instructions:
+                if type(instruction) is ai_instr.Spell:
+                    attacks = [instruction.spell_id]
+                elif type(instruction) is ai_instr.RandomAttack:
+                    attacks = [instruction.attack1, instruction.attack2, instruction.attack3]
+                    assert not any(getattr(self, "choices", None) is not None and attack in self.choice_values()
+                                   for attack in attacks), "a choice is an attack on its own, not one of three"
+                else:
+                    continue
+                values += [(enemy, attack) for attack in attacks if self.keeps_value(attack, enemy)]
+        return values
 
     def choices_mod(self, choices, counted = None, own_targets = None, paired = None, enemies = None):
         # a choice of more than three, for his script alone: the attack value choice_value(n) (alone,
@@ -1295,7 +1321,7 @@ class FinalBoss:
         CHOOSE_ATTACK_COMMAND, READ_ON, SET_TARGET = 0x1dbf, 0x1ab4, 0x1f25
         assert Read(CHOOSE_START, CHOOSE_END) == [0x20, CHOOSE_ATTACK_COMMAND & 0xff, CHOOSE_ATTACK_COMMAND >> 8]
         NOTHING = 0xfe
-        enemy_ids, variables = 0x33a8, 0x3eb0
+        enemy_ids, variables, script_command = 0x33a8, 0x3eb0, 0x3a2c
         random_index, RANDOM_NUMBERS = 0xbe, 0xc0fd00      # the battle's random numbers, as it reads them
         count, number, target, command = 0xee, 0xef, 0xee, 0xef   # scratch bytes of the script reader (the target and the command: for bank c2's part)
         OWN_TARGET, NO_TARGET = 0xff, 0xfe       # of a choice: its own code has set the targets; the script's are kept
@@ -1334,6 +1360,10 @@ class FinalBoss:
             "OURS",
             asm.A8(),
             asm.PLA(),
+            # (a choice is the script's own byte: not a spell that ability scaling picked for a
+            # tier, which can have one of these values)
+            asm.CMP(script_command, asm.ABS),
+            asm.BNE("ATTACK"),
             asm.CMP(self.CHOICE_VALUES[0], asm.IMM8),
             asm.BLT("ATTACK"),
             asm.CMP(self.CHOICE_VALUES[-1] + 1, asm.IMM8),

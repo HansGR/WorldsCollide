@@ -1,6 +1,7 @@
 from final_boss.final_boss import FinalBoss, HELPERS, HELPER_ENEMY, CHANCE, ABILITY_DATA_START
 
 class Grampaluma(FinalBoss):
+    HELPER_ENEMIES = (HELPER_ENEMY,)        # (of the final battle, as he is: ability scaling treats them as it does him)
     # dadaluma, giant, with what dadaluma does in zozo added to final kefka's script (a prototype:
     # his stats and attacks are final kefka's)
     #
