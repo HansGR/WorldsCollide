@@ -4618,3 +4618,7 @@ Hans asked for a full review after the choice bosses broke: every part of WC tha
 
 **Not verified**: a monster with Wind Slash / Sun Bath in a King Pug / Juggernaut seed in the emulator (the harness starts at the final battle); the pack ROMs themselves in the emulator (it cannot boot them).
 
+### A tutorial for Hans (2026-12-21)
+
+`final_boss/TUTORIAL.md` on `final-boss`: Hans asked for the battle program explained for someone about to read `final_boss/` (vanilla behaviour, WC's hooks, the constraints on new content, what we changed). It is a tutorial and points to the README for reference; keep its budget table (section 7) and hook table (section 8) current when a boss adds a resource or a hook site. Writing it showed one wrong statement in the README: Number 060's stages change **on its next turn**, not at the end of a list (a script is read from the top every turn; its own first test log shows Death Pact on the turn after its HP was set). Corrected there.
+
