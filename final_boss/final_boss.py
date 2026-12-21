@@ -48,6 +48,7 @@ class FinalBoss:
         self.enemy_id = name_enemy[self.ENEMY]
         import args
         self.hard_mode = args.final_boss_hard_mode      # -fbhm: a final boss with a harder version of his fight has it
+        self.scaled = args.scale_final_battles          # -sfb: his hp and mp are scaled to the party's level in the battle
         self.free_palettes = list(FREE_PALETTES)
         self.free_monster_palettes = [766, 764, 762, 760]   # 4bpp monster palettes (two each): the game's end at 602
 

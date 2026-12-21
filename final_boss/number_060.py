@@ -336,16 +336,55 @@ class Number060(FinalBoss):
 
         pointer = CONDITIONS + self.STAGE_AT_LEAST * 2
         assert Read(pointer, pointer + 1) == list(UNUSED_CONDITION.to_bytes(2, "little"))
-        condition = Write(Bank.F0, [
-            asm.A16(),
-            asm.LDA(hp, asm.ABS_Y),
-            asm.CMP(self.THIRD_STAGE_HP + 1, asm.IMM16),
-            asm.BLT("THIRD"),
-            asm.CMP(self.SECOND_STAGE_HP + 1, asm.IMM16),
-            asm.BLT("SECOND"),
-            asm.LDA(mp, asm.ABS_Y),
-            asm.CMP(self.SECOND_STAGE_MP + 1, asm.IMM16),
-            asm.BLT("SECOND"),
+        if not self.scaled:
+            stages = [
+                asm.A16(),
+                asm.LDA(hp, asm.ABS_Y),
+                asm.CMP(self.THIRD_STAGE_HP + 1, asm.IMM16),
+                asm.BLT("THIRD"),
+                asm.CMP(self.SECOND_STAGE_HP + 1, asm.IMM16),
+                asm.BLT("SECOND"),
+                asm.LDA(mp, asm.ABS_Y),
+                asm.CMP(self.SECOND_STAGE_MP + 1, asm.IMM16),
+                asm.BLT("SECOND"),
+            ]
+        else:
+            # with -sfb its hp and mp are scaled to the party's level as the battle starts: the
+            # thresholds are the same parts of what it then has at most (in 256ths)
+            most_hp, most_mp = 0x3c1c, 0x3c30
+            part, PARTS = 0xee, 256             # (a scratch word of the script reader)
+            def threshold(value, of, most, label):
+                # a = most * parts / 256: for each bit of the parts, from the lowest, half of
+                # (a + most if it is set)
+                return [
+                    asm.LDA(round(value * PARTS / of), asm.IMM16),
+                    asm.STA(part, asm.DIR),
+                    asm.LDA(0x0000, asm.IMM16),
+                    asm.LDX(8, asm.IMM8),
+                    f"BIT_{label}",
+                    asm.LSR(part, asm.DIR),
+                    asm.BCC(f"HALF_{label}"),
+                    asm.CLC(),
+                    asm.ADC(most, asm.ABS_Y),
+                    f"HALF_{label}",
+                    asm.ROR(),
+                    asm.DEX(),
+                    asm.BNE(f"BIT_{label}"),
+                ]
+            stages = (
+                [asm.PHX(), asm.A16()]
+                + threshold(self.THIRD_STAGE_HP, self.HP, most_hp, "THIRD")
+                + [asm.CMP(hp, asm.ABS_Y), asm.BGE("THIRD_SCALED")]
+                + threshold(self.SECOND_STAGE_HP, self.HP, most_hp, "SECOND")
+                + [asm.CMP(hp, asm.ABS_Y), asm.BGE("SECOND_SCALED")]
+                + threshold(self.SECOND_STAGE_MP, self.MP, most_mp, "MP")
+                + [asm.CMP(mp, asm.ABS_Y), asm.BGE("SECOND_SCALED")]
+                + [asm.PLX(), asm.BRA("FIRST"),
+                   "THIRD_SCALED", asm.PLX(), asm.BRA("THIRD"),
+                   "SECOND_SCALED", asm.PLX(), asm.BRA("SECOND"),
+                   "FIRST"]
+            )
+        condition = Write(Bank.F0, stages + [
             asm.A8(),
             asm.LDA(1, asm.IMM8),
             asm.BRA("STAGE"),
