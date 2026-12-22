@@ -73,6 +73,7 @@ for frame in range(0, int(frames), 2):
            "his mp": h.core.read_u16(0x3c08 + 8), "party mp": tuple(h.core.read_u16(0x3c08 + 2 * c) for c in range(4)),
            "party haste/slow/stop/frozen": " ".join(("H" if w[0x3ef8 + 2 * c] & 8 else "") + ("L" if w[0x3ef8 + 2 * c] & 4 else "") + ("S" if w[0x3ef8 + 2 * c] & 0x10 else "") + ("F" if w[0x3ef9 + 2 * c] & 2 else "") or "-" for c in range(4)),
            "dp00": bytes(w[0:4]).hex(),
+           "vars23": "%02x %02x" % (w[0x3eb2], w[0x3eb3]),
            "mon st": " ".join("%02x%02x%02x%02x" % (w[0x3ee4+m], w[0x3ee5+m], w[0x3ef8+m], w[0x3ef9+m]) for m in (8, 10, 12)),
            "mon block": " ".join("%02x%02x%02x%02x" % (w[0x331c+m], w[0x331d+m], w[0x3330+m], w[0x3331+m]) for m in (8, 10, 12)),
            "seizure": "".join("z" if w[0x3ee5 + 2 * c] & 0x40 else "-" for c in range(4)), "undead": "".join("u" if w[0x3c95 + 2 * c] & 0x80 else "-" for c in range(4)),
