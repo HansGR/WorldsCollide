@@ -41,7 +41,7 @@ class FanaticsTower(Event):
         # random one too, which may be kefka), in the style of the hint it replaces: he tells it
         # and hands over the secret book (objectives/results/secret_book.py), which says the same.
         # the game is saved to all three files as he is paid, so that the price cannot be had
-        # back by loading one (not with -nosaves: there are no files). with the book, he tells it
+        # back by loading one (not with -nosaves: there are no files), with the menu's sound of a save. with the book, he tells it
         # again for nothing
         import importlib
         secret_book = importlib.import_module("objectives.results.secret_book")
@@ -63,8 +63,6 @@ class FanaticsTower(Event):
             offer += "<page>No take-backs: I write the deal into all three of yer save files."
         offer += "<page>Whad'ya say?<line><choice> (Hand over 100000 GP!)<line><choice> (No way!)<end>"
         received = "<page>It's all in the book. It's yers!<line>Received “Secret Book”!"
-        if saves:
-            received += "<line>(The game was saved to all three files.)"
         self.dialogs.set_text(OFFER_DIALOG, offer)
         self.dialogs.set_text(HINT_DIALOG, "Hooey!!!! <wait 60 frame><line>Right, here's the scoop:<line>" + hint + received + "<end>")
         again_dialog = self.dialogs.allocate_dialog("Ya got my book, don't ya? Fine, once more:<line>" + hint + "<end>")

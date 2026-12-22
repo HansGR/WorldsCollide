@@ -547,6 +547,7 @@ class SaveAllFiles(_Instruction):
         time, saved_time, timers, saved_timers, TIMERS_SIZE = 0x021b, 0x1863, 0x1188, 0x1fa8, 0x18
         last_altered, last_viewed, MARKERS, MARKER = 0x307ff0, 0x0224, 0x307ff8, 0xe41b
         sum_low, sum_high = 0x1e, 0x1f          # scratch
+        save_count = 0x1dc7
         copy = []
         for offset in FILE_OFFSETS:
             copy += [
@@ -561,6 +562,9 @@ class SaveAllFiles(_Instruction):
                 asm.BNE(f"COPY_{offset}"),
             ]
         save = Write(Bank.F0, [
+            asm.A16(),
+            asm.INC(save_count, asm.ABS),       # how many times the game has been saved (as C3/25EA)
+            asm.A8(),
             asm.LDY(time, asm.ABS),             # the time played
             asm.STY(saved_time, asm.ABS),
             asm.LDA(time + 2, asm.ABS),
@@ -601,6 +605,7 @@ class SaveAllFiles(_Instruction):
         ], "save all files")
 
         objects_party_bits, objects_layers, objects_positions = 0x7091, 0x6f21, 0x6e88
+        SAVE_SOUND, SOUND_PORT = 0x23, 0x002140
         camera, saved_camera, position, saved_position = 0x0541, 0x1f66, 0xaf, 0x1fc0
         party_object, saved_party_object, object_facing, saved_facing = 0x0803, 0x1fa6, 0x087f, 0x1f68
         src = [
@@ -616,6 +621,8 @@ class SaveAllFiles(_Instruction):
             asm.LDA(object_facing, asm.ABS_X),
             asm.STA(saved_facing, asm.ABS),
             asm.JSL(save.start_address_snes),
+            asm.LDA(SAVE_SOUND, asm.IMM8),  # the menu's sound of a save (C3/0EB9: a command to the sound chip, not a sound effect's number)
+            asm.STA(SOUND_PORT, asm.LNG),
             asm.LDA(0x01, asm.IMM8),        # command size
             asm.JMP(0x9b5c, asm.ABS),       # next command
         ]
