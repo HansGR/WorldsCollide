@@ -65,7 +65,7 @@ class FanaticsTower(Event):
         received = "<page>It's all in the book. It's yers!<line>Received “Secret Book”!"
         self.dialogs.set_text(OFFER_DIALOG, offer)
         self.dialogs.set_text(HINT_DIALOG, "Hooey!!!! <wait 60 frame><line>Right, here's the scoop:<line>" + hint + received + "<end>")
-        again_dialog = self.dialogs.allocate_dialog("Ya got my book, don't ya? Fine, once more:<line>" + hint + "<end>")
+        again_dialog = self.dialogs.allocate_dialog("Ya got my book, don't ya? Fine, I'll tell ya one more time:<line>" + hint + "<end>")
         secret_book.text_mod()
 
         src = [
