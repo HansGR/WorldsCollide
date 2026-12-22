@@ -873,12 +873,12 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 |---|---|---|---|
 | HP | 42000 | 31000 | 22000 |
 | Magic power | 0.8x | 1.0x | 0.9x |
-| Battle power | 0.7x | 0.6x | 0.8x |
-| Speed | 0.5x | 0.5x | 0.6x |
+| Battle power | 0.7x | 0.6x | 0.9x |
+| Speed | 0.5x | 0.5x | 1.0x |
 | Defense | 1.0x | 1.0x | 1.2x |
 | Magic defense | 0.8x | 1.0x | 1.0x |
 | Half damage from | ice | bolt | pearl |
-| Can be given | Clear, Slow, Haste; and it can be controlled | Muddle, Stop, Clear | instant death, Slow, Haste |
+| Can be given | Clear, Slow, Haste; and it can be controlled | Muddle, Stop, Clear, instant death | instant death, Slow, Haste |
 | Steal | Ice Shld | Thunder Shld | Flame Shld |
 | Sketch | OverClock | Slow 2 | Ultima |
 
@@ -886,17 +886,17 @@ Of final Kefka's stats, at his level. All three float. They do not run out of MP
 
 ### Battle programs
 
-A slash separates the choices of a turn, each as likely as the others. No opener. With half the speed they act about half as often as final Kefka each.
+A slash separates the choices of a turn, each as likely as the others. No opener. With half the speed CTRL and ALT act about half as often as final Kefka each; DELETE as often as he does.
 
-**CTRL** (its spells for itself or another of the three are on one of the three at random)
+**CTRL** (its spells for itself or another of the three are on one of the three at random; Sun Bath, Harvester and Kitty are on all three)
 
 1. Battle / Haste / Safe / Shell
-2. Battle / OverClock / Cure 2 / Raid
+2. Battle / OverClock / Sun Bath / Raid
 3. Battle / Harvester / Safe / Vanish
 4. Battle / OverClock / Haste / Shell
 5. Battle / Cure 3 / Shell / Vanish
 6. Battle / TekBarrier / Big Guard / Life 3
-7. Battle / R.Polarity / OverClock / Harvester
+7. Battle / Kitty / OverClock / Harvester
 
 - **Hit, above half its HP:** Battle 1/4. **At half or below:** Battle 1/6, OverClock 1/6.
 - **Controlled:** Battle, OverClock, Haste2, Big Guard.
@@ -908,7 +908,7 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 3. Desync / Net
 4. Slow 2 / L.3 Muddle
 5. Schiller / Desync
-6. Rippler / Mute
+6. R.Polarity / Mute
 7. Desync / Love Token
 8. Megazerk / Demi
 
@@ -920,12 +920,20 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 1. S. Cross / WaveCannon / Shock / Battle
 2. Meteor / Quasar / Quartr / Battle
 3. Execute / Quake / Whump / Battle
-4. Flare Star / S. Cross / Fire 3 / Battle
+4. Flare Star / Meteor / Shock / Battle
 5. Execute / Cyclonic / Exploder / Battle
-6. Calmness / Shock Wave / Fire Ball / Battle
-7. Demi / Surge / Roulette / Battle
+6. Calmness / Shock Wave / Blow Fish / Battle
+7. Rage / Quake / Roulette / Battle
 
 - **Hit, above half its HP:** Battle 1/3. **At half or below:** Execute 1/4, Battle 1/4.
+- **Muddled:** S. Cross, Meteor, Quartr, Battle.
+
+**The eye poke** (each of the three, once)
+
+- **Hit with a quarter of its HP or less, the first time:** Eye Poke, on one of the other two (either, by chance; not one that is dead or muddled already).
+- The poked one is muddled, immune or not, and acts at once: one of its four "muddled" attacks (CTRL's are its "controlled" ones), aimed as the muddled aim, at the wrong side.
+- When it has acted, the first of the other two to have a turn says "Reboot!" and hits it with Battle before its own turn's action, which ends the muddle as any blow does. Both are given their turns at once for it.
+- A blow from the party ends the muddle as well, and then nobody reboots. A muddle the party gave ALT is not theirs to end.
 
 ### Attacks
 
@@ -933,6 +941,7 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 - **OverClock** (CTRL; Haste2's looks, on the other two): the other two can act at once. Nothing for what they have already started. Sketched, it is the party's: the others of the party can act at once.
 - **Desync** (ALT; Sand Storm's looks): what each of the party was about to do is dropped, their menus are closed, and their waits to act start over from none.
 - **Execute** (DELETE; L.5 Doom's looks): 9999 to each of the party who has an eighth of their most HP or less. Nothing to the others.
+- **Eye Poke** (Muddle's looks): Muddle, not dodged, on one of the three. Its target is made able to take it until the muddle is over.
 - **Calmness** is DELETE's special attack: Sleep's, from the tier before.
 
 ### Where they depart from their design
@@ -1035,6 +1044,10 @@ On branch `door_rando_ruin_rewrite`:
 # Change history
 
 **2026-12-22**
+
+- **CTRL/ALT/DEL: the eye poke.** Each of the three, the first time it is hit with a quarter of its HP or less, pokes another in the eye: that one is muddled (immune or not), acts at once on the wrong side, and is then hit by one of the others ("Reboot!"), which ends it. A cue for counting damage, and some chaos. See its section.
+- **CTRL/ALT/DEL: balance, from playtesting.** CTRL: Harvester on all three; Sun Bath (all three) for Cure 2; Kitty (all three) for R.Polarity. ALT: R.Polarity for Rippler; can be given instant death. DELETE: Shock for Fire 3, Blow Fish for Fire Ball, Quake for Surge, Meteor for turn 4's S. Cross, Rage for Demi; speed 0.6x to 1.0x, battle power 0.8x to 0.9x; muddled it has S. Cross, Meteor, Quartr, Battle.
+- A boss can have more choice values than the 33 (`CHOICE_VALUES` of its class): CTRL/ALT/DEL has 40.
 
 - **Fixes to CTRL/ALT/DEL, from playtesting:**
   - Slow did not take on CTRL and DELETE. The game makes anyone immune to Haste immune to Slow as well (C2/26BA): they can now be given both.

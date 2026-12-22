@@ -14,26 +14,35 @@ class CtrlAltDel(FinalBoss):
     #   Revenger    OverClock: haste2's looks, on the others. their waits to act are over
     #   Confusion   Desync: sand storm's looks. what each of the party was about to do is dropped, and their waits start over
     #   HyperDrive  Execute: l.5 doom's looks. 9999 to each of the party with an eighth of their hp or less
+    #   Clear       Eye Poke: muddle's looks. another of the three is muddled, immune or not
+    #
+    # the eye poke: once each, the first time it is hit with a quarter of its hp or less, one of
+    # them pokes another, who is muddled and acts at once (the game has the muddled use one of
+    # their four attacks, CONTROLLED, on the wrong side). when it has, one of the other two
+    # reboots it: battle, which ends muddle as any blow does (so does a blow of the party's)
     NAME = "CTRL"
     HINT_NAME, HINT_PRONOUN = "CTRL/ALT/DEL", "them"
     HELPER_NAMES = ["ALT", "DELETE"]
     HELPER_ENEMIES = [HELPER_ENEMY, SECOND_HELPER_ENEMY]
     SKETCH = "Revenger"                     # overclock
-    CHOICE_AVOID = ("Harvester", "Surge", "Whump", "Shock")   # attacks of theirs among the values of choices
+    # (more choices than the 33 values every boss has: seven more, none of them an attack of theirs or a tier of ability scaling)
+    CHOICE_VALUES = range(0x67, 0x8f)
+    CHOICE_AVOID = ("Rage", "Harvester", "Kitty", "Whump", "Shock")   # attacks of theirs among the values of choices
     HELPER_SKETCHES = ["Slow 2", "Ultima"]
     # hp, and their stats as final kefka's times these: magic power, battle power, speed, defense, magic defense
     HP = [42000, 31000, 22000]
     # (not 65535: the control menu adds 1 to a monster's mp to see what it can pay for, C2/373B,
     # and with 65535 that is none: nothing of what ctrl has when controlled could be chosen)
     MP = 2 ** 16 - 2
-    STATS = [(0.8, 0.7, 0.5, 1.0, 0.8), (1.0, 0.6, 0.5, 1.0, 1.0), (0.9, 0.8, 0.6, 1.2, 1.0)]
+    STATS = [(0.8, 0.7, 0.5, 1.0, 0.8), (1.0, 0.6, 0.5, 1.0, 1.0), (0.9, 0.9, 1.0, 1.2, 1.0)]
     ICE, BOLT, PEARL = 0x02, 0x04, 0x20     # elements
     HALF = [ICE, BOLT, PEARL]
     STEALS = ["Ice Shld", "Thunder Shld", "Flame Shld"]
     # statuses (and ctrl can be controlled). slow and haste go together: one immune to either
     # is made immune to both as the battle starts (C2/26BA)
-    VULNERABLE = [["clear", "slow", "haste"], ["muddle", "stop", "clear"], ["death", "slow", "haste"]]
-    CONTROLLED = [["Battle", "Revenger", "Haste2", "Big Guard"], ["Confusion", "Battle", "Battle", "Slow 2"], ["Battle"] * 4]
+    VULNERABLE = [["clear", "slow", "haste"], ["muddle", "stop", "clear", "death"], ["death", "slow", "haste"]]
+    CONTROLLED = [["Battle", "Revenger", "Haste2", "Big Guard"], ["Confusion", "Battle", "Battle", "Slow 2"],
+                  ["S. Cross", "Meteor", "Quartr", "Battle"]]
     DELETE_SPECIAL = "Sleep"                # delete's special attack is this enemy's ("calmness")
 
     SOURCE = "Veteran"                      # their sprite, each in a palette below
@@ -58,6 +67,9 @@ class CtrlAltDel(FinalBoss):
     OVERCLOCK, OVERCLOCK_NAME, OVERCLOCK_LOOKS = "Revenger", "OverClock", "Haste2"
     DESYNC, DESYNC_NAME, DESYNC_LOOKS = "Confusion", "Desync", "Sand Storm"
     EXECUTE, EXECUTE_NAME, EXECUTE_LOOKS, EXECUTE_SOURCE = "HyperDrive", "Execute", "L.5 Doom", "Shrapnel"
+    EYE_POKE, EYE_POKE_NAME, EYE_POKE_LOOKS = "Clear", "Eye Poke", "Muddle"
+    REBOOT_TEXT, REBOOT_TEXT_ID = "Reboot!<wait 60 frames><end>", 140     # (the text before goner, which they do not say)
+    POKE_HP = 25                            # percent
     NO_DAMAGE_SOURCE = "Targeting"          # an attack that shows who and does no more
     EXECUTE_DAMAGE, EXECUTE_HP_SHIFT = 9999, 3      # to those with their most hp / 8, or less
 
@@ -73,12 +85,18 @@ class CtrlAltDel(FinalBoss):
 
     # script
     DEAD, HP_BELOW, HIT, BIT_SET = 0x12, 0x06, 0x05, 0x14      # conditions
-    SELF, OTHER_MONSTERS, ONE_MONSTER, ALL_CHARACTERS, ONE_CHARACTER = 0x36, 0x37, 0x3a, 0x43, 0x44      # targets
-    ITSELF_BACK = 0xf0                      # a target of their own (choices_mod)
-    CLEAR_BIT = 0x02
+    SELF, OTHER_MONSTERS, ALL_MONSTERS, ONE_MONSTER, ALL_CHARACTERS, ONE_CHARACTER = 0x36, 0x37, 0x38, 0x3a, 0x43, 0x44      # targets
+    ITSELF_BACK, POKED, MUDDLED = 0xf0, 0xf1, 0xf2      # targets of their own (choices_mod)
+    SET_BIT, CLEAR_BIT = 0x01, 0x02
+    BIT_CLEAR = 0x15                        # condition
     BACK_ANIMATION, WITH_ALL_HP = 1, 0x00   # of the script's command that changes who is in the battle
     HALF_HP = 50                            # percent
     COMING_BACK = 1                         # a script variable of the battle: a bit for each that is coming back
+    # the eye poke's: a bit for each that has poked, one for "the poked one has acted", and a bit
+    # for each that is poked (until it is rebooted); and a bit for each whose muddle has been seen
+    POKES, FLAILED, POKED_SHIFT = 2, 3, 5
+    LANDED = 3
+    MUDDLE, MUDDLE_STATUS_BYTE = 0x20, 1    # of the second byte of statuses
     MONSTERS = [8, 10, 12]                  # the battle's entities
 
     def enemies_mod(self, enemies):
@@ -138,35 +156,37 @@ class CtrlAltDel(FinalBoss):
         execute = (name_id[self.EXECUTE], self.ALL_CHARACTERS)
         def ally(name):                         # on one of the three, itself too
             return (name_id[name], self.ONE_MONSTER)
+        def allies(name):                       # on the three
+            return (name_id[name], self.ALL_MONSTERS)
         def opponent(name):
             return (name_id[name], self.ONE_CHARACTER)
 
         turns = [
             # ctrl
             [[battle, ally("Haste"), ally("Safe"), ally("Shell")],
-             [battle, overclock, ally("Cure 2"), opponent("Raid")],
-             [battle, ally("Harvester"), ally("Safe"), ally("Vanish")],
+             [battle, overclock, allies("Sun Bath"), opponent("Raid")],
+             [battle, allies("Harvester"), ally("Safe"), ally("Vanish")],
              [battle, overclock, ally("Haste"), ally("Shell")],
              [battle, ally("Cure 3"), ally("Shell"), ally("Vanish")],
              [battle, ally("TekBarrier"), ally("Big Guard"), ally("Life 3")],
-             [battle] + attacks("R.Polarity") + [overclock, ally("Harvester")]],
+             [battle, allies("Kitty"), overclock, allies("Harvester")]],
             # alt
             [[opponent("Slow"), opponent("Rflect")],
              attacks("Virite", "Muddle"),
              [desync] + attacks("Net"),
              attacks("Slow 2", "L.3 Muddle"),
              attacks("Schiller") + [desync],
-             attacks("Rippler", "Mute"),
+             attacks("R.Polarity", "Mute"),
              [desync] + attacks("Love Token"),
              attacks("Megazerk", "Demi")],
             # delete
             [attacks("S. Cross", "WaveCannon", "Shock", "Battle"),
              attacks("Meteor", "Quasar", "Quartr", "Battle"),
              [execute] + attacks("Quake", "Whump", "Battle"),
-             attacks("Flare Star", "S. Cross", "Fire 3", "Battle"),
+             attacks("Flare Star", "Meteor", "Shock", "Battle"),
              [execute] + attacks("Cyclonic", "Exploder", "Battle"),
-             attacks("Special", "Shock Wave", "Fire Ball", "Battle"),
-             attacks("Demi", "Surge", "Roulette", "Battle")],
+             attacks("Special", "Shock Wave", "Blow Fish", "Battle"),
+             attacks("Rage", "Quake", "Roulette", "Battle")],
         ]
         # hit, with more than half their hp and with half or less
         answers = [
@@ -180,6 +200,8 @@ class CtrlAltDel(FinalBoss):
             self.choices.append(entries)
             return Spell(self.choice_value(len(self.choices) - 1))
         back = Spell(self.choice_value(0))
+        poke = choice([(name_id[self.EYE_POKE], self.POKED)])
+        reboot = choice([(battle, self.MUDDLED)])
 
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions
@@ -196,6 +218,9 @@ class CtrlAltDel(FinalBoss):
             for turn in turns[index]:
                 main += [choice(turn), EndTurn()]
             main = main[:-1]                    # (the last turn ends with the list)
+            # before its turn, whenever the poked one has acted: it is rebooted (by the first of
+            # the other two to have a turn: the choice's target takes the flag down)
+            main = [If(self.BIT_SET, self.POKES, self.FLAILED), ai_instr.Message(self.REBOOT_TEXT_ID), reboot, EndIf()] + main
             more, less = answers[index]
             hit = [
                 # it has died: back at once, when another of them lives (a bit says so as the
@@ -206,6 +231,9 @@ class CtrlAltDel(FinalBoss):
                 ai_instr.ChangeEnemies(self.BACK_ANIMATION, self.WITH_ALL_HP, 1 << index),
                 ai_instr.SetTarget(self.SELF), Spell(regenerate), EndIf(),
             ] + (death if index == 0 else [If(self.DEAD, 0x00, 0x00), EndIf()]) + [
+                # hit with a quarter of its hp or less, the first time: the eye poke
+                If(self.HP_BELOW, self.SELF, self.POKE_HP), If(self.BIT_CLEAR, self.POKES, index), If(self.HIT, 0x00, 0x00),
+                Bits(self.SET_BIT, self.POKES, index), poke, EndIf(),
                 If(self.HP_BELOW, self.SELF, self.HALF_HP), If(self.HIT, 0x00, 0x00), choice(less), EndIf(),
                 If(self.HIT, 0x00, 0x00), choice(more),
             ]
@@ -252,6 +280,15 @@ class CtrlAltDel(FinalBoss):
         put(execute, self.MP_BYTE, 0)
         put(execute, self.HIT_RATE_BYTE, 0)
 
+        # eye poke: muddle, not dodged, and no more (its target is made to take it: targets())
+        poke = self.new_attack_mod(data, name_id[self.EYE_POKE], name_id[self.NO_DAMAGE_SOURCE], self.EYE_POKE_NAME,
+                                   animation_source = name_id[self.EYE_POKE_LOOKS])
+        put(poke, self.TARGETS_BYTE, self.ONE_TARGET)
+        put(poke, self.MP_BYTE, 0)
+        put(poke, self.EFFECT_BYTE, self.NO_EFFECT)
+        put(poke, self.STATUS_BYTE + self.MUDDLE_STATUS_BYTE, self.MUDDLE)
+        self.goner_text_mod(data, self.REBOOT_TEXT)
+
         # controlled (and muddled), they have these. in both of the tables: the game's own, which
         # it reads for one that is muddled (and for one that is controlled, without -scia), and
         # the copy that -scia has it read for one that is controlled (data/controls.py)
@@ -279,7 +316,9 @@ class CtrlAltDel(FinalBoss):
         # set for no action (8 bit a, x and y, in bank f0. y = the monster whose script it is)
         statuses, masks, present, targets = 0x3ee4, 0x3018, 0x3a74, 0xb8
         coming_back = 0x3eb0 + self.COMING_BACK
-        living = 0xee                           # scratch byte of the script reader
+        pokes, blocked = 0x3eb0 + self.POKES, 0x331c
+        living, itself = 0xee, 0xef             # scratch bytes of the script reader
+        random_index, RANDOM_NUMBERS = 0xbe, 0xc0fd00
 
         return {
             # itself, to come back: when another of the three lives. its bit says that it comes back
@@ -307,6 +346,90 @@ class CtrlAltDel(FinalBoss):
                 "BACK_END",
                 asm.SEC(),
             ],
+            # the one to poke: another of the three that lives and is not muddled, either of two
+            # by chance. it is made to take muddle (the bit of what it can be given: attacks_mod
+            # takes it back when the muddle is over) and flagged as poked
+            self.POKED : [
+                asm.INC(random_index, asm.DIR),
+                asm.LDX(random_index, asm.DIR),
+                asm.LDA(RANDOM_NUMBERS, asm.LNG_X),
+                asm.STA(living, asm.DIR),               # (its low bit: which of two)
+                asm.STY(itself, asm.DIR),
+                asm.LDY(0xff, asm.IMM8),                # the one found
+                asm.LDX(self.MONSTERS[-1], asm.IMM8),
+                "POKE_OTHER",
+                asm.CPX(itself, asm.DIR),
+                asm.BEQ("POKE_NEXT"),
+                asm.LDA(statuses, asm.ABS_X),
+                asm.BMI("POKE_NEXT"),                   # (dead)
+                asm.LDA(statuses + 1, asm.ABS_X),
+                asm.AND(self.MUDDLE, asm.IMM8),
+                asm.BNE("POKE_NEXT"),
+                asm.LDA(masks + 1, asm.ABS_X),
+                asm.BIT(present + 1, asm.ABS),
+                asm.BEQ("POKE_NEXT"),
+                asm.CPY(0xff, asm.IMM8),
+                asm.BEQ("POKE_FOUND"),                  # the first found
+                asm.LSR(living, asm.DIR),               # a second: one of the two
+                asm.BCC("POKE_NEXT"),
+                "POKE_FOUND",
+                asm.TXY(),
+                "POKE_NEXT",
+                asm.DEX(),
+                asm.DEX(),
+                asm.CPX(self.MONSTERS[0], asm.IMM8),
+                asm.BGE("POKE_OTHER"),
+                asm.CPY(0xff, asm.IMM8),
+                asm.BEQ("POKE_NOBODY"),
+                asm.LDA(blocked + 1, asm.ABS_Y),
+                asm.ORA(self.MUDDLE, asm.IMM8),
+                asm.STA(blocked + 1, asm.ABS_Y),
+                asm.LDA(masks + 1, asm.ABS_Y),
+                asm.STA(targets + 1, asm.DIR),
+                asm.STZ(targets, asm.DIR),
+            ] + [asm.ASL()] * self.POKED_SHIFT + [
+                asm.TSB(pokes, asm.ABS),
+                asm.LDY(itself, asm.DIR),
+                asm.CLC(),
+                asm.BRA("POKE_END"),
+                "POKE_NOBODY",
+                asm.LDY(itself, asm.DIR),
+                asm.SEC(),
+                "POKE_END",
+            ],
+            # the one to reboot: a poked one that is muddled. the flag that asked for it is down
+            self.MUDDLED : [
+                asm.LDA(1 << self.FLAILED, asm.IMM8),
+                asm.TRB(pokes, asm.ABS),
+                asm.STY(itself, asm.DIR),
+                asm.LDX(self.MONSTERS[-1], asm.IMM8),
+                "REBOOT_OTHER",
+                asm.CPX(itself, asm.DIR),
+                asm.BEQ("REBOOT_NEXT"),
+                asm.LDA(statuses, asm.ABS_X),
+                asm.BMI("REBOOT_NEXT"),
+                asm.LDA(statuses + 1, asm.ABS_X),
+                asm.AND(self.MUDDLE, asm.IMM8),
+                asm.BEQ("REBOOT_NEXT"),
+                asm.LDA(masks + 1, asm.ABS_X),
+                asm.BIT(present + 1, asm.ABS),
+                asm.BEQ("REBOOT_NEXT"),
+            ] + [asm.ASL()] * self.POKED_SHIFT + [
+                asm.BIT(pokes, asm.ABS),
+                asm.BEQ("REBOOT_NEXT"),                 # (muddled by the party: not theirs to end)
+                asm.LDA(masks + 1, asm.ABS_X),
+                asm.STA(targets + 1, asm.DIR),
+                asm.STZ(targets, asm.DIR),
+                asm.CLC(),
+                asm.BRA("REBOOT_END"),
+                "REBOOT_NEXT",
+                asm.DEX(),
+                asm.DEX(),
+                asm.CPX(self.MONSTERS[0], asm.IMM8),
+                asm.BGE("REBOOT_OTHER"),
+                asm.SEC(),
+                "REBOOT_END",
+            ],
         }
 
     def attacks_mod(self):
@@ -323,18 +446,110 @@ class CtrlAltDel(FinalBoss):
         damage_taken, NONE = 0x33d0, 0xffff
         enemy_ids, statuses, masks, present = 0x33a8, 0x3ee4, 0x3018, 0x3a74
         hp, most_hp, wait, attack = 0x3bf4, 0x3c1c, 0x3218, 0xb6
+        variables = 0x3eb0
         FIRST, LAST = self.MONSTERS[0], self.MONSTERS[-1]
         LAST_CHARACTER = 6
         itself, amount = 0xf0, 0xf2             # scratch (the game's own is about to use them from zero)
+        pokes, landed, blocked = variables + self.POKES, variables + self.LANDED, 0x331c
 
         src = [
             Read(APPLY_START, APPLY_END),
             asm.LDA(enemy_ids + FIRST, asm.ABS),
             asm.CMP(self.enemy_id, asm.IMM16),
-            asm.BNE("DONE"),
+            asm.BEQ("THEIR_BATTLE"),
+            asm.RTL(),
+            "THEIR_BATTLE",
             asm.PHY(),
             asm.A8(),
             asm.STX(itself, asm.DIR),
+
+            # the eye poke, at every strike of their battle. for each of the three:
+            #   poked, and seen muddled for the first time (in another's strike): it acts at once
+            #   poked and muddled, and this strike is its own: it has acted (the flag for the reboot)
+            #   poked, and no longer muddled (or dead): it is not poked any more
+            #   not poked, not muddled, and not alt: it cannot be given muddle (what the poke lifted)
+            asm.LDY(LAST, asm.IMM8),
+            "POKED_ONE",
+            asm.LDA(masks + 1, asm.ABS_Y),
+            asm.STA(amount + 1, asm.DIR),
+        ] + [asm.ASL()] * self.POKED_SHIFT + [
+            asm.STA(amount, asm.DIR),
+            asm.BIT(pokes, asm.ABS),
+            asm.BEQ("NOT_POKED"),
+            asm.LDA(statuses, asm.ABS_Y),
+            asm.BMI("POKE_OVER"),
+            asm.LDA(statuses + 1, asm.ABS_Y),
+            asm.AND(self.MUDDLE, asm.IMM8),
+            asm.BEQ("NOT_MUDDLED"),
+            asm.CPY(itself, asm.DIR),
+            asm.BEQ("FLAILS"),
+            asm.LDA(amount + 1, asm.DIR),
+            asm.BIT(landed, asm.ABS),
+            asm.BNE("NEXT_ONE"),
+            asm.TSB(landed, asm.ABS),
+            asm.LDA(0xff, asm.IMM8),
+            asm.STA(wait, asm.ABS_Y),
+            asm.STA(wait + 1, asm.ABS_Y),
+            asm.BRA("NEXT_ONE"),
+            "FLAILS",
+            asm.LDA(amount + 1, asm.DIR),
+            asm.TSB(landed, asm.ABS),
+            asm.LDA(1 << self.FLAILED, asm.IMM8),
+            asm.TSB(pokes, asm.ABS),
+            asm.BRA("NEXT_ONE"),
+            "NOT_MUDDLED",
+            asm.LDA(amount + 1, asm.DIR),
+            asm.BIT(landed, asm.ABS),
+            asm.BEQ("NEXT_ONE"),                # (the poke has not struck yet)
+            "POKE_OVER",
+            asm.LDA(amount, asm.DIR),
+            asm.TRB(pokes, asm.ABS),
+            asm.LDA(amount + 1, asm.DIR),
+            asm.TRB(landed, asm.ABS),
+            asm.BRA("NEXT_ONE"),
+            "NOT_POKED",
+            asm.CPY(self.MONSTERS[1], asm.IMM8),
+            asm.BEQ("NEXT_ONE"),                # (alt can be given muddle)
+            asm.LDA(statuses + 1, asm.ABS_Y),
+            asm.AND(self.MUDDLE, asm.IMM8),
+            asm.BNE("NEXT_ONE"),
+            asm.LDA(blocked + 1, asm.ABS_Y),
+            asm.AND(0xff ^ self.MUDDLE, asm.IMM8),
+            asm.STA(blocked + 1, asm.ABS_Y),
+            "NEXT_ONE",
+            asm.DEY(),
+            asm.DEY(),
+            asm.CPY(FIRST, asm.IMM8),
+            asm.BGE("POKED_ONE"),
+            asm.LDA(pokes, asm.ABS),
+            asm.AND((0x07 << self.POKED_SHIFT) & 0xff, asm.IMM8),
+            asm.BNE("SOME_POKED"),
+            asm.LDA(1 << self.FLAILED, asm.IMM8),
+            asm.TRB(pokes, asm.ABS),
+            "SOME_POKED",
+            asm.STZ(amount, asm.DIR),
+            asm.STZ(amount + 1, asm.DIR),
+            # while a poked one has acted and is not rebooted: the ones who are not muddled act at once
+            asm.LDA(pokes, asm.ABS),
+            asm.AND(1 << self.FLAILED, asm.IMM8),
+            asm.BEQ("NO_HURRY"),
+            asm.LDY(LAST, asm.IMM8),
+            "HURRIED",
+            asm.LDA(statuses + 1, asm.ABS_Y),
+            asm.AND(self.MUDDLE, asm.IMM8),
+            asm.BNE("NOT_HURRIED"),
+            asm.LDA(wait + 1, asm.ABS_Y),
+            asm.BEQ("NOT_HURRIED"),
+            asm.LDA(0xff, asm.IMM8),
+            asm.STA(wait, asm.ABS_Y),
+            asm.STA(wait + 1, asm.ABS_Y),
+            "NOT_HURRIED",
+            asm.DEY(),
+            asm.DEY(),
+            asm.CPY(FIRST, asm.IMM8),
+            asm.BGE("HURRIED"),
+            "NO_HURRY",
+
             asm.LDA(attack, asm.DIR),
             asm.CPX(FIRST, asm.IMM8),
             asm.BGE("THEIRS"),
