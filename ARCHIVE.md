@@ -440,6 +440,7 @@ The ruination hub (Narshe school, map 0x068) allows the player to form up to 3 p
 
 | Opcode | Class | Purpose |
 |--------|-------|---------|
+| `0x4a` | `SaveAllFiles` (branch `final-boss`) | Saves the game to all three files where the party stands: what the field does before opening the menu (C0/C6CD: party place, facing, objects) and the menu's save (C3/151D: play time, event timers, checksum, copy `$1600-$1FFF` to `$30:6000 + file * $0A00`, markers `$E41B` at `$30:7FF8-FFE`). The copy and checksum are its own code in bank F0 (bank C3's routine returns near and uses `$E7`, the event pointer's bank). |
 | `0x66` | `MarkActivePartyAway` | Sets PARTY_N_AWAY bit, clears character_available for party members, decrements CHARACTERS_AVAILABLE. Idempotent. Fired by event tiles on branch door exits. |
 | `0x67` | `RestoreActivePartyAvailable` | Clears PARTY_N_AWAY bit, restores character_available, increments CHARACTERS_AVAILABLE. Idempotent. Fired by hub entrance event when a party returns. |
 | `0x68` | `RemapPartiesToFreeSlots` | Remaps $1850 party assignments from SelectParties slots (always 1..count) to actual free slots. Uses character_available to distinguish new from away characters. |
@@ -1215,7 +1216,7 @@ Vanilla vehicle-script opcode table is at SNES `$EE76FB`, 256 entries × 2 bytes
 
 ### Adding a new opcode
 
-1. Pick an unused opcode. Field unused list (commented at top of `instruction/field/custom.py`): `0x4a`, `0x5b`, `0xe6`, `0xfc`, `0xfd`. Plus `0xa4` (now used by `-nfh`). Vehicle: `0xE2-0xF2` unused.
+1. Pick an unused opcode. Field opcodes no event of the game uses: `0x4a`, `0x5b`, `0xe6`, `0xfc`. **Claimed since:** `0x4a` = `SaveAllFiles` (branch `final-boss`, 2026-12); `0xe6` and `0xfc` by the race branch; `0xa4` by `-nfh`. **`0xfd` is not free: it is `field.NOP`.** Left: `0x5b`. Vehicle: `0xE2-0xF2` unused.
 2. Write the ASM body. Field opcodes typically end with `LDA #<size> / JMP $9b5c` (next command); vehicle opcodes end with `JMP $7093` (return to dispatcher).
 3. Register: `_set_opcode_address(opcode, address)` (field/y_npc) or `_set_vehicle_opcode_address(...)` (vehicle).
 4. Subclass `_Instruction` (or `_Branch`) and forward `opcode + args` via `super().__init__(opcode, *args)`.
@@ -4659,3 +4660,11 @@ Hans's test site: Ultima (frontend, `HansGR/Ultima` `main`, on Vercel) calls nar
 - A conditional block at the top of the main script runs every turn before the bookmarked turn (the reboot check); with no `EndTurn` inside, the turn's own action follows.
 - The tester's balance list was applied as written. No hard mode was kept (the changes make it harder, not easier).
 - `CHOICE_VALUES` can be overridden per boss (CTRL/ALT/DEL: 0x67-0x8E); none may be a tier value or an attack the boss uses plainly.
+
+## The Fanatics' Tower hint sells the Secret Book and saves (2026-12-22, branch `final-boss`)
+
+Hans: the 100000 GP hint could be had for nothing by saving outside, paying, reading and resetting. Now `final_boss_hint_mod` (event/fanatics_tower.py) replaces the man's event (CC/51FF, map 0x16a, npc at 2,4): with the Secret Book's bit (rare item 9, event bit 0x1d9) he repeats the hint; otherwise offer → take 60000 + 40000 (bit 0x1be = not enough, refund the first) → set the book's bit → `SaveAllFiles` (unless `-nosaves`) → hint dialog. Dialogs 2248/2249 plus one from `dialogs.allocate_dialog`. The offer warns that all three files are written.
+
+- Loading a file saved this way puts the party where it stood (verified in the tower: map 0x16a, then talking to him gives the repeat dialog).
+- `import objectives.results.secret_book` fails inside events (`objectives.results` is rebound): use `importlib.import_module`.
+- Harness: `hint_test.py HOME ROM SHOTDIR` with `TOWER=1` (loads the tower first), `RESET=1` (`h.core.lib.retro_reset()`, then the load menu), `TALK=1`, `GP=0`; it prints gold, the book's bit, and each file's gold/bit/checksum/map/position read from SRAM (`RETRO_MEMORY_SAVE_RAM`).
