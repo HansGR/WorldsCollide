@@ -4645,3 +4645,14 @@ Hans's test site: Ultima (frontend, `HansGR/Ultima` `main`, on Vercel) calls nar
 - narshe needs: `PATCH_BUCKET`, `PUBLIC_URL`, `ENV`, `FF3_INPUT_ROM` (the ROM in a bucket mounted as a volume: never in git), secret `RECAPTCHA_SECRET` (own v3 pair; site key in Vercel `NEXT_PUBLIC_RECAPTCHA_KEY`), the site's origin in CORS (`CORS_EXTRA_ORIGINS`), a `(default)` Firestore/Datastore database, and a record `api_key<ENV>/ff6wc` with `name` for the Seed Details page.
 - Service account roles: Secret Accessor on the secret, Cloud Datastore User, and on the patch bucket a role with `storage.buckets.get` (Storage Admin on the bucket, or Object Admin + Legacy Bucket Reader: Object Admin alone is not enough).
 - Failures are in Cloud Run's logs (not Vercel's): "Seed generation pipeline encountered an unhandled exception" has the traceback.
+
+## CTRL/ALT/DEL: playtest fixes (2026-12-22)
+
+- **Slow and Haste immunity are tied** (C2/26BA: immune to one → immune to both). To let a boss be slowed, clear both in `status_immunities`.
+- **A monster with 65535 MP cannot be controlled usefully**: the control menu compares costs with MP + 1 (C2/373B), which is 0, so every entry is greyed and the player is stuck in the menu. Use 65534.
+- **Control lists live in two tables.** `data.controls` is a copy in bank F0 that the game reads only with `-scia`; the game's own (CF/3D00) is read without it and always for the muddled. A boss sets both.
+- **Mirrored monsters** (muddled/controlled): C1/3F3D places each sprite at width − 32 − x with the width of the monster's own graphics. For the helpers' mold `_flipped_sprites_mod` uses the rectangle's width and each piece's size (16 or 32).
+- **A sketched attack is aimed by its data's targeting byte** from the sketcher's side, and the attacker in the damage hook (C2/62F1) is the sketcher. OverClock uses Big Guard's byte (0x2e).
+- WallChange's animation shows on the caster only, whatever the targets; Haste2's is screen-wide clocks plus each target.
+- Harness: `CMD=0e CMDSLOT=0` (a command in the first menu slot: 0d Sketch, 0e Control), `KEYSUNTIL=frame`, `DUMP=addr:len:frames`; a character's control menu is at `$202E + slot*12 + 0x30` (spell, bit 7 = cannot pay, targeting). Level 99 with `-scis` makes Sketch and Control land.
+- Open: the tester's balance list for CTRL/ALT/DEL and a "below 1/4 HP" flavour event were not done; waiting on Hans.

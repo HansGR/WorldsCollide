@@ -27,13 +27,14 @@ SPELL = name_id[E("SPELL", "Ultima")]; target = rom[0x46ac0 + 14 * SPELL]
 KEYS = E("KEYS", "A").split(","); step = 0; prev = {}
 kills = dict((int(k.split(":")[0]), int(k.split(":")[1])) for k in E("KILL", "").split(",") if k)
 for frame in range(0, int(frames), 2):
-    if frame % 12 == 0 and KEYS != ["-"]: h.press(KEYS[step % len(KEYS)], hold = 2, wait = 0); step += 1
+    if frame % 12 == 0 and KEYS != ["-"] and frame < int(E("KEYSUNTIL", 10**9)): h.press(KEYS[step % len(KEYS)], hold = 2, wait = 0); step += 1
     for c in range(4):
         base = 0x208e + c * 0x13c
         if E("MAGICFIRST"):
             w[0x202e + c * 12], w[0x202e + c * 12 + 1], w[0x202e + c * 12 + 2] = 2, 0, 0
             for i in range(1, 55): w[base + 4 * i], w[base + 4 * i + 1], w[base + 4 * i + 2], w[base + 4 * i + 3] = SPELL, 0, target, 0
             h.core.write_u16(0x3c08 + 2 * c, 900)
+        if E("CMD") and (not E("CMDSLOT") or str(c) in E("CMDSLOT").split(",")): w[0x202e + c * 12], w[0x202e + c * 12 + 1], w[0x202e + c * 12 + 2] = int(E("CMD"), 16), 0, 0
         alive = w[0x3ed8 + 2 * c] != 0xff and not w[0x3ee4 + 2 * c] & 0x80
         if alive and E("TOPUP"): h.core.write_u16(0x3bf4 + 2 * c, h.core.read_u16(0x3c1c + 2 * c))
         if alive and E("SAFE"): w[0x3aa1 + 2 * c] |= 0x04
@@ -72,6 +73,8 @@ for frame in range(0, int(frames), 2):
            "his mp": h.core.read_u16(0x3c08 + 8), "party mp": tuple(h.core.read_u16(0x3c08 + 2 * c) for c in range(4)),
            "party haste/slow/stop/frozen": " ".join(("H" if w[0x3ef8 + 2 * c] & 8 else "") + ("L" if w[0x3ef8 + 2 * c] & 4 else "") + ("S" if w[0x3ef8 + 2 * c] & 0x10 else "") + ("F" if w[0x3ef9 + 2 * c] & 2 else "") or "-" for c in range(4)),
            "dp00": bytes(w[0:4]).hex(),
+           "mon st": " ".join("%02x%02x%02x%02x" % (w[0x3ee4+m], w[0x3ee5+m], w[0x3ef8+m], w[0x3ef9+m]) for m in (8, 10, 12)),
+           "mon block": " ".join("%02x%02x%02x%02x" % (w[0x331c+m], w[0x331d+m], w[0x3330+m], w[0x3331+m]) for m in (8, 10, 12)),
            "seizure": "".join("z" if w[0x3ee5 + 2 * c] & 0x40 else "-" for c in range(4)), "undead": "".join("u" if w[0x3c95 + 2 * c] & 0x80 else "-" for c in range(4)),
            "condemned": "".join("c" if w[0x3ee5 + 2 * c] & 0x01 else "-" for c in range(4)),
            "c1 rows": "".join(str(w[0x2ec5 + 0x20 * c] & 1) for c in range(4)), "waits": tuple(w[0x3219 + 2 * n] for n in (0, 1, 2, 3, 4, 5, 6)), "others hp": (h.core.read_u16(0x3bf4 + 10), h.core.read_u16(0x3bf4 + 12)), "monsters dead": "".join("D" if w[0x3ee4 + 8 + 2 * n] & 0x80 else "-" for n in range(3)), "monsters present": "%02x" % w[0x3a75], "his evade byte": w[0x3b54 + 8], "his null/absorb": "%02x %02x" % (w[0x3bcd + 8], w[0x3bcc + 8])}
@@ -82,5 +85,6 @@ for frame in range(0, int(frames), 2):
             print(frame, key + ":", text)
     prev = cur
     if E("STATE") and frame in [int(v) for v in E("STATE").split(",")]: print(frame, "state b0", bytes(w[0xb0:0xc0]).hex(), "11a0", bytes(w[0x11a0:0x11b0]).hex(), "3a28", bytes(w[0x3a28:0x3a30]).hex(), "3a7a", bytes(w[0x3a7a:0x3a90]).hex(), "32f4", bytes(w[0x32f4:0x3308]).hex(), "3410", bytes(w[0x3410:0x3418]).hex(), "f0", bytes(w[0xf0:0x100]).hex(), "2c6e", bytes(w[0x2c6e:0x2c8e]).hex())
+    if E("DUMP") and frame in [int(v) for v in E("DUMP").split(":")[2].split(",")]: print(frame, "dump", bytes(w[int(E("DUMP").split(":")[0], 16):][:int(E("DUMP").split(":")[1])]).hex())
     if E("BEACON") and frame % 2 == 0 and (any(w[0x1e00:0x1e08]) or frame >= int(frames) - 4): print(frame, "beacon", bytes(w[0x1e00:0x1e08]).hex(), "88d3 %s 7bae %02x 13 %02x 14 %02x" % (bytes(w[0x88d3:0x88d7]).hex(), w[0x7bae], w[0x13], w[0x14]), "b5 %02x 3a7c %02x 3a7d %02x 3411 %02x 3412 %02x" % (w[0xb5], w[0x3a7c], w[0x3a7d], w[0x3411], w[0x3412]), "c1 q", bytes(w[0x2d6e:0x2d8e]).hex(), "ptr76 %02x%02x ptr78 %02x%02x" % (w[0x77], w[0x76], w[0x79], w[0x78]), "at78", bytes(w[w[0x78] + 256 * w[0x79]:][:8]).hex()); w[0x1e00:0x1e08] = bytes(8)
     if w[0x3ee4 + 8] == 0xff and w[0x3ee5 + 8] == 0xff: print(frame, "the battle is over"); break
