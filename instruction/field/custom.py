@@ -534,3 +534,96 @@ class LongCall(_Instruction):
         LongCall.__init__ = (lambda self, function_address, arg = 0 :
                              super().__init__(opcode, function_address.to_bytes(3, "little"), arg))
         self.__init__(function_address, arg)
+
+class SaveAllFiles(_Instruction):
+    # the game as it is now is written to all three save files, where the party stands: what
+    # the menu's save does for one (C3/151D), after what the field does before it opens the
+    # menu (C0/C6CD: the party's place and facing, and every object's, go to the saved data).
+    # for an event whose cost must not be undone by loading a file. opcode 0x4a (the game has a
+    # handler there that no event uses)
+    def __init__(self):
+        SAVED, SAVED_SIZE, SRAM, FILES, FILE_OFFSETS = 0x1600, 0x0a00, 0x306000, 3, [0x0000, 0x0a00, 0x1400]
+        CHECKSUM = SAVED_SIZE - 2
+        time, saved_time, timers, saved_timers, TIMERS_SIZE = 0x021b, 0x1863, 0x1188, 0x1fa8, 0x18
+        last_altered, last_viewed, MARKERS, MARKER = 0x307ff0, 0x0224, 0x307ff8, 0xe41b
+        sum_low, sum_high = 0x1e, 0x1f          # scratch
+        copy = []
+        for offset in FILE_OFFSETS:
+            copy += [
+                asm.LDX(offset, asm.IMM16),
+                asm.LDY(0x0000, asm.IMM16),
+                f"COPY_{offset}",
+                asm.LDA(SAVED, asm.ABS_Y),
+                asm.STA(SRAM, asm.LNG_X),
+                asm.INX(),
+                asm.INY(),
+                asm.CPY(SAVED_SIZE, asm.IMM16),
+                asm.BNE(f"COPY_{offset}"),
+            ]
+        save = Write(Bank.F0, [
+            asm.LDY(time, asm.ABS),             # the time played
+            asm.STY(saved_time, asm.ABS),
+            asm.LDA(time + 2, asm.ABS),
+            asm.STA(saved_time + 2, asm.ABS),
+            asm.LDX(0x0000, asm.IMM16),         # the events' timers
+            "TIMER",
+            asm.LDA(timers, asm.ABS_X),
+            asm.STA(saved_timers, asm.ABS_X),
+            asm.INX(),
+            asm.CPX(TIMERS_SIZE, asm.IMM16),
+            asm.BNE("TIMER"),
+            asm.STZ(sum_low, asm.DIR),          # the checksum (as C3/19D1: the carry is clear at each byte)
+            asm.STZ(sum_high, asm.DIR),
+            asm.LDX(0x0000, asm.IMM16),
+            asm.CLC(),
+            "SUM",
+            asm.LDA(SAVED, asm.ABS_X),
+            asm.ADC(sum_low, asm.DIR),
+            asm.STA(sum_low, asm.DIR),
+            asm.LDA(0x00, asm.IMM8),
+            asm.ADC(sum_high, asm.DIR),
+            asm.STA(sum_high, asm.DIR),
+            asm.INX(),
+            asm.CPX(CHECKSUM, asm.IMM16),
+            asm.BNE("SUM"),
+            asm.LDX(sum_low, asm.DIR),
+            asm.STX(SAVED + CHECKSUM, asm.ABS),
+        ] + copy + [
+            asm.LDA(0x01, asm.IMM8),            # the first file is the last one saved and looked at
+            asm.STA(last_altered, asm.LNG),
+            asm.STA(last_viewed, asm.ABS),
+            asm.A16(),
+            asm.LDA(MARKER, asm.IMM16),         # the files are there
+        ] + [asm.STA(MARKERS + 2 * index, asm.LNG) for index in range(FILES + 1)] + [
+            asm.TDC(),
+            asm.A8(),
+            asm.RTL(),
+        ], "save all files")
+
+        objects_party_bits, objects_layers, objects_positions = 0x7091, 0x6f21, 0x6e88
+        camera, saved_camera, position, saved_position = 0x0541, 0x1f66, 0xaf, 0x1fc0
+        party_object, saved_party_object, object_facing, saved_facing = 0x0803, 0x1fa6, 0x087f, 0x1f68
+        src = [
+            asm.JSR(objects_party_bits, asm.ABS),
+            asm.JSR(objects_layers, asm.ABS),
+            asm.JSR(objects_positions, asm.ABS),
+            asm.LDX(camera, asm.ABS),
+            asm.STX(saved_camera, asm.ABS),
+            asm.LDX(position, asm.DIR),
+            asm.STX(saved_position, asm.ABS),
+            asm.LDX(party_object, asm.ABS),
+            asm.STX(saved_party_object, asm.ABS),
+            asm.LDA(object_facing, asm.ABS_X),
+            asm.STA(saved_facing, asm.ABS),
+            asm.JSL(save.start_address_snes),
+            asm.LDA(0x01, asm.IMM8),        # command size
+            asm.JMP(0x9b5c, asm.ABS),       # next command
+        ]
+        space = Write(Bank.C0, src, "custom save all files command")
+        address = space.start_address
+
+        opcode = 0x4a
+        _set_opcode_address(opcode, address)
+
+        SaveAllFiles.__init__ = lambda self : super().__init__(opcode)
+        self.__init__()

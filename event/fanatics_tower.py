@@ -38,19 +38,72 @@ class FanaticsTower(Event):
 
     def final_boss_hint_mod(self):
         # with -fb, what the man on the first floor sells for 100000 gp is who the final boss is (a
-        # random one too, which may be kefka), in the style of the hint it replaces
-        OFFER_DIALOG, HINT_DIALOG = 2248, 2249
+        # random one too, which may be kefka), in the style of the hint it replaces: he tells it
+        # and hands over the secret book (objectives/results/secret_book.py), which says the same.
+        # the game is saved to all three files as he is paid, so that the price cannot be had
+        # back by loading one (not with -nosaves: there are no files). with the book, he tells it
+        # again for nothing
+        import importlib
+        secret_book = importlib.import_module("objectives.results.secret_book")
         from final_boss.final_boss import FinalBoss
+        OFFER_DIALOG, HINT_DIALOG = 2248, 2249
+        NPC_EVENT_START, NPC_EVENT_END = 0xc51ff, 0xc5229
+        NOT_ENOUGH_GP_BIT, NOT_ENOUGH_GP = 0x1be, 0xb69ff     # (set by RemoveGP; "not enough money.")
+        PRICE = [60000, 40000]              # (an amount is 16 bits)
+
         boss = final_boss.get()
-        scoop = "Hooey!!!! <wait 60 frame><line>Right, here's the scoop:<line>"
         if type(boss) is FinalBoss:
-            hint = "Atop Kefka's Tower waits… Kefka!<page>Whad'ya expect me to say?<end>"
+            hint = "Atop Kefka's Tower waits… Kefka!<page>Whad'ya expect me to say?"
         else:
             hint = ("Atop Kefka's Tower waits someone who ain't Kefka…"
-                    f"<page>…they call {boss.HINT_PRONOUN} {boss.HINT_NAME or boss.NAME}.<end>")
-        self.dialogs.set_text(HINT_DIALOG, scoop + hint)
-        self.dialogs.set_text(OFFER_DIALOG, ("For 100000 GP I'll tell ya a big secret!"
-                                             "<line><choice> (Hand over 100000 GP!)<line><choice> (No way!)<end>"))
+                    f"<page>…they call {boss.HINT_PRONOUN} {boss.HINT_NAME or boss.NAME}.")
+        saves = not self.args.no_saves
+        offer = "For 100000 GP ya get my Secret Book, and the big secret in it!"
+        if saves:
+            offer += "<page>No take-backs: I write the deal into all three of yer save files."
+        offer += "<page>Whad'ya say?<line><choice> (Hand over 100000 GP!)<line><choice> (No way!)<end>"
+        received = "<page>It's all in the book. It's yers!<line>Received “Secret Book”!"
+        if saves:
+            received += "<line>(The game was saved to all three files.)"
+        self.dialogs.set_text(OFFER_DIALOG, offer)
+        self.dialogs.set_text(HINT_DIALOG, "Hooey!!!! <wait 60 frame><line>Right, here's the scoop:<line>" + hint + received + "<end>")
+        again_dialog = self.dialogs.allocate_dialog("Ya got my book, don't ya? Fine, once more:<line>" + hint + "<end>")
+        secret_book.text_mod()
+
+        src = [
+            field.BranchIfEventBitSet(secret_book.RARE_ITEM_BIT, "AGAIN"),
+            field.DialogBranch(OFFER_DIALOG, dest1 = "PAY", dest2 = field.RETURN),
+            field.Return(),
+
+            "PAY",
+            field.RemoveGP(PRICE[0]),
+            field.BranchIfEventBitSet(NOT_ENOUGH_GP_BIT, NOT_ENOUGH_GP),
+            field.RemoveGP(PRICE[1]),
+            field.BranchIfEventBitSet(NOT_ENOUGH_GP_BIT, "REFUND"),
+            field.SetEventBit(secret_book.RARE_ITEM_BIT),
+        ]
+        if saves:
+            src += [
+                field.SaveAllFiles(),
+            ]
+        src += [
+            field.Dialog(HINT_DIALOG),
+            field.Return(),
+
+            "REFUND",
+            field.AddGP(PRICE[0]),
+            field.Branch(NOT_ENOUGH_GP),
+
+            "AGAIN",
+            field.Dialog(again_dialog),
+            field.Return(),
+        ]
+        hint_event = Write(Bank.CC, src, "fanatics tower final boss hint")
+
+        space = Reserve(NPC_EVENT_START, NPC_EVENT_END, "fanatics tower hint npc", field.NOP())
+        space.write(
+            field.Branch(hint_event.start_address),
+        )
 
     def gau_magic_mod(self):
         # normally only the Fight command replaces magic, causing Gau to only have Item.

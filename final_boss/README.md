@@ -27,7 +27,7 @@
 
 Two ways for a seed to let the player find out before the fight. Both work with `-fb random`.
 
-**The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower who sells a hint for 100000 GP tells who the final boss is: "Atop Kefka's Tower waits someone who ain't Kefka… …they call him Atmorpheus." If a random boss turns out to be Kefka: "Atop Kefka's Tower waits… Kefka! Whad'ya expect me to say?" His offer reads "For 100000 GP I'll tell ya a big secret!" Without `-fb` he offers and sells the game's own hint.
+**The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower sells his Secret Book for 100000 GP: he tells who the final boss is ("Atop Kefka's Tower waits someone who ain't Kefka… …they call him Kijin."; for Kefka, including a random boss that came out as Kefka, he says so) and hands over the Secret Book, the rare item that says the same. **As he is paid the game is saved to all three files**, where the party stands, so the price cannot be had back by loading a file; he says so before the choice. With `-nosaves` nothing is saved. Whoever has the Secret Book, bought from him or from an objective, is told again for nothing.
 
 **The Secret Book.** An objective result, `Secret Book` (result 76; for example `-oa 76.1.1.2.1.1` gives it for recruiting one character), puts the rare item "Secret Book" in the Rare items menu. Its description is a line from the book, in quotes, that names the final boss: “Atop Kefka's Tower waits… / Atmorpheus”, or “Atop Kefka's Tower waits… / Kefka! Who did ya expect?” when it is Kefka (with or without `-fb`). A random result is never the Secret Book. It is the game's "Books" item, which the randomizer never gives (`objectives/results/secret_book.py`).
 
@@ -1045,6 +1045,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-22**
 
+- **The Fanatics' Tower hint is a purchase that cannot be undone.** The man sells the Secret Book with the hint; paying him saves the game to all three files (not with `-nosaves`); with the book he repeats the hint for nothing. New field command `SaveAllFiles` (opcode 0x4a, `instruction/field/custom.py`): the menu's save, for all three files, where the party stands.
 - **CTRL/ALT/DEL: the eye poke.** Each of the three, the first time it is hit with a quarter of its HP or less, pokes another in the eye: that one is muddled (immune or not), acts at once on the wrong side, and is then hit by one of the others ("Reboot!"), which ends it. A cue for counting damage, and some chaos. See its section.
 - **CTRL/ALT/DEL: balance, from playtesting.** CTRL: Harvester on all three; Sun Bath (all three) for Cure 2; Kitty (all three) for R.Polarity. ALT: R.Polarity for Rippler; can be given instant death. DELETE: Shock for Fire 3, Blow Fish for Fire Ball, Quake for Surge, Meteor for turn 4's S. Cross, Rage for Demi; speed 0.6x to 1.0x, battle power 0.8x to 0.9x; muddled it has S. Cross, Meteor, Quartr, Battle.
 - A boss can have more choice values than the 33 (`CHOICE_VALUES` of its class): CTRL/ALT/DEL has 40.
