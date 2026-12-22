@@ -609,6 +609,9 @@ class FinalBoss:
         set_bank(SPRITES_BANK_USERS, lists_space)
         sprite_pointers = list(((lists_space.start_address + len(all_lists)) & 0xffff).to_bytes(2, "little")) * MONSTERS
         self._small_sprites_mod(small)
+        widths = [width for _, _, width, _ in rectangles]
+        self._flipped_sprites_mod([(widths[index // MONSTER_SPRITES] * 8 - (16 if is_small else 32)) & 0xff
+                                   for index, is_small in enumerate(small)])
         self._helpers_death_mod(boss_height, rectangles[1 : 1 + helpers] if death_without_helpers else None)
 
         pieces_space = Write(Bank.F0, pieces, "final boss: monster sprites")
@@ -741,6 +744,53 @@ class FinalBoss:
         # whether the giant sprite has anything in the size x size tiles from this row and column
         pixels = self.giant_sprite_pixels
         return any(any(pixels_row[column * 8 : (column + size) * 8]) for pixels_row in pixels[row * 8 : (row + size) * 8])
+
+    def _flipped_sprites_mod(self, mirrored):
+        # a monster that faces the other way (muddled, controlled) has its sprites mirrored: each
+        # at (the monster's width - 32 - its x), C1/3F3D, for sprites of 32 pixels and the width
+        # of the monster's own graphics. with the helpers' mold the width is the rectangle's and
+        # some sprites are 16 pixels: each at (mirrored - its x), mirrored being 16 bytes for
+        # each monster of the formation (the rectangle's width less the sprite's)
+        # a = the sprite's x. 8 bit a, 16 bit x and y. $14 = the monster + 1, $12 = 17 - which of its sprites
+        MIRROR_START, MIRROR_END = 0x13f3d, 0x13f45
+        assert Read(MIRROR_START, MIRROR_END) == [0x49, 0xff, 0x1a, 0x38, 0xe9, 0x20, 0x18, 0x65, 0x10]
+        mold, monster, sprites_left, width, RECORDS = 0x2000, 0x14, 0x12, 0x10, 0x11
+
+        table = Write(Bank.F0, mirrored, "final boss: mirrored sprites")
+        space = Write(Bank.F0, [
+            asm.PHA(),
+            asm.LDA(mold, asm.ABS),
+            asm.CMP(HELPERS_MOLD, asm.IMM8),
+            asm.BNE("AS_IT_IS"),
+            asm.PHX(),
+            asm.TDC(),
+            asm.LDA(monster, asm.DIR),
+            asm.DEC(),
+            asm.ASL(), asm.ASL(), asm.ASL(), asm.ASL(),
+            asm.CLC(),
+            asm.ADC(RECORDS, asm.IMM8),
+            asm.SEC(),
+            asm.SBC(sprites_left, asm.DIR),
+            asm.TAX(),                          # monster * 16 + which of its sprites
+            asm.LDA(table.start_address_snes, asm.LNG_X),
+            asm.PLX(),
+            asm.SEC(),
+            asm.SBC(0x01, asm.S),
+            asm.STA(0x01, asm.S),
+            asm.PLA(),
+            asm.RTL(),
+            "AS_IT_IS",
+            asm.PLA(),
+            asm.EOR(0xff, asm.IMM8),
+            asm.INC(),
+            asm.SEC(),
+            asm.SBC(0x20, asm.IMM8),
+            asm.CLC(),
+            asm.ADC(width, asm.DIR),
+            asm.RTL(),
+        ], "final boss: a mirrored monster's sprites")
+        Reserve(MIRROR_START, MIRROR_END, "final boss: mirrored sprite's x", asm.NOP()).write(
+            asm.JSL(space.start_address_snes))
 
     def _small_sprites_mod(self, small):
         # where a monster's sprite is given its size bit (and the high bit of its x), in the two

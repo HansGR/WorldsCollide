@@ -11,7 +11,7 @@ class CtrlAltDel(FinalBoss):
     # ctrl is the final boss's enemy (the final death is its), alt and delete are its helpers
     #
     #   Goner       Regenerate: life 2's looks. the one that died is back
-    #   Revenger    OverClock: wallchange's looks. the others' waits to act are over
+    #   Revenger    OverClock: haste2's looks, on the others. their waits to act are over
     #   Confusion   Desync: sand storm's looks. what each of the party was about to do is dropped, and their waits start over
     #   HyperDrive  Execute: l.5 doom's looks. 9999 to each of the party with an eighth of their hp or less
     NAME = "CTRL"
@@ -23,12 +23,16 @@ class CtrlAltDel(FinalBoss):
     HELPER_SKETCHES = ["Slow 2", "Ultima"]
     # hp, and their stats as final kefka's times these: magic power, battle power, speed, defense, magic defense
     HP = [42000, 31000, 22000]
-    MP = 2 ** 16 - 1
+    # (not 65535: the control menu adds 1 to a monster's mp to see what it can pay for, C2/373B,
+    # and with 65535 that is none: nothing of what ctrl has when controlled could be chosen)
+    MP = 2 ** 16 - 2
     STATS = [(0.8, 0.7, 0.5, 1.0, 0.8), (1.0, 0.6, 0.5, 1.0, 1.0), (0.9, 0.8, 0.6, 1.2, 1.0)]
     ICE, BOLT, PEARL = 0x02, 0x04, 0x20     # elements
     HALF = [ICE, BOLT, PEARL]
     STEALS = ["Ice Shld", "Thunder Shld", "Flame Shld"]
-    VULNERABLE = [["clear", "slow"], ["muddle", "stop", "clear"], ["death", "slow"]]    # statuses (and ctrl can be controlled)
+    # statuses (and ctrl can be controlled). slow and haste go together: one immune to either
+    # is made immune to both as the battle starts (C2/26BA)
+    VULNERABLE = [["clear", "slow", "haste"], ["muddle", "stop", "clear"], ["death", "slow", "haste"]]
     CONTROLLED = [["Battle", "Revenger", "Haste2", "Big Guard"], ["Confusion", "Battle", "Battle", "Slow 2"], ["Battle"] * 4]
     DELETE_SPECIAL = "Sleep"                # delete's special attack is this enemy's ("calmness")
 
@@ -51,7 +55,7 @@ class CtrlAltDel(FinalBoss):
     HELPER_POSITIONS = [(9, 9), (5, 3)]
 
     REGENERATE, REGENERATE_NAME, REGENERATE_LOOKS = "Goner", "Regenerate", "Life 2"
-    OVERCLOCK, OVERCLOCK_NAME, OVERCLOCK_LOOKS = "Revenger", "OverClock", "WallChange"
+    OVERCLOCK, OVERCLOCK_NAME, OVERCLOCK_LOOKS = "Revenger", "OverClock", "Haste2"
     DESYNC, DESYNC_NAME, DESYNC_LOOKS = "Confusion", "Desync", "Sand Storm"
     EXECUTE, EXECUTE_NAME, EXECUTE_LOOKS, EXECUTE_SOURCE = "HyperDrive", "Execute", "L.5 Doom", "Shrapnel"
     NO_DAMAGE_SOURCE = "Targeting"          # an attack that shows who and does no more
@@ -61,6 +65,7 @@ class CtrlAltDel(FinalBoss):
     TARGETS_BYTE, ELEMENT_BYTE, FLAGS1_BYTE, FLAGS2_BYTE, FLAGS3_BYTE = 0, 1, 2, 3, 4
     MP_BYTE, POWER_BYTE, FLAGS4_BYTE, HIT_RATE_BYTE, EFFECT_BYTE, STATUS_BYTE = 5, 6, 7, 8, 9, 10
     ONE_TARGET, SOME_TARGETS = 0x43, 0x63   # shock wave's, shrapnel's (the script says who)
+    OWN_SIDE = 0x2e                         # big guard's: all of the side of the one who uses it
     NO_DEFENSE, NO_SPLIT = 0x20, 0x40       # of flags 1
     NOT_DODGED = 0x20                       # of flags 3
     NO_EFFECT = 0xff
@@ -68,7 +73,7 @@ class CtrlAltDel(FinalBoss):
 
     # script
     DEAD, HP_BELOW, HIT, BIT_SET = 0x12, 0x06, 0x05, 0x14      # conditions
-    SELF, ONE_MONSTER, ALL_CHARACTERS, ONE_CHARACTER = 0x36, 0x3a, 0x43, 0x44      # targets
+    SELF, OTHER_MONSTERS, ONE_MONSTER, ALL_CHARACTERS, ONE_CHARACTER = 0x36, 0x37, 0x3a, 0x43, 0x44      # targets
     ITSELF_BACK = 0xf0                      # a target of their own (choices_mod)
     CLEAR_BIT = 0x02
     BACK_ANIMATION, WITH_ALL_HP = 1, 0x00   # of the script's command that changes who is in the battle
@@ -128,7 +133,7 @@ class CtrlAltDel(FinalBoss):
         def attacks(*names):
             return [name_id[name] for name in names]
         regenerate, nothing, battle = attacks(self.REGENERATE, "Nothing", "Battle")
-        overclock = (name_id[self.OVERCLOCK], self.SELF)
+        overclock = (name_id[self.OVERCLOCK], self.OTHER_MONSTERS)    # (shown on those it hurries)
         desync = (name_id[self.DESYNC], self.ALL_CHARACTERS)
         execute = (name_id[self.EXECUTE], self.ALL_CHARACTERS)
         def ally(name):                         # on one of the three, itself too
@@ -217,12 +222,15 @@ class CtrlAltDel(FinalBoss):
         def put(attack, byte, *values):
             data.rom.set_bytes(attack + byte, list(values))
 
-        # regenerate, overclock: no more than their looks and name, on the one who casts them (attacks_mod does them)
-        for attack, name, looks in ((self.REGENERATE, self.REGENERATE_NAME, self.REGENERATE_LOOKS),
-                                    (self.OVERCLOCK, self.OVERCLOCK_NAME, self.OVERCLOCK_LOOKS)):
+        # regenerate, overclock: no more than their looks and name (attacks_mod does them).
+        # regenerate on the one who casts it; overclock on all of its side, which is the party
+        # for one who sketched it (a sketched attack is aimed by its data) or controls ctrl
+        for attack, name, looks, targets in (
+                (self.REGENERATE, self.REGENERATE_NAME, self.REGENERATE_LOOKS, self.ONE_TARGET),
+                (self.OVERCLOCK, self.OVERCLOCK_NAME, self.OVERCLOCK_LOOKS, self.OWN_SIDE)):
             address = self.new_attack_mod(data, name_id[attack], name_id[self.NO_DAMAGE_SOURCE], name,
                                           animation_source = name_id[looks])
-            put(address, self.TARGETS_BYTE, self.ONE_TARGET)
+            put(address, self.TARGETS_BYTE, targets)
             put(address, self.MP_BYTE, 0)
             put(address, self.EFFECT_BYTE, self.NO_EFFECT)
 
@@ -244,9 +252,14 @@ class CtrlAltDel(FinalBoss):
         put(execute, self.MP_BYTE, 0)
         put(execute, self.HIT_RATE_BYTE, 0)
 
-        # controlled (and muddled), they have these
+        # controlled (and muddled), they have these. in both of the tables: the game's own, which
+        # it reads for one that is muddled (and for one that is controlled, without -scia), and
+        # the copy that -scia has it read for one that is controlled (data/controls.py)
+        from data.controls import Controls
         for enemy, controlled in zip([self.enemy_id] + self.HELPER_ENEMIES, self.CONTROLLED):
-            data.controls.controls[enemy].attack_data_array = [name_id[name] for name in controlled]
+            attacks = [name_id[name] for name in controlled]
+            data.controls.controls[enemy].attack_data_array = attacks
+            data.rom.set_bytes(Controls.ATTACKS_DATA_START + enemy * Controls.ATTACKS_DATA_SIZE, attacks)
 
     def battle_mod(self):
         from final_boss.grampaluma import Grampaluma
@@ -316,8 +329,6 @@ class CtrlAltDel(FinalBoss):
 
         src = [
             Read(APPLY_START, APPLY_END),
-            asm.CPX(FIRST, asm.IMM8),
-            asm.BLT("DONE"),
             asm.LDA(enemy_ids + FIRST, asm.ABS),
             asm.CMP(self.enemy_id, asm.IMM16),
             asm.BNE("DONE"),
@@ -325,6 +336,29 @@ class CtrlAltDel(FinalBoss):
             asm.A8(),
             asm.STX(itself, asm.DIR),
             asm.LDA(attack, asm.DIR),
+            asm.CPX(FIRST, asm.IMM8),
+            asm.BGE("THEIRS"),
+            # one of the party, who sketched it: overclock is the party's then
+            asm.CMP(name_id[self.OVERCLOCK], asm.IMM8),
+            asm.BNE("OURS"),
+            asm.LDY(LAST_CHARACTER, asm.IMM8),
+            "OTHER_CHARACTER",
+            asm.CPY(itself, asm.DIR),
+            asm.BEQ("NOT_OTHER_CHARACTER"),
+            asm.LDA(masks, asm.ABS_Y),
+            asm.BIT(present, asm.ABS),
+            asm.BEQ("NOT_OTHER_CHARACTER"),     # (not there, or dead)
+            asm.LDA(wait + 1, asm.ABS_Y),
+            asm.BEQ("NOT_OTHER_CHARACTER"),     # (over already)
+            asm.LDA(0xff, asm.IMM8),
+            asm.STA(wait, asm.ABS_Y),
+            asm.STA(wait + 1, asm.ABS_Y),
+            "NOT_OTHER_CHARACTER",
+            asm.DEY(),
+            asm.DEY(),
+            asm.BPL("OTHER_CHARACTER"),
+            asm.BRA("OURS"),
+            "THEIRS",
             asm.CMP(name_id[self.REGENERATE], asm.IMM8),
             asm.BEQ("REGENERATE"),
             asm.CMP(name_id[self.OVERCLOCK], asm.IMM8),
