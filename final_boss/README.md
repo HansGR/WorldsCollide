@@ -878,11 +878,11 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 | Defense | 1.0x | 1.0x | 1.2x |
 | Magic defense | 0.8x | 1.0x | 1.0x |
 | Half damage from | ice | bolt | pearl |
-| Can be given | Clear, Slow; and it can be controlled | Muddle, Stop, Clear | instant death, Slow |
+| Can be given | Clear, Slow, Haste; and it can be controlled | Muddle, Stop, Clear | instant death, Slow, Haste |
 | Steal | Ice Shld | Thunder Shld | Flame Shld |
 | Sketch | OverClock | Slow 2 | Ultima |
 
-Of final Kefka's stats, at his level. All three float. They do not run out of MP.
+Of final Kefka's stats, at his level. All three float. They do not run out of MP (65534).
 
 ### Battle programs
 
@@ -930,7 +930,7 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 ### Attacks
 
 - **Regenerate** (Life 2's looks): the one that died is back, and casts it on itself. It comes back with all its HP, which Regenerate then lowers to the average HP of the others who live, when that is less.
-- **OverClock** (CTRL; WallChange's looks): the other two can act at once. Nothing for what they have already started.
+- **OverClock** (CTRL; Haste2's looks, on the other two): the other two can act at once. Nothing for what they have already started. Sketched, it is the party's: the others of the party can act at once.
 - **Desync** (ALT; Sand Storm's looks): what each of the party was about to do is dropped, their menus are closed, and their waits to act start over from none.
 - **Execute** (DELETE; L.5 Doom's looks): 9999 to each of the party who has an eighth of their most HP or less. Nothing to the others.
 - **Calmness** is DELETE's special attack: Sleep's, from the tier before.
@@ -941,7 +941,9 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 - Regenerate does not look for Life 3 first: one with Life 3 is brought back by it as the game does.
 - Desync starts all four waits over from none: the design's two at a quarter are not done (the game starts a wait over from none when it drops what someone was about to do).
 - Execute shows nothing on those it spares, not "miss".
-- Desync is Sand Storm in white: the sand is a few specks of the screen, so "static" is faint. OverClock has WallChange's sound.
+- Desync is Sand Storm in white: the sand is a few specks of the screen, so "static" is faint.
+- Slow and Haste go together in the game: CTRL and DELETE can be given both (ALT neither). CTRL's own Haste now takes on them.
+- Controlled, CTRL's OverClock, Haste2 and Big Guard are for its own side: the other two.
 - The sprites are the game's Veteran at its own size, not twice it: a formation's monsters share one sheet of graphics, and three at twice the size do not fit it.
 - CTRL is the final boss's enemy: the final death (the three crumble, the battle ends) is its, and is shown where it stands.
 
@@ -1031,6 +1033,15 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-22**
+
+- **Fixes to CTRL/ALT/DEL, from playtesting:**
+  - Slow did not take on CTRL and DELETE. The game makes anyone immune to Haste immune to Slow as well (C2/26BA): they can now be given both.
+  - Muddled or controlled, they were drawn split and out of place. A monster that faces the other way has its sprites mirrored as 32 pixel pieces in the width of its own graphics (C1/3F3D); these are partly 16 pixel pieces in a rectangle of a shared sheet. Mirrored now within the rectangle, by each piece's size (`_flipped_sprites_mod`, for every boss with helpers).
+  - Controlled, CTRL's menu was "Battle, Special", greyed out, and the game could not go on. Two causes: its list was written only to the copy of the table that `-scia` reads (the game's own is read without it, and for the muddled), and with 65535 MP nothing can be paid for in that menu (it adds 1, C2/373B). Its MP is 65534 and the list is in both tables: Battle, OverClock, Haste2, Big Guard, all of which can be chosen.
+  - Sketched, OverClock was shown on CTRL and did nothing. It is aimed at the side of whoever uses it (Big Guard's targeting) and gives the rest of the party their turns at once.
+  - OverClock was shown on CTRL alone (WallChange's looks). It is shown on the two it hurries, with Haste2's looks.
 
 **2026-12-21**
 
