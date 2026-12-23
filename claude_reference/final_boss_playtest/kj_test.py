@@ -55,6 +55,14 @@ for frame in range(0, int(frames), 2):
             if frame >= int(f.split("-")[0]) and frame <= int(f.split("-")[-1]):
                 for n, v in enumerate(values.split(",")):
                     if v != "" and not w[0x3ee4 + 8 + 2 * n] & 0x80: h.core.write_u16(0x3bf4 + 8 + 2 * n, int(v))
+    if E("PHPS"):       # from-to:h0,h1,h2,h3 ; ... the party's hp (and most hp when larger), kept there
+        for part in E("PHPS").split(";"):
+            f, values = part.split(":")
+            if int(f.split("-")[0]) <= frame <= int(f.split("-")[-1]):
+                for c, v in enumerate(values.split(",")):
+                    if v != "" and w[0x3ed8 + 2 * c] != 0xff and not w[0x3ee4 + 2 * c] & 0x80:
+                        if h.core.read_u16(0x3c1c + 2 * c) < int(v): h.core.write_u16(0x3c1c + 2 * c, int(v))
+                        h.core.write_u16(0x3bf4 + 2 * c, int(v))
     if frame == 302 and E("PARTYHPNOW"):
         for c, v in enumerate(E("PARTYHPNOW").split(",")): h.core.write_u16(0x3bf4 + 2 * c, int(v))
     if E("POKE") and frame >= 600: w[int(E("POKE").split(":")[0], 16)] = int(E("POKE").split(":")[1], 16)
@@ -72,6 +80,7 @@ for frame in range(0, int(frames), 2):
            "marked": w[0x3eb4], "heals from": w[0x3eb5], "sum": w[0x3eb6] + 256 * w[0x3eb7], "flags": w[0x3eb0],
            "his mp": h.core.read_u16(0x3c08 + 8), "party mp": tuple(h.core.read_u16(0x3c08 + 2 * c) for c in range(4)),
            "party haste/slow/stop/frozen": " ".join(("H" if w[0x3ef8 + 2 * c] & 8 else "") + ("L" if w[0x3ef8 + 2 * c] & 4 else "") + ("S" if w[0x3ef8 + 2 * c] & 0x10 else "") + ("F" if w[0x3ef9 + 2 * c] & 2 else "") or "-" for c in range(4)),
+           "party st": " ".join("%02x%02x%02x%02x" % (w[0x3ee4+2*c], w[0x3ee5+2*c], w[0x3ef8+2*c], w[0x3ef9+2*c]) for c in range(4)),
            "dp00": bytes(w[0:4]).hex(),
            "vars23": "%02x %02x" % (w[0x3eb2], w[0x3eb3]),
            "mon st": " ".join("%02x%02x%02x%02x" % (w[0x3ee4+m], w[0x3ee5+m], w[0x3ef8+m], w[0x3ef9+m]) for m in (8, 10, 12)),
