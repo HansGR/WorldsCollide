@@ -350,7 +350,7 @@ class Number060(FinalBoss):
                 asm.BLT("SECOND"),
             ]
         else:
-            # with -sfb its hp and mp are scaled to the party's level as the battle starts: the
+            # with -sfb its hp and mp are scaled as the battle starts (by the seed's hp/mp scaling flag): the
             # thresholds are the same parts of what it then has at most (in 256ths)
             most_hp, most_mp = 0x3c1c, 0x3c30
             part, PARTS = 0xee, 256             # (a scratch word of the script reader)
