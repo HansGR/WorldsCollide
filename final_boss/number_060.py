@@ -5,22 +5,22 @@ from final_boss.final_boss import FinalBoss, ABILITY_DATA_START
 
 class Number060(FinalBoss):
     # number 060, of the extended catalog (asked for by name: never the random final boss). a
-    # design from the community: magimaster, with 2500 mp, which dies without mp. what it casts
+    # design from the community: magimaster, with 4500 mp, which dies without mp. what it casts
     # costs it twice (the second time shown as a number on it), and its own oblivion burns its
     # mp too. three stages by its hp (the second also by its mp), which it can go back through
     # when healed: it takes 3/4 of hp damage in the second and 1/2 in the third
     #
-    #   Goner       Oblivion: merton's looks. water and wind on everyone, itself too, and 100 to 150 mp from each
-    #   Revenger    Transience: haste on itself; then (Clear) condemned and 250 mp for each of the party
+    #   Goner       Oblivion: merton's looks. water and wind on everyone, itself too, and 75 to 125 mp from each
+    #   Revenger    Transience: haste on itself; then (Clear) condemned for each of the party
     #   HyperDrive  Death Pact: roulette's looks. one of the party is undead (not brought back) and has seizure, for the battle
     #   Confusion   PhaseShift: slow 2's looks. those with haste are stopped or frozen, those with slow get haste
     NAME = "Number 060"
     SKETCH = "Rasp"
-    HP, MP = 2 ** 16 - 1, 2500
-    MAGIC, BATTLE_POWER, DEFENSE, MAGIC_DEFENSE, EVASION = 1.1, 1.1, 1.2, 1.1, 1.1      # of final kefka's
+    HP, MP = 2 ** 16 - 1, 4500
+    MAGIC, BATTLE_POWER, DEFENSE, MAGIC_DEFENSE, EVASION, SPEED = 1.1, 1.1, 1.2, 1.1, 1.1, 1.1     # of final kefka's
     THIRD_STAGE_EVASION = 1.2
     STEAL = "Thunder Shld"
-    FIRE, ICE, BOLT, WIND, WATER = 0x01, 0x02, 0x04, 0x10, 0x80     # elements
+    BOLT, WIND, WATER = 0x04, 0x10, 0x80    # elements
     SOURCE = "MagiMaster"                   # its sprite, in the palette below
     # (from the picture of it that came with the design: the game's sprite recoloured, twice the size)
     PALETTE = [(0, 0, 0), (0, 0, 0), (24, 23, 26), (31, 29, 28), (11, 12, 16), (19, 20, 25), (12, 9, 7), (9, 16, 6),
@@ -31,18 +31,19 @@ class Number060(FinalBoss):
     TRANSIENCE_SECOND, TRANSIENCE_SECOND_SOURCE = "Clear", "Condemned"
     DEATH_PACT, DEATH_PACT_NAME, DEATH_PACT_SOURCE, DEATH_PACT_LOOKS = "HyperDrive", "Death Pact", "Targeting", "Roulette"
     PHASESHIFT, PHASESHIFT_NAME, PHASESHIFT_SOURCE = "Confusion", "PhaseShift", "Slow 2"
-    OBLIVION_POWER, OBLIVION_MP, OBLIVION_BURNS, OBLIVION_BURNS_MORE = 110, 150, 100, 51    # mp from each: 100 to 150
-    TRANSIENCE_MP, TRANSIENCE_RESTORES = 75, 250
-    DEATH_PACT_MP, PHASESHIFT_MP = 150, 100
+    OBLIVION_POWER, OBLIVION_MP, OBLIVION_BURNS, OBLIVION_BURNS_MORE = 110, 254, 75, 51     # mp from each: 75 to 125
+    TRANSIENCE_MP = 75
+    DEATH_PACT_MP, PHASESHIFT_MP = 225, 200
     BLUE = (8, 14, 31)                      # the hue of oblivion and phaseshift
     # where condemned counts from, in its battle: 15 to 35 (negarapa's condemned_count_mod, with no stamina)
     CONDEMNED_COUNT, CONDEMNED_COUNT_RANGE, CONDEMNED_STAMINA_SHIFT = 15, 21, 8
-    SECOND_STAGE_HP, THIRD_STAGE_HP, SECOND_STAGE_MP = 55000, 35000, 2000      # at these or below
+    SECOND_STAGE_HP, THIRD_STAGE_HP, SECOND_STAGE_MP = 55000, 35000, 3500      # at these or below
 
     # attack data
     TARGETS_BYTE, ELEMENT_BYTE, FLAGS1_BYTE, FLAGS2_BYTE, FLAGS3_BYTE = 0, 1, 2, 3, 4
     MP_BYTE, POWER_BYTE, FLAGS4_BYTE, HIT_RATE_BYTE, EFFECT_BYTE, STATUS_BYTE = 5, 6, 7, 8, 9, 10
     ONE_TARGET, SOME_TARGETS = 0x43, 0x63   # shock wave's, shrapnel's (the script says who)
+    NOT_REFLECTED = 0x02                    # of flags 2
     NOT_DODGED = 0x20                       # of flags 3
     NO_EFFECT, PHASESHIFT_EFFECT = 0xff, 0x45       # (0x45: a special effect that does nothing in the game)
 
@@ -50,6 +51,7 @@ class Number060(FinalBoss):
     STAGE_AT_LEAST = 0x0a                   # a condition of its own (stage_condition_mod), in the place of one the game does not use
     HIT, VARIABLE_AT_LEAST, BIT_CLEAR = 0x05, 0x0d, 0x15
     SELF, ALL_CHARACTERS = 0x36, 0x43       # targets
+    AS_AIMED = 0x47                         # the game's own aim for the attack (a target named in a turn is the target of what follows in it, until another is)
     ONE_FOR_THE_PACT, SELF_WITHOUT_HASTE = 0xf0, 0xf1       # targets of its own (choices_mod)
     SET_BIT = 0x01
     # the battle's script variables (4 and up are kept from battle to battle: it sets its own
@@ -70,11 +72,12 @@ class Number060(FinalBoss):
         number.vigor = min(round(number.vigor * self.BATTLE_POWER), 255)    # (a monster's "vigor" is the power of its battle)
         number.defense = min(round(number.defense * self.DEFENSE), 255)
         number.magic_defense = min(round(number.magic_defense * self.MAGIC_DEFENSE), 255)
+        number.speed = min(round(number.speed * self.SPEED), 255)
         self.third_stage_evasion = min(round(number.evasion * self.THIRD_STAGE_EVASION), 127)
         number.evasion = min(round(number.evasion * self.EVASION), 127)
         self.evasion = number.evasion
         number.absorb_elements = 0
-        number.immune_elements = self.ICE
+        number.immune_elements = 0
         number.weak_elements = self.BOLT
         number.steal_rare = number.steal_common = item_id[self.STEAL]
         number.die_at_zero_mp = 1
@@ -94,6 +97,8 @@ class Number060(FinalBoss):
         transience = (name_id[self.TRANSIENCE], self.SELF)
         transience_second = (name_id[self.TRANSIENCE_SECOND], self.ALL_CHARACTERS)
         spells = attacks("Fire 3", "Ice 3", "Bolt 3", "Rasp", "Flare", "Pearl", "Meteor", "Bio", "CleanSweep")
+        def aimed(attack):
+            return (attack, self.AS_AIMED)
 
         # its choices (choices_mod: an attack value for each list). a list named with a + gives
         # what follows the pick of the list before it: transience's second part, and the second
@@ -108,22 +113,19 @@ class Number060(FinalBoss):
             "transience+"   : [transience_second],
             "rasp"          : [rasp],
             "after rasp"    : [(name_id["Rflect"], self.SELF)] + attacks("Bio", "Slow", "Fire 3"),
-            "third"         : [oblivion, merton, transience],
-            "third+"        : [nothing, nothing, transience_second],
             "fourth"        : attacks("Rasp", "Fire 3", "Bolt 3", "Ice 3"),
-            "fourth+"       : attacks("Meteor", "Ice 3", "Fire 3", "Bolt 3"),
+            "fourth+"       : attacks("Meteor", "Meteor", "Meteor", "Meteor"),
             "fifth"         : [(phaseshift, self.ALL_CHARACTERS), merton, oblivion] + attacks("Aero", "W Wind", "Meteor"),
             "sixth"         : [transience, rasp] + attacks("Slow 2", "Osmose"),
             "sixth+"        : [transience_second] + attacks("Quartr") + [nothing, nothing],
-            "seventh"       : attacks("Rasp", "Fire 3", "Bolt 3", "Ice 3"),
-            "seventh+"      : attacks("Rasp", "Ice 3", "Fire 3", "Bolt 3"),
+            "seventh"       : attacks("Quake") + [oblivion] + attacks("Flare"),
+            # (the third stage: after haste on itself, and the pact on one of the party, in the
+            # same turn, each is aimed as the game aims it)
             "haste"         : [(name_id["Haste"], self.SELF_WITHOUT_HASTE)],
-            "last 1"        : [merton, oblivion],
-            "last 2"        : [transience, oblivion],
-            "last 2+"       : [transience_second, nothing],
-            "last 3"        : attacks("GrandTrain") + [oblivion],
-            "last 4"        : attacks("Sour Mouth") + [oblivion],
-            "last 5"        : attacks("Ultima") + [oblivion],
+            "last 1"        : [aimed(oblivion)],
+            "last 2"        : [aimed(name_id["GrandTrain"]), aimed(oblivion)],
+            "last 3"        : [aimed(name_id["Sour Mouth"]), aimed(oblivion)],
+            "last 4"        : [aimed(name_id["Ultima"]), aimed(oblivion)],
             "hit 1"         : [battle, nothing, nothing],
             "hit 2"         : [battle, nothing],
             "hit 3"         : [battle, battle, battle, nothing],
@@ -164,19 +166,18 @@ class Number060(FinalBoss):
             # the third stage: haste first whenever it has none
             + [stage(3), Set(self.STAGE, 3)]
             + choice("haste", "last 1") + [EndTurn()]
-            + choice("haste", "last 2", "last 2+") + [EndTurn()]
+            + choice("haste", "last 2") + [EndTurn()]
             + choice("haste", "last 3") + [EndTurn()]
-            + choice("haste", "last 4") + [EndTurn()]
-            + choice("haste", "last 5") + [EndIf()]
+            + choice("haste", "last 4") + [EndIf()]
             # the second stage
             + [stage(2), Set(self.STAGE, 2)]
             + choice("transience", "transience+") + [EndTurn()]
             + choice("rasp", "after rasp") + [EndTurn()]
-            + choice("third", "third+") + [EndTurn()]
+            + choice("oblivion/merton") + [EndTurn()]
             + choice("fourth", "fourth+") + [EndTurn()]
             + choice("fifth") + [EndTurn()]
             + choice("sixth", "sixth+") + [EndTurn()]
-            + choice("seventh", "seventh+") + [EndIf()]
+            + choice("seventh") + [EndIf()]
             # the first stage
             + [Set(self.STAGE, 1)]
             + choice("spells") + [EndTurn()]
@@ -215,10 +216,11 @@ class Number060(FinalBoss):
         put(oblivion, self.MP_BYTE, self.OBLIVION_MP)
         put(oblivion, self.POWER_BYTE, self.OBLIVION_POWER)
 
-        # transience: haste (on itself); then condemned on the party (not on those protected
-        # from death), not dodged, under the same name. the mp it gives is attacks_mod's
+        # transience: haste (on itself, whatever reflect it has); then condemned on the party
+        # (not on those protected from death), not dodged, under the same name
         transience = self.new_attack_mod(data, name_id[self.TRANSIENCE], name_id[self.TRANSIENCE_SOURCE], self.TRANSIENCE_NAME)
         put(transience, self.MP_BYTE, self.TRANSIENCE_MP)
+        change(transience, self.FLAGS2_BYTE, on = self.NOT_REFLECTED)
         second = self.new_attack_mod(data, name_id[self.TRANSIENCE_SECOND], name_id[self.TRANSIENCE_SECOND_SOURCE], self.TRANSIENCE_NAME)
         put(second, self.TARGETS_BYTE, self.SOME_TARGETS)
         change(second, self.FLAGS3_BYTE, on = self.NOT_DODGED)
@@ -252,7 +254,6 @@ class Number060(FinalBoss):
         from final_boss.negarapa import Negarapa
 
         self.giant_sprite_mod(self.source, palette = self.PALETTE)
-        self.half_damage_mod(self.FIRE)
         self.choices_mod(self.choices, own_targets = self.targets(), paired = self.paired)
         self.stage_condition_mod()
         self.phaseshift_mod()
@@ -460,6 +461,8 @@ class Number060(FinalBoss):
         PAY_START, PAY_END = 0x232b6, 0x232bc           # sec / lda $3c08,x / sbc $3a4c
         assert Read(PAY_START, PAY_END) == [0x38, 0xbd, 0x08, 0x3c, 0xed, 0x4c, 0x3a]
         enemy_ids, mp, hp, action_cost, set1 = 0x33a8, 0x3c08, 0x3bf4, 0x3a4c, 0x3dd4
+        from data.spell_names import name_id
+        attack, attack_flags2, haste = 0xb6, 0x11a3, name_id["Haste"]
         cost = 0x3eb0 + self.COST
         monster, DEATH = 8, 0x0080
 
@@ -471,6 +474,15 @@ class Number060(FinalBoss):
             asm.BNE("PAY"),
             asm.LDA(action_cost, asm.ABS),
             asm.STA(cost, asm.ABS),
+            # (the haste it casts on itself in its third stage is the game's: for it, in its
+            # hands, reflect is not looked at. the attack's data, as loaded for this strike)
+            asm.LDA(attack, asm.DIR),
+            asm.AND(0x00ff, asm.IMM16),
+            asm.CMP(haste, asm.IMM16),
+            asm.BNE("NOT_HASTE"),
+            asm.LDA(self.NOT_REFLECTED, asm.IMM16),
+            asm.TSB(attack_flags2, asm.ABS),
+            "NOT_HASTE",
             asm.SEC(),
             asm.LDA(mp, asm.ABS_X),
             asm.SBC(action_cost, asm.ABS),
@@ -535,8 +547,7 @@ class Number060(FinalBoss):
         #   - the one in the pact has seizure for as long as they live
         #   - it takes 3/4 of the hp damage in its second stage, 1/2 in its third, where it also evades more
         #   and when the strike is its own (it is the first monster of its battle):
-        #   - oblivion: 100 to 150 mp from each of the party and from itself
-        #   - transience's second part: mp for each of the party
+        #   - oblivion: 75 to 125 mp from each of the party and from itself
         #   - death pact: the one chosen is undead (as with a relic ring: not brought back)
         #   - the action's cost is taken from its mp a second time, and shown on it as damage
         #     when it has none of its own
@@ -549,8 +560,9 @@ class Number060(FinalBoss):
         variables = 0x3eb0
         flags, own, in_pact, stage, cost = (variables + variable for variable in (self.FLAGS, self.OWN, self.IN_PACT, self.STAGE, self.COST))
         enemy_ids, statuses, statuses2, traits, present, masks = 0x33a8, 0x3ee4, 0x3ee5, 0x3c95, 0x3a74, 0x3018
-        mp, most_mp, set1, attack, attack_flags2, evasion = 0x3c08, 0x3c30, 0x3dd4, 0xb6, 0x11a3, 0x3b54
+        mp, set1, attack, attack_flags2, evasion = 0x3c08, 0x3dd4, 0xb6, 0x11a3, 0x3b54
         SEIZURE, UNDEAD, DEATH, ON_MP = 0x40, 0x80, 0x0080, 0x80
+        changed, MENUS = 0x3204, 0x0080
         random_index, RANDOM_NUMBERS = 0xbe, 0xc0fd00
         amount = 0xf0                           # scratch (the game's own is about to use it from zero)
         LAST = (self.CHARACTERS - 1) * 2
@@ -574,7 +586,7 @@ class Number060(FinalBoss):
             ]
         burn = Write(Bank.F0, burn_own(), "number 060: mp from itself").start_address & 0xffff
 
-        # 100 to 150, in the amount (8 bit a; x is lost)
+        # 75 to 125, in the amount (8 bit a; x is lost)
         some = Write(Bank.F0, [
             asm.INC(random_index, asm.DIR),
             asm.LDX(random_index, asm.DIR),
@@ -673,8 +685,6 @@ class Number060(FinalBoss):
             asm.LDA(attack, asm.DIR),
             asm.CMP(name_id[self.OBLIVION], asm.IMM8),
             asm.BEQ("OBLIVION"),
-            asm.CMP(name_id[self.TRANSIENCE_SECOND], asm.IMM8),
-            asm.BEQ("TRANSIENCE"),
             asm.CMP(name_id[self.DEATH_PACT], asm.IMM8),
             asm.BNE("COST"),
             asm.LDA(in_pact, asm.ABS),
@@ -707,6 +717,9 @@ class Number060(FinalBoss):
             asm.LDA(0x0000, asm.IMM16),
             "LEFT",
             asm.STA(mp, asm.ABS_Y),
+            asm.LDA(MENUS, asm.IMM16),          # (what they can now afford in their menus is looked at
+            asm.ORA(changed, asm.ABS_Y),        # again, as when the game itself takes mp: C2/138A)
+            asm.STA(changed, asm.ABS_Y),
             asm.A8(),
             "NOT_BURNT",
             asm.DEY(),
@@ -717,27 +730,6 @@ class Number060(FinalBoss):
             asm.JSR(burn, asm.ABS),
             asm.A8(),
             asm.BRA("COST"),
-
-            "TRANSIENCE",
-            asm.LDY(LAST, asm.IMM8),
-            "GIVEN",
-            asm.LDA(masks, asm.ABS_Y),
-            asm.BIT(present, asm.ABS),
-            asm.BEQ("NOT_GIVEN"),
-            asm.A16(),
-            asm.LDA(mp, asm.ABS_Y),
-            asm.CLC(),
-            asm.ADC(self.TRANSIENCE_RESTORES, asm.IMM16),
-            asm.CMP(most_mp, asm.ABS_Y),
-            asm.BLT("HAS"),
-            asm.LDA(most_mp, asm.ABS_Y),
-            "HAS",
-            asm.STA(mp, asm.ABS_Y),
-            asm.A8(),
-            "NOT_GIVEN",
-            asm.DEY(),
-            asm.DEY(),
-            asm.BPL("GIVEN"),
 
             "COST",
             asm.A16(),

@@ -106,10 +106,10 @@ A script is a list of bytes: commands (`0xF0`-`0xFF`) and bare attack ids. It ha
 |---|---|---|
 | attack id | `Spell(id)` | Use this attack |
 | `F0 a b c` | `RandomAttack(a, b, c)` | One of three, evenly (`0xFE` = nothing) |
-| `F1 t` | `SetTarget(t)` | Target for the next attack |
+| `F1 t` | `SetTarget(t)` | Target for the attacks that follow in this turn, until another is named |
 | `F3 lo hi` | `Message(id)` | A line of battle text at the top |
 | `F5 anim how mask` | `ChangeEnemies` | Bring monsters in or take them out (`how` 0 = in with all HP) |
-| `F6 01 a b` | `RandomItem` | Throw item a or b (a monster's throw is 9999) |
+| `F6 01 a b` | `RandomItem` | Throw item a or b (a monster's throw is a kill, whatever the weapon) |
 | `F8 var val` | `Arithmetic` | Set a variable (`0x80 | n` adds, `0xC0 | n` subtracts) |
 | `F9 op var bit` | `Bits` | Set (1) or clear (2) a bit of a variable |
 | `FA kind a b` | `Animate` | A script animation (the boss flashes, Kefka's head, ...) |
@@ -166,7 +166,7 @@ A condition on his own HP leaves *himself* as the target of what follows: put `S
 
 ### Targets
 
-`36` himself · `37`/`38` all monsters but him / all monsters · `39`/`3A` one monster but him / one monster · `43` all characters · `44` one character · `47` the default (the attack's own, or who hit him in the "when hit" half). There is no target for "the character in this variable": that needs code (Kijin's `own_targets`).
+`36` himself · `37`/`38` all monsters but him / all monsters · `39`/`3A` one monster but him / one monster · `43` all characters · `44` one character · `45` who hit him last · `47` the default: no target named, so the game aims the attack itself (who hit him, in the "when hit" half). There is no target for "the character in this variable": that needs code (Kijin's `own_targets`).
 
 ### Variables
 
@@ -338,13 +338,13 @@ So that an address in a boss file is not a mystery:
 | `C2/1D55` + 2n | Table of script conditions | Condition `0x0A` |
 | `C2/2428` | Decides whether this is the final battle's tiers | The playtest ROMs' "start at tier 3" NPC only |
 | `C2/2DC9` | Loads a monster's weak elements | `half_damage_mod` |
-| `C2/32B6` | Pays an action's MP | Number 060 pays twice, dies without |
+| `C2/32B6` | Pays an action's MP | Number 060 pays twice, dies without; its own Haste is made unreflectable there (the attack's data, as loaded) |
 | `C2/3DCD`, `C2/42E1` | Special effect tables (per target, per strike) | Every `0x45`-`0x47` effect |
 | `C2/3F65` | Golem's effect | `golem_mod` |
 | `C2/4BFA` | "Has his script run this batch of counters?" | `death_in_own_counter_mod` |
 | `C2/62F1` | Applies a strike's damage | Reactor EX, Kijin, Number 060, CTRL/ALT/DEL, and others: the general-purpose hook |
 | `C2/642D` | Carries out a script animation (`FA`) | Animations of a boss's own: a shake, a dim, a half wait |
-| `C2/3687` | Gives the attack's own id as the name to show | Kijin: Shock Wave after Ianuki is named Ianuki |
+| `C2/3687` | Gives the attack's own id as the name to show | Kijin: Shock Wave after Ianuki is named Ianuki, and made undodgeable there (the attack's data, as loaded) |
 | `C2/A96B` | The final death's crumble | Bosses with helpers or lowered sprites |
 | `C1/9CD8` | An attack's animation data has been copied to RAM | `battle_attack_colors_mod` |
 | `C1/CDC4`, `C1/CDDF` | The two animation commands that step a character to the other row | Kijin's Faultline: only from the back row |
@@ -420,7 +420,7 @@ Each of these cost a debugging session. The README's change history and the ARCH
 6. **Variables 4 and up carry over** from earlier battles.
 7. **Kefka's own bits** in variable 0.
 8. **Immunities come in pairs.** An enemy protected from Slow is protected from Haste. A boss that hastes itself can be slowed.
-9. **A monster's throw is 9999**, whatever the weapon.
+9. **A monster's throw is a kill**, whatever the weapon: 9999, or for the strongest what is left of more than a damage can be. Kijin sets his throws' damage where it is applied.
 10. **Dead entities are kept at 0 HP.** You cannot set a dead monster's HP and then revive it; bring it back first.
 11. **Split damage.** Attack powers only compare after halving for multi-target attacks without the "not split" flag.
 12. **`FC 02` is sticky**; `FC 03` is "hit by an item", `FC 04` is the element one.
@@ -433,6 +433,9 @@ Each of these cost a debugging session. The README's change history and the ARCH
 19. **Do not reuse the name of an address.** The hooks are Python that writes assembly: `command = 0xef` and, further down, `for ... command in entries` is a hook that writes to `$00`. It builds, and nothing fails until the value is not 0 (Kijin's Throw froze the game this way). Assert the addresses after any loop near them.
 20. **`$00` and `$01` must stay zero.** The graphics code (bank C1) uses them as its zero.
 21. **There are disassemblies.** `claude_reference/bankC1.txt` and `ff6_bank_c2.txt` on the notes branch are commented disassemblies of the graphics and logic banks. Read them before guessing from bytes.
+22. **A target stays for the rest of the turn.** After an attack that named a target (a `SetTarget`, a choice entry with one, `own_targets` code), the next attack in the same turn has it too unless it names its own. `Target(0x47)` or `(attack, 0x47)` gives an attack back to the game's own aim. (Kijin's last turn hit one character; Number 060 cast Oblivion on itself.) See the README's technical notes.
+23. **A turn's attacks are all aimed before the first lands, and `Arithmetic` runs after the choices were read.** The second attack of a turn cannot know what the first did; a variable a choice's code reads cannot be set by `Arithmetic` in the same turn.
+24. **MP changed outside the game's own way does not refresh the menus.** Set `0x80` in `$3204` of the character (as `C2/138A` does), or spells stay greyed (or stay white) by the old MP.
 
 ---
 

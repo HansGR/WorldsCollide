@@ -687,10 +687,10 @@ Then again from 2.
 
 ## Reactor EX
 
-`-fb reactorex`. A design from the community: Guardian in blue and gold. It has to be kept under attack, whatever the damage: every third turn is CORE FLARE, which is weaker the more often it was damaged since the last one, and after 6 times is an Ultima on itself.
+`-fb reactorex`. A design from the community: Guardian in blue and gold. It has to be kept under attack, whatever the damage: every third turn is CORE FLARE, which is weaker the more often it was damaged since the last one, and after 7 times is an Ultima on itself.
 
 - **Stats:** 65535 HP; 1.2x defense, 1.2x magic defense. Final Kefka's level.
-- **Elements:** nullifies ice and pearl. Unlike Kefka it takes poison damage.
+- **Elements:** half damage from ice and pearl; nothing nullified. Unlike Kefka it takes poison damage.
 - **Statuses:** Haste, Safe and Reflect can be set on it (its own, from REDLINE), and so can Slow (see the departures). It does not float.
 - **Steal:** Megalixir. **Sketch:** Ultima.
 
@@ -700,7 +700,7 @@ Then again from 2.
 
 **Above 56% HP (36700)**
 
-1. Battle / Megazerk (one character) / Blaster / Shock Wave / Confuser / Bolt 3 / WaveCannon
+1. Battle / Megazerk (one character) / Blaster (one character) / Bio Blast (whole party) / Confuser (one character) / Bolt 3 / WaveCannon
 2. Net / Battle / Cold Dust / Dischord / X-fer / TekMissile / Shrapnel
 3. CORE FLARE
 
@@ -710,21 +710,21 @@ Then again from 2.
 
 On its first turn there: "REACTOR CORE HAS LOST STABILITY" and the battlefield shakes, until the turn after REDLINE.
 
-1. REDLINE. Skipped when it still has Haste.
+1. REDLINE. Skipped when it still has Haste. The count for CORE FLARE starts again with it.
 2. POWER TAP, then FEEDBACK
 3. CORE FLARE
 4. Launcher / FEEDBACK / Shrapnel (whole party) / Entwine / Train
-5. POWER TAP / TekMissile / Shrapnel / Shock Wave / Blaster / X-fer / Megazerk (one character) / WaveCannon
+5. POWER TAP / TekMissile / Shrapnel / Bio Blast (whole party) / Blaster (one character) / X-fer / Megazerk (one character) / WaveCannon
 6. CORE FLARE
 
 - **Hit:** Schiller / FEEDBACK / Battle / Shrapnel, 1/8 each; nothing 1/2.
 
 ### Attacks
 
-- **CORE FLARE** (L.4 Flare's looks): 7000 / (1 + the actions that damaged it since the last CORE FLARE) to each of the party: 7000, 3500, 2333, 1750, 1400, 1166. Not elemental, not dodged, whatever the magic defense, not split. After 6 actions or more it is Ultima on itself instead. The count starts again either way.
+- **CORE FLARE** (L.4 Flare's looks): 8500 / (1 + the actions that damaged it since the last CORE FLARE) to each of the party: 8500, 4250, 2833, 2125, 1700, 1416, 1214. Not elemental, not dodged, whatever the magic defense, not split. After 7 actions or more it is Ultima on itself instead. The count starts again either way, and when it casts REDLINE.
 - **POWER TAP** (Osmose's looks): takes two thirds of the MP the target has, and Reactor EX gains 3 times that in HP. Not dodged, not for Runic.
 - **REDLINE** (TekBarrier's looks): Safe, Reflect and Haste on itself. The next hit that damages it is for 9999, whatever it was.
-- **FEEDBACK** (Shell's glow): the next character to damage it takes as much (9999 at most).
+- **FEEDBACK** (Shell's glow): the next character to damage it takes as much (9999 at most). Not reflected: it is on itself whatever Reflect REDLINE gave it.
 
 ### Where it departs from its design
 
@@ -760,25 +760,25 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 8. Haste (itself), then Bloodlust
 9. (Battle, then Battle) / HyperDrive / throws a Ragnarok
 10. Stop, then Blaster
-11. GrandTrain (whole party), then Ianuki
-12. Ultima (whole party), then Ianuki
+11. GrandTrain (whole party); then Ianuki, with no wait
+12. Ultima (whole party); then Ianuki, with no wait
 13. Fallen One (whole party), then Meteor (whole party)
 
-After 13 it goes on from 11.
+After 13 it goes on from 11. In 11 and 12 Ianuki is a turn of its own, which it has as soon as GrandTrain or Ultima is over: when that killed the marked character it marks another first, and Ianuki is for all but the new one.
 
 **Hit, and damaged by it** (nothing for a hit that does no damage):
 
 - **By an element** (a spell's or a weapon's): ForceField.
 - **By the Magic, X-Magic, Lore or esper command, with no element:** Shrapnel (whole party) / Shrapnel / both, one after the other, 1/6 each; nothing 1/2.
-- **By anything else:** R.Polarity / Blaster / Shrapnel / Cold Dust (who hit it) / Bserk (who hit it) / HyperDrive / Battle, 1/11 each; nothing 4/11.
+- **By anything else:** Battle 3/11; R.Polarity (who hit it) / Shrapnel / Cold Dust (who hit it) / Bserk (who hit it), 1/11 each; nothing 4/11.
 
 ### Attacks
 
-- **Targeting+** (Targeting's looks): marks one of the party. When the one it had marked is dead, stone or a zombie as it marks another, it gains that one's most HP (shown in green on it). One who died and came back with Life 3 before its next turn or answer stays marked.
+- **Targeting+** (Targeting's looks): marks one of the party. When the marked one dies of a blow (anyone's), it gains that one's most HP with the blow, shown in green on it, and they are no longer marked even if brought back. Not for one with Life 3, who stays marked. One who dies some other way (a countdown, say), or is stone or a zombie, gives it their most HP as it marks another.
 - **Faultline** (Magnitude8's looks): earth, power 75, whatever the magic defense. Not for those who float. Its target is in the front row from then on, and is seen to step there.
-- **Ianuki**: first, with Raid's looks, everyone but the marked character loses half the HP they have (not those protected from instant death; not dodged). Then Shock Wave on the marked character for all that was lost together, 9999 at most; it cannot miss.
+- **Ianuki**: first, with Raid's looks, everyone but the marked character loses half the HP they have (not those protected from instant death; not dodged). Then Shock Wave on the marked character for all that was lost together, 9999 at most; it cannot miss or be blocked.
 - **Bloodlust** (Revenger's looks, in red): Berserk for everyone in the back row, not dodged. Nothing if nobody is.
-- **The throws** are a monster's: 9999, whatever the weapon.
+- **The throws** do damage by the weapon, whatever the defense: Dirk 1020, Ashura 2235, Imperial 3215, Murasame 4313 (up to 63 less, by chance), Ragnarok 9999.
 
 ### Where it departs from its design
 
@@ -786,13 +786,15 @@ After 13 it goes on from 11.
 - The second part of Ianuki is the game's Shock Wave, shown under Ianuki's name and in red. Any Shock Wave in Kijin's battle is red (a Rage's, say): the color is the battle's, there being no attack slot left for a copy.
 - An enemy that is protected from Slow is protected from Haste, so for its own Haste it had to lose both: Slow can be cast on it.
 - "Damaged by magic" is by command (Magic, X-Magic, Lore, an esper); every other command's damage is answered as a physical attack's. Damage of an element is answered with ForceField whatever the command.
+- A monster's throw at its level kills whatever the weapon. Its throws' damage is set: the part of 9999 that the weapon's battle power (26, 57, 82, 110) is of Ragnarok's 255.
+- What it gains from the marked one's death is shown with the blow only when a blow kills them. Otherwise it is shown at its next Targeting+.
 
 ## Number 060
 
-`-fb number060`. A design from the community: MagiMaster's sprite, recoloured. It has 2500 MP and dies at 0 MP. Three ways to beat it: damage, burning its MP, or outlasting it while it burns its own.
+`-fb number060`. A design from the community: MagiMaster's sprite, recoloured. It has 4500 MP and dies at 0 MP. Three ways to beat it: damage, burning its MP, or outlasting it while it burns its own.
 
-- **Stats:** 65535 HP, 2500 MP; 1.1x magic power, 1.1x battle power, 1.2x defense, 1.1x magic defense, 1.1x evasion (50; 54 in its third stage). Final Kefka's level.
-- **Elements:** nullifies ice; half damage from fire; weak to bolt.
+- **Stats:** 65535 HP, 4500 MP; 1.1x speed, 1.1x magic power, 1.1x battle power, 1.2x defense, 1.1x magic defense, 1.1x evasion (50; 54 in its third stage). Final Kefka's level.
+- **Elements:** weak to bolt; nothing nullified or halved.
 - **Statuses:** Haste, Slow and Reflect can be set on it.
 - **Steal:** Thunder Shld. **Sketch:** Rasp.
 
@@ -806,8 +808,8 @@ After 13 it goes on from 11.
 
 By its HP, and its MP for the second; looked at before every turn (as final Kefka's are), so it can go back a stage when healed. A stage's list starts from its first turn when the stage begins.
 
-- **First:** above 55000 HP and above 2000 MP.
-- **Second:** 55000 HP or less, or 2000 MP or less. It takes 3/4 of all HP damage (MP damage is as it is).
+- **First:** above 55000 HP and above 3500 MP.
+- **Second:** 55000 HP or less, or 3500 MP or less. It takes 3/4 of all HP damage (MP damage is as it is).
 - **Third:** 35000 HP or less. It takes 1/2 of all HP damage, and its evasion is 54.
 
 **Death Pact**, once in the battle, before its first turn that is not in the first stage. Not a turn.
@@ -830,36 +832,35 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 
 1. Transience
 2. (Rasp, then Rflect on itself) / (Rasp, then Bio) / (Rasp, then Slow) / (Rasp, then Fire 3)
-3. Oblivion / Merton / Transience
-4. (Rasp, then Meteor) / (Fire 3, then Ice 3) / (Bolt 3, then Fire 3) / (Ice 3, then Bolt 3)
+3. Oblivion / Merton
+4. (Rasp, then Meteor) / (Fire 3, then Meteor) / (Bolt 3, then Meteor) / (Ice 3, then Meteor)
 5. PhaseShift / Merton / Oblivion / Aero / W Wind / Meteor
 6. Transience / (Rasp, then Quartr) / Slow 2 / Osmose
-7. (Rasp, then Rasp) / (Fire 3, then Ice 3) / (Bolt 3, then Fire 3) / (Ice 3, then Bolt 3)
+7. Quake / Oblivion / Flare
 
 - **Hit:** Battle 1/2.
 
-**Third stage.** Every turn starts with Haste on itself when it has none (10 MP, twice), then:
+**Third stage.** Every turn starts with Haste on itself when it has none (10 MP, twice; not reflected), then:
 
-1. Merton / Oblivion
-2. Transience / Oblivion
-3. GrandTrain / Oblivion
-4. Sour Mouth / Oblivion
-5. Ultima / Oblivion
+1. Oblivion
+2. GrandTrain / Oblivion
+3. Sour Mouth / Oblivion
+4. Ultima / Oblivion
 
 - **Hit:** Battle 3/4.
 
 ### Attacks
 
-- **Oblivion** (150 MP; Merton's looks): water and wind, power 110, on everyone, itself too. Each of the party and it lose 100 to 150 MP as well, a number of their own each. With the cost twice it loses 400 to 450 MP a cast.
-- **Transience** (75 MP): Haste on itself; then Condemned on each of the party who is not protected from instant death, counting from 15 to 35, and 250 MP for each of the party.
-- **Death Pact** (150 MP; Roulette's looks): one of the party, at random. They are undead as with a Relic Ring (not brought back once dead; healing hurts) and have Seizure, which is set again whenever it is taken off, for the rest of the battle. It cannot miss.
-- **PhaseShift** (100 MP; Slow 2's looks): on the whole party. One with Haste is stopped or frozen, one chance in two each; one with Slow gets Haste in its place; anyone else nothing. Not dodged; protection from the status itself still holds.
+- **Oblivion** (254 MP; Merton's looks): water and wind, power 110, on everyone, itself too. Each of the party and it lose 75 to 125 MP as well, a number of their own each. With the cost twice it loses 583 to 633 MP a cast.
+- **Transience** (75 MP): Haste on itself (not reflected); then Condemned on each of the party who is not protected from instant death, counting from 15 to 35.
+- **Death Pact** (225 MP; Roulette's looks): one of the party, at random. They are undead as with a Relic Ring (not brought back once dead; healing hurts) and have Seizure, which is set again whenever it is taken off, for the rest of the battle. It cannot miss.
+- **PhaseShift** (200 MP; Slow 2's looks): on the whole party. One with Haste is stopped or frozen, one chance in two each; one with Slow gets Haste in its place; anyone else nothing. Not dodged; protection from the status itself still holds.
 
 ### Where it departs from its design
 
 - The sprite is at the other final bosses' size, not 1.25 times MagiMaster's.
 - No Quick is cast in the second stage's second turn: the two spells that would follow it are cast in that turn. A monster under the game's Quick is not something its battle code is made for, and there is no attack slot left for a Quick of its own (so that turn does not cost it Quick's 99 MP twice).
-- Transience is shown as Haste's animation, then Condemned's: not Haste and Ether at once. The MP it gives is not shown as numbers.
+- Transience is shown as Haste's animation, then Condemned's: not Haste and Ether at once. It gives the party no MP (the design's 250 was taken out after playtesting).
 - Death Pact has Roulette's animation alone, without Havoc Wing.
 - The stages change on its next turn, not at the hit that crosses the line; the lesser damage and the answers go with the stage its turns are in.
 
@@ -874,7 +875,7 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 | HP | 42000 | 31000 | 22000 |
 | Magic power | 0.8x | 1.0x | 0.9x |
 | Battle power | 0.7x | 0.6x | 0.9x |
-| Speed | 0.5x | 0.5x | 1.0x |
+| Speed | 0.5x | 0.5x | 0.7x |
 | Defense | 1.0x | 1.0x | 1.2x |
 | Magic defense | 0.8x | 1.0x | 1.0x |
 | Half damage from | ice | bolt | pearl |
@@ -886,7 +887,7 @@ Of final Kefka's stats, at his level. All three float. They do not run out of MP
 
 ### Battle programs
 
-A slash separates the choices of a turn, each as likely as the others. No opener. With half the speed CTRL and ALT act about half as often as final Kefka each; DELETE as often as he does.
+A slash separates the choices of a turn, each as likely as the others. No opener. With half the speed CTRL and ALT act about half as often as final Kefka each; DELETE about 0.7 times as often.
 
 **CTRL** (its spells for itself or another of the three are on one of the three at random; Sun Bath, Harvester and Kitty are on all three)
 
@@ -1042,6 +1043,22 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-23**
+
+Balance and fixes for the four newest of the extended catalog, from playtesting. No hard mode keeps the earlier versions.
+
+- **Fix, Kijin and Number 060: an attack aimed at the target of the one before it.** In a script, a target named for one attack is the target of every attack after it in that turn, until another is named. Kijin's Fallen One and Meteor (and GrandTrain, Ultima, Flare Star, and its Cold Dust and Bserk when hit) were on one character whenever Targeting+ had just marked a new one; Number 060's third-stage attacks were on itself alone in a turn that began with its Haste, and on the pact's character alone after Death Pact. Each now names its own target. See the technical notes at the end.
+- **Fix, Kijin: Targeting+ twice as the battle starts.** Its opener set "nobody is marked" in the turn itself, after the first Targeting+ had already chosen.
+- **Fix, Kijin: Ianuki after GrandTrain or Ultima** (turns 11 and 12) was aimed before they landed: when they killed the marked character, its second part went to someone else as a plain Shock Wave. Ianuki is now a turn of its own, which it has with no wait, and it marks another first.
+- **Kijin gains the marked one's HP with the blow that kills them**, shown on it then, not at its next Targeting+ (still then for a death that is not a blow's).
+- **Fix, Kijin:** the second part of Ianuki could be shown as blocked and do its damage all the same. It cannot be dodged or blocked.
+- **Kijin, balance.** Hit by a blow: Battle in the place of Blaster and HyperDrive (3/11), R.Polarity on who hit it. Its throws do damage by the weapon (about 1000, 2200, 3200, 4300; Ragnarok 9999), where every one was a kill.
+- **Reactor EX.** FEEDBACK is not reflected (it follows REDLINE, which gives it Reflect). Blaster and Confuser are on one character. Half damage from ice and pearl (it took none). CORE FLARE is 8500 over the count (7000) and Ultima on itself from 7 (6); the count starts again when it casts REDLINE. Bio Blast on the whole party in the place of Shock Wave, twice.
+- **Number 060.** 4500 MP (2500), second stage at 3500 MP or less (2000); 1.1x speed; ice and fire are as any element (it took no ice damage, half of fire). Oblivion costs 254 MP (150) and burns 75 to 125 (100 to 150); Death Pact 225 (150); PhaseShift 200 (100). Second stage: turn 3 is Oblivion / Merton; turn 4's four choices all end with Meteor; turn 7 is Quake / Oblivion / Flare. Third stage: four turns, the first Oblivion alone.
+- **Number 060: Transience gives the party no MP.** (What it gave was shown but could not be spent: MP given outside the game's own way does not make the menus look again at what can be afforded. Oblivion's burn now does.) Its Haste, and the third stage's, are not reflected when it has Reflect.
+- **CTRL/ALT/DEL:** DELETE's speed is 0.7x (1.0x).
+- With scaled final battles (`-sfb`) Number 060's MP is scaled and its costs are not, by decision: at a level 40 party it has about 500 MP, and Death Pact (450 with its second payment) all but ends it.
 
 **2026-12-22**
 
@@ -1236,6 +1253,22 @@ A script's attack is one byte. Most values are the attack with that id; some hav
 - **A boss's script over 384 bytes that does not fit**, or more flags that add script bytes: the build fails with "Not enough space", as before.
 - **Bank C2 runs out of room.** The hooks' code there is kept to a few bytes each (the tests are in bank F0), because with many flags bank C2 is nearly full: King Pug's hard mode with the playtest flags failed to build when 40 bytes were added there. A build that fails with "Unable to allocate block" in a boss's code is this; `build_packs.sh` (every boss with the full playtest flags) is the check.
 - **With `-sfb`**, the spells written in a boss's script are scaled, by design: his themed turns change. The attacks in choice lists do not.
+
+## Targets and timing in a script's turn (2026-12-23)
+
+Two things about how the game reads a monster's script, behind most of the bugs of the 2026-12-23 pass.
+
+**A target named for one attack stays.** The reader keeps the script's target in `$FC` and copies it to the action's targets for every attack it queues (`C2/1B28`). It is set again only when the reader starts a block (`C2/1A9B`, from the copy made as the script starts: none in a turn, so the game aims the attack itself). So in `Target(x), A, B` both are on x, and that is how the game's own scripts use it. A choice with a target of its own (`choices_mod`: a script target, or `own_targets` code) sets `$FC` the same way: whatever follows it in the same turn, and names no target, inherits it. Kijin's Targeting+ comes before every turn's attacks, and Number 060's Haste and Death Pact before a third-stage turn's.
+
+- After an attack with a target, give the next one its own: `Target(0x47)` in the script or `(attack, 0x47)` in a choice list clears the targets, and the game then aims the attack as it would have (`AS_AIMED`). `0x45` is who hit the monster last (Kijin's answers).
+- A choice entry with no target keeps the script's on purpose: `Target(x), Spell(choice)` is how Reactor EX and others aim a whole list.
+
+**A turn is read at once, and carried out after.** The reader runs through the turn's commands up to `EndTurn` and queues what they ask for; the queue is then carried out in order. What is decided as the script is read: conditions, a choice's pick, and a choice's target (`own_targets` code runs then). What is carried out in its place in the queue: the attacks, and also `Arithmetic` and `Bits`.
+
+- A variable set by `Arithmetic` is set after every choice of that turn was read. Kijin's opener set "nobody is marked" that way, after Targeting+'s code had marked someone: it marked again on the next turn. A variable the choices' code depends on is set by that code (a bit of variable 0 for "has begun": 0 to 3 start from none every battle).
+- The second attack of a turn is aimed before the first has landed. When the first can kill who the second is for, make the second a turn of its own (`EndTurn`), and if it should follow with no wait, set the monster's wait to `$FFFF` (`$3218`) as the first one's damage is applied: the game leaves it there when the turn ends, and the next turn starts at once. Kijin's GrandTrain and Ultima do that for Ianuki.
+
+**A monster's throw.** The game's damage for a thrown weapon at a final boss's level is more than a damage can be: most weapons come out as 9999, and the strongest wrap around to a few thousand. Neither says anything about the weapon. Kijin's throws have their damage set where it is applied.
 
 ## The Throw freeze (2026-12-21)
 

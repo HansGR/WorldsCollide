@@ -7,10 +7,10 @@ class ReactorEX(FinalBoss):
     # reactor ex, of the extended catalog (asked for by name: never the random final boss). a
     # design from the community: guardian in blue and gold. it has to be kept under attack:
     # every third turn is core flare, which is weaker the more often it was damaged since the
-    # last one, and after six times or more is an ultima on itself. two stages by its hp; in
+    # last one, and after seven times or more is an ultima on itself. two stages by its hp; in
     # the second it redlines: haste and a barrier, and the next hit on it is for 9999
     #
-    #   Goner       CORE FLARE: l.4 flare's looks. 7000 / (1 + the times it was damaged) to each of the party
+    #   Goner       CORE FLARE: l.4 flare's looks. 8500 / (1 + the times it was damaged) to each of the party
     #   Revenger    POWER TAP: osmose's looks. two thirds of the target's mp, and it gains three times that in hp
     #   HyperDrive  REDLINE: tekbarrier (safe and reflect) and haste; the next hit on it is for 9999
     #   new         FEEDBACK: the next one to damage it takes as much
@@ -30,7 +30,7 @@ class ReactorEX(FinalBoss):
     POWER_TAP, POWER_TAP_NAME, POWER_TAP_SOURCE = "Revenger", "POWER TAP", "Osmose"
     REDLINE, REDLINE_NAME, REDLINE_SOURCE = "HyperDrive", "REDLINE", "TekBarrier"
     FEEDBACK, FEEDBACK_NAME, FEEDBACK_LOOKS = "Confusion", "FEEDBACK", "Shell"
-    CORE_FLARE_DAMAGE, CORE_FLARE_OVERLOAD = 7000, 6    # divided by 1 + the times it was damaged; this many: ultima on itself
+    CORE_FLARE_DAMAGE, CORE_FLARE_OVERLOAD = 8500, 7    # divided by 1 + the times it was damaged; this many: ultima on itself
     POWER_TAP_HEALS = 3                     # times the mp it takes (two thirds of what the target has)
     REDLINE_DAMAGE = 9999
 
@@ -44,7 +44,7 @@ class ReactorEX(FinalBoss):
     MP_BYTE, POWER_BYTE, FLAGS4_BYTE, HIT_RATE_BYTE, EFFECT_BYTE, STATUS_BYTE = 5, 6, 7, 8, 9, 10
     ALL_OF_THE_PARTY = 0x6e
     NO_DEFENSE_NO_SPLIT = 0x60              # of flags 1
-    RUNIC = 0x08                            # of flags 2
+    RUNIC, NOT_REFLECTED = 0x08, 0x02       # of flags 2
     NOT_DODGED, DRAINS = 0x20, 0x02         # of flags 3
     HASTE = 0x08                            # of the third status byte
     CORE_FLARE_EFFECT, POWER_TAP_EFFECT, ARMED_EFFECT = 0x45, 0x46, 0x47       # special effects that do nothing in the game
@@ -73,7 +73,7 @@ class ReactorEX(FinalBoss):
         reactor.defense = min(round(reactor.defense * self.DEFENSE), 255)
         reactor.magic_defense = min(round(reactor.magic_defense * self.MAGIC_DEFENSE), 255)
         reactor.absorb_elements = reactor.weak_elements = 0
-        reactor.immune_elements = self.ICE | self.PEARL
+        reactor.immune_elements = 0                     # (half the damage of ice and pearl: battle_mod)
         reactor.steal_rare = reactor.steal_common = item_id[self.STEAL]
         reactor.status_immunities.haste = 0             # (its own, from redline)
         reactor.status_immunities.slow = 0              # (an enemy protected from slow is protected from haste)
@@ -95,18 +95,20 @@ class ReactorEX(FinalBoss):
 
         # its choices (choices_mod: an attack value for each list). megazerk is on one of the party
         megazerk = (megazerk, self.ONE_CHARACTER)
+        blaster, confuser = ((name_id[name], self.ONE_CHARACTER) for name in ("Blaster", "Confuser"))
+        bio_blast = (name_id["Bio Blast"], self.ALL_CHARACTERS)
         choices = [
             # first stage, first and second turn
-            attacks("Battle") + [megazerk] + attacks("Blaster", "Shock Wave", "Confuser", "Bolt 3", "WaveCannon"),
+            attacks("Battle") + [megazerk, blaster, bio_blast, confuser] + attacks("Bolt 3", "WaveCannon"),
             attacks("Net", "Battle", "Cold Dust", "Dischord", "X-fer", "TekMissile", "Shrapnel"),
-            # core flare, and what it is when it was damaged six times or more since the last
+            # core flare, and what it is when it was damaged seven times or more since the last
             [core_flare],
             [(ultima, self.SELF)],
             # hit in the first stage
             attacks("Tek Laser", "Missile") + [power_tap] + attacks("Battle") + [feedback] + [nothing] * 4,
             # second stage, fourth and fifth turn
             attacks("Launcher") + [feedback, (shrapnel, self.ALL_CHARACTERS)] + attacks("Entwine", "Train"),
-            [power_tap] + attacks("TekMissile", "Shrapnel", "Shock Wave", "Blaster", "X-fer") + [megazerk] + attacks("WaveCannon"),
+            [power_tap] + attacks("TekMissile", "Shrapnel") + [bio_blast, blaster] + attacks("X-fer") + [megazerk] + attacks("WaveCannon"),
             # hit in the second stage
             attacks("Schiller") + [feedback] + attacks("Battle", "Shrapnel") + [nothing] * 4,
         ]
@@ -143,9 +145,10 @@ class ReactorEX(FinalBoss):
             # its redline). not a turn
             second_stage, no_flag(self.SAID), set_flag(self.SAID),
             Message(self.SECOND_TEXT), ai_instr.Animate(self.SHAKE, 0x01, 0x00), never, EndIf(),
-            # redline, when its turns start (again) and it has no haste
+            # redline, when its turns start (again) and it has no haste. the count for core flare
+            # starts again with it
             second_stage, flag(self.LIST_START), If(self.LACKS_STATUS, self.SELF, self.HASTE_STATUS),
-            clear_flag(self.LIST_START), Target(self.SELF), Spell(redline), EndIf(),
+            clear_flag(self.LIST_START), ai_instr.Arithmetic(self.DAMAGED_TIMES, 0), Target(self.SELF), Spell(redline), EndIf(),
             # and its turns: five, with core flare as the second and the last
             second_stage, clear_flag(self.LIST_START), ai_instr.Animate(self.NO_SHAKE, 0x01, 0x00),
             default, Spell(power_tap), Target(self.SELF), Spell(feedback[0]), EndTurn(),
@@ -224,11 +227,13 @@ class ReactorEX(FinalBoss):
         feedback = self.new_attack_mod(data, name_id[self.FEEDBACK], name_id[self.REDLINE_SOURCE], self.FEEDBACK_NAME,
                                        animation_source = name_id[self.FEEDBACK_LOOKS])
         put(feedback, self.STATUS_BYTE, 0x00, 0x00, 0x00, 0x00)
+        change(feedback, self.FLAGS2_BYTE, on = self.NOT_REFLECTED)     # (redline gives it reflect, and feedback follows it)
         put(feedback, self.MP_BYTE, 0)
         put(feedback, self.EFFECT_BYTE, self.ARMED_EFFECT)
 
     def battle_mod(self):
         self.giant_sprite_mod(self.source, palette = self.PALETTE, lower = self.LOWER)
+        self.half_damage_mod(self.ICE | self.PEARL)
         self.damaged_condition_mod()
         self.choices_mod(self.choices, self.counted)
         self.effects_mod()
@@ -262,7 +267,7 @@ class ReactorEX(FinalBoss):
             Reserve(pointer, pointer + 1, f"reactor ex: {name} effect pointer").write(
                 list((space.start_address & 0xffff).to_bytes(2, "little")))
 
-        # core flare: 7000 / (1 + the times it was damaged since the last one, as the choice of
+        # core flare: 8500 / (1 + the times it was damaged since the last one, as the choice of
         # core flare kept them), whatever the defenses
         damages = Write(Bank.F0, [byte for times in range(self.CORE_FLARE_OVERLOAD)
                                   for byte in (self.CORE_FLARE_DAMAGE // (1 + times)).to_bytes(2, "little")],

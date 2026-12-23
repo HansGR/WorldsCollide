@@ -40,6 +40,10 @@ class Kijin(FinalBoss):
     IANUKI_SIXTEENTHS = 8                   # of the hp its targets have
     MOST = 9999
     THROWN = ["Dirk", "Ashura", "Imperial", "Murasame", "Ragnarok"]
+    # a monster's throw at its level is a kill whatever the weapon (9999, or what is left of
+    # more than a damage can be): its throws do the part of 9999 that the weapon's battle power
+    # is of the strongest's (255, ragnarok's)
+    THROWN_POWERS = {"Dirk" : 26, "Ashura" : 57, "Imperial" : 82, "Murasame" : 110, "Ragnarok" : 255}
 
     # attack data
     TARGETS_BYTE, ELEMENT_BYTE, FLAGS1_BYTE, FLAGS2_BYTE, FLAGS3_BYTE = 0, 1, 2, 3, 4
@@ -54,12 +58,18 @@ class Kijin(FinalBoss):
     MAGIC, X_MAGIC, LORE, SUMMON = 0x02, 0x17, 0x0c, 0x19       # commands
     THROW = 0x08
     SELF, ALL_CHARACTERS = 0x36, 0x43       # targets
+    # (a target named in a turn is the target of what follows in that turn as well, until
+    # another is: targeting+ comes before everything, so whatever is not on the marked one
+    # names its target. the game's own aim for the attack; who hit it last)
+    AS_AIMED, ATTACKER = 0x47, 0x45
     MARKED, MARK, UNMARKED, BACK_ROW = 0xf0, 0xf1, 0xf2, 0xf3   # targets of its own (choices_mod)
     SET_BIT = 0x01
     # the battle's script variables (2 and 3 are the damaged condition's; 4 and up are kept from
     # battle to battle, so it starts by setting its own), and FLAGS's bits
     FLAGS, PICK, MARKED_ONE, HEALS_FROM, SUM = 0, 1, 4, 5, 6    # (the sum is two bytes)
-    LAST_TURNS, SUM_WAITS = 0, 1
+    LAST_TURNS, SUM_WAITS, BEGUN = 0, 1, 2
+    HEALED = 0x80                           # of MARKED_ONE: it has gained that one's hp already (they died of a blow)
+    LIFE3 = 0x04                            # of the fourth status byte
     CHARACTERS = 4
 
     def enemies_mod(self, enemies):
@@ -114,7 +124,7 @@ class Kijin(FinalBoss):
             "fifth"     : [shrapnel_all, faultline, ianuki, hyperdrive, nothing],
             "fifth+"    : [battle, nothing, shock, nothing, nothing],
             "sixth"     : [thrown(item) for item in self.THROWN],
-            "seventh"   : attacks("Flare Star") + [ianuki],
+            "seventh"   : [(name_id["Flare Star"], self.AS_AIMED), ianuki],
             "seventh+"  : [nothing, shock],
             "haste"     : [haste],
             "ninth"     : [battle, hyperdrive, thrown(self.THROWN[-1])],
@@ -124,8 +134,9 @@ class Kijin(FinalBoss):
             # damaged by magic with no element, and by anything else
             "magic"     : [nothing] * 3 + [shrapnel_all, shrapnel, shrapnel_all],
             "magic+"    : [nothing] * 5 + [shrapnel],
-            "blow"      : [marked(name_id["R.Polarity"]), marked(name_id["Blaster"]), shrapnel]
-                          + attacks("Cold Dust", "Bserk") + [hyperdrive, battle] + [nothing] * 4,
+            "blow"      : [(name_id["R.Polarity"], self.ATTACKER), battle, shrapnel,
+                           (name_id["Cold Dust"], self.ATTACKER), (name_id["Bserk"], self.ATTACKER), battle, battle]
+                          + [nothing] * 4,
         }
         names = list(choices)
         self.choices = list(choices.values())
@@ -148,6 +159,8 @@ class Kijin(FinalBoss):
         assert len(death) == 4 and isinstance(death[1], ai_instr.Animate)
 
         grand_train, ultima, fallen_one, meteor, forcefield = attacks("GrandTrain", "Ultima", "Fallen One", "Meteor", "ForceField")
+        as_aimed = Target(self.AS_AIMED)
+        self.followed = [grand_train, ultima]           # (in its last turns: ianuki at once after them)
         turns = (
             # ten turns, once
             [If(self.BIT_CLEAR, self.FLAGS, self.LAST_TURNS)]
@@ -162,9 +175,13 @@ class Kijin(FinalBoss):
             + turn("ninth") + [EndTurn()]
             + turn("stop") + choice("blaster") + [Bits(self.SET_BIT, self.FLAGS, self.LAST_TURNS), EndIf()]
             # and three, for good
-            + choice("mark") + [Spell(grand_train)] + choice("ianuki") + choice("ianuki+") + [EndTurn()]
-            + choice("mark") + [Spell(ultima)] + choice("ianuki") + choice("ianuki+") + [EndTurn()]
-            + choice("mark") + [Spell(fallen_one), Spell(meteor)]
+            # (grandtrain and ultima can kill the marked one, and a turn's attacks are all aimed
+            # as the turn starts: ianuki is a turn of its own, which it has at once (attacks_mod))
+            + choice("mark") + [as_aimed, Spell(grand_train), EndTurn()]
+            + turn("ianuki") + [EndTurn()]
+            + choice("mark") + [as_aimed, Spell(ultima), EndTurn()]
+            + turn("ianuki") + [EndTurn()]
+            + choice("mark") + [as_aimed, Spell(fallen_one), Spell(meteor)]
         )
 
         # hit: forcefield for damage of an element; for other damage, an answer by whether it was magic
@@ -177,8 +194,10 @@ class Kijin(FinalBoss):
             + [damaged] + choice("blow")
         )
 
-        # its opener, as it appears: targeting+ (nobody is marked yet)
-        opener = [ai_instr.Arithmetic(self.MARKED_ONE, 0), ai_instr.Arithmetic(self.HEALS_FROM, 0)] + choice("mark") + [EndIf()]
+        # its opener, as it appears: targeting+ (nobody is marked yet: the choice's own code
+        # starts its variables, as it is read. a script's arithmetic is carried out in its
+        # turn, after the choice was read: it would unmark the one just marked)
+        opener = choice("mark") + [EndIf()]
         instructions[:] = (instructions[:first_turn] + opener + turns
                            + [instructions[main_end]] + death + hit + instructions[-1:])
         assert isinstance(instructions[-1], ai_instr.EndScript)
@@ -369,6 +388,12 @@ class Kijin(FinalBoss):
             # a new one to mark, when nobody is or that one is gone (then it gains their hp as
             # targeting+ is shown). no action while the marked one lives
             self.MARK : [
+                asm.LDA(1 << self.BEGUN, asm.IMM8),
+                asm.TSB(flags, asm.ABS),
+                asm.BNE("MARK_BEGUN"),
+                asm.STZ(marked, asm.ABS),               # (kept from battle to battle)
+                asm.STZ(heals_from, asm.ABS),
+                "MARK_BEGUN",
                 asm.JSR(which, asm.ABS),
                 asm.BCS("MARK_ONE"),
                 asm.LDA(statuses, asm.ABS_X),
@@ -435,30 +460,90 @@ class Kijin(FinalBoss):
             ],
         }
 
+    def thrown_damage(self):
+        return {item : round(self.MOST * item_power / max(self.THROWN_POWERS.values())) for item, item_power in self.THROWN_POWERS.items()}
+
     def attacks_mod(self):
-        # what its own attacks do beyond their data, where a strike's damage is applied (C2/62EF,
-        # for every entity that has some: a word each, 0xffff for none), before it is, when the
-        # strike is its own (it is the first monster of its battle):
-        #   targeting+  it gains the most hp of the one who was marked and is gone
+        # what its battle adds where a strike's damage is applied (C2/62EF, for every entity that
+        # has some: a word each, 0xffff for none), before it is. when the strike is its own (it
+        # is the first monster of its battle):
+        #   targeting+  it gains the most hp of the one who was marked and is gone (when it has not yet)
         #   ianuki      what the party loses is added up
         #   shock wave  after ianuki: the marked one loses that sum
+        #   a throw     the weapon's damage (thrown_damage), whatever the game worked out
+        #   grandtrain and ultima, in its last turns: its next turn (ianuki) is at once
+        # and at every strike, whoever's: when the marked one is about to die of it (the damage
+        # is their hp or more, and they have no life 3), it gains their most hp, shown on it
+        # with the blow. (one who dies otherwise, or is stone or a zombie: as targeting+ is cast)
         # x = the attacker. 16 bit a, 8 bit x and y
         from data.spell_names import name_id
+        from data.item_names import name_id as item_id
         APPLY_START, APPLY_END = 0x262f1, 0x262f4           # stz $f0 / stz $f2
         assert Read(APPLY_START, APPLY_END) == [0x64, 0xf0, 0x64, 0xf2]
         damage_taken, healed, NONE = 0x33d0, 0x33e4, 0xffff
         monster = 8                             # the first monster, among the battle's ten
         variables = 0x3eb0
         marked, heals_from, flags, total = (variables + variable for variable in (self.MARKED_ONE, self.HEALS_FROM, self.FLAGS, self.SUM))
-        statuses, row, most_hp, attack = 0x3ee4, 0x3aa1, 0x3c1c, 0xb6
-        GONE, BACK = 0xc2, 0x20
+        enemy_ids, statuses, statuses4, hp, most_hp, wait = 0x33a8, 0x3ee4, 0x3ef9, 0x3bf4, 0x3c1c, 0x3218
+        command, attack, attack_flags2 = 0xb5, 0xb6, 0x11a3
+        GONE = 0xc2
+        part = 0xf0                             # scratch (the game's own is about to use it from zero)
+        random_index, RANDOM_NUMBERS = 0xbe, 0xc0fd00
         LAST = (self.CHARACTERS - 1) * 2
+
+        # a throw: the weapon's damage, less up to 63, on whoever it hit (the strongest's is
+        # the most a blow does, as it is). 8 bit a; x and y are lost
+        throw = Write(Bank.F0, [
+            asm.LDA(attack, asm.DIR),
+        ] + [instruction for item, thrown_damage in self.thrown_damage().items()
+             for instruction in (asm.CMP(item_id[item], asm.IMM8), asm.BNE(f"NOT_{item}"),
+                                 asm.A16(), asm.LDA(thrown_damage, asm.IMM16), asm.BRA("WEAPON"), f"NOT_{item}")] + [
+            asm.RTS(),
+            "WEAPON",
+            asm.STA(part, asm.DIR),
+            asm.LDY(LAST, asm.IMM8),
+            "THROWN_AT",
+            asm.LDA(damage_taken, asm.ABS_Y),
+            asm.CMP(NONE, asm.IMM16),
+            asm.BEQ("NOT_THROWN_AT"),
+            asm.LDA(part, asm.DIR),
+            asm.CMP(self.MOST, asm.IMM16),
+            asm.BGE("THROWN_DAMAGE"),
+            asm.A8(),
+            asm.INC(random_index, asm.DIR),
+            asm.LDX(random_index, asm.DIR),
+            asm.LDA(RANDOM_NUMBERS, asm.LNG_X),
+            asm.A16(),
+            asm.AND(0x003f, asm.IMM16),
+            asm.EOR(0xffff, asm.IMM16),
+            asm.SEC(),
+            asm.ADC(part, asm.DIR),             # (the damage less the number)
+            "THROWN_DAMAGE",
+            asm.STA(damage_taken, asm.ABS_Y),
+            "NOT_THROWN_AT",
+            asm.DEY(),
+            asm.DEY(),
+            asm.BPL("THROWN_AT"),
+            asm.STZ(part, asm.DIR),
+            asm.A8(),
+            asm.RTS(),
+        ], "kijin: a throw's damage").start_address & 0xffff
 
         src = [
             Read(APPLY_START, APPLY_END),
-            asm.CPX(monster, asm.IMM8),
-            asm.BNE("DONE"),
+            asm.LDA(enemy_ids + monster, asm.ABS),
+            asm.CMP(self.enemy_id, asm.IMM16),
+            asm.BEQ("ITS_BATTLE"),
+            asm.RTL(),
+            "ITS_BATTLE",
+            asm.PHX(),
+            asm.PHY(),
             asm.A8(),
+            asm.CPX(monster, asm.IMM8),
+            asm.BNE("ANY_NEAR"),
+            asm.LDA(command, asm.DIR),
+            asm.CMP(self.THROW, asm.IMM8),
+            asm.BEQ("THROWN"),
             asm.LDA(attack, asm.DIR),
             asm.CMP(name_id[self.TARGETING], asm.IMM8),
             asm.BEQ("TARGETING"),
@@ -466,24 +551,38 @@ class Kijin(FinalBoss):
             asm.BEQ("IANUKI"),
             asm.CMP(name_id[self.IANUKI_SECOND], asm.IMM8),
             asm.BEQ("SECOND"),
-            "OURS",
-            asm.A16(),
-            asm.LDX(monster, asm.IMM8),
-            "DONE",
-            asm.RTL(),
+        ] + [instruction for followed in self.followed
+             for instruction in (asm.CMP(followed, asm.IMM8), asm.BEQ("FOLLOWED"))] + [
+            "ANY_NEAR",
+            asm.BRA("ANY_FAR"),
+            "THROWN",
+            asm.JSR(throw, asm.ABS),
+            asm.BRA("ANY_FAR"),
+
+            # its next turn is at once (its wait is over as this turn ends)
+            "FOLLOWED",
+            asm.LDA(flags, asm.ABS),
+            asm.AND(1 << self.LAST_TURNS, asm.IMM8),
+            asm.BEQ("ANY_FAR"),
+            asm.LDA(0xff, asm.IMM8),
+            asm.STA(wait + monster, asm.ABS),
+            asm.STA(wait + monster + 1, asm.ABS),
+            asm.BRA("ANY_FAR"),
 
             "TARGETING",
             asm.LDA(heals_from, asm.ABS),
-            asm.BEQ("OURS"),
+            asm.BEQ("ANY_FAR"),
             asm.STZ(heals_from, asm.ABS),
             asm.DEC(),
             asm.BIT(0xff ^ LAST, asm.IMM8),
-            asm.BNE("OURS"),
+            asm.BNE("ANY_FAR"),
             asm.TAX(),
             asm.A16(),
             asm.LDA(most_hp, asm.ABS_X),
             asm.STA(healed + monster, asm.ABS),
-            asm.BRA("OURS"),
+            asm.A8(),
+            "ANY_FAR",
+            asm.BRA("ANY_FAR2"),
 
             "IANUKI",
             asm.A16(),
@@ -501,35 +600,77 @@ class Kijin(FinalBoss):
             asm.BPL("LOST"),
             asm.LDA(total, asm.ABS),
             asm.CMP(self.MOST + 1, asm.IMM16),
-            asm.BLT("OURS"),
+            asm.BLT("SUMMED"),
             asm.LDA(self.MOST, asm.IMM16),
             asm.STA(total, asm.ABS),
-            asm.BRA("OURS"),
+            "SUMMED",
+            asm.A8(),
+            "ANY_FAR2",
+            asm.BRA("ANY"),
 
             "SECOND",
             asm.LDA(1 << self.SUM_WAITS, asm.IMM8),
             asm.TRB(flags, asm.ABS),
-            asm.BEQ("OURS_TOO"),
+            asm.BEQ("ANY"),
             asm.LDA(marked, asm.ABS),
-            asm.BEQ("OURS_TOO"),
+            asm.BEQ("ANY"),
             asm.DEC(),
             asm.BIT(0xff ^ LAST, asm.IMM8),
-            asm.BNE("OURS_TOO"),
+            asm.BNE("ANY"),
             asm.TAX(),
             asm.LDA(statuses, asm.ABS_X),
             asm.AND(GONE, asm.IMM8),
-            asm.BNE("OURS_TOO"),
+            asm.BNE("ANY"),
             asm.A16(),
             asm.LDA(total, asm.ABS),
             asm.STA(damage_taken, asm.ABS_X),
-            asm.BRA("OURS_TOO"),
+            asm.A8(),
+            asm.BRA("ANY"),
 
-            "OURS_TOO",
+            # any strike: is the marked one about to die of it?
+            "ANY",
+            asm.LDA(attack_flags2, asm.ABS),
+            asm.BMI("END"),                     # (the damage is to mp)
+            asm.LDA(marked, asm.ABS),
+            asm.BEQ("END"),
+            asm.BMI("END"),                     # (it has gained their hp)
+            asm.DEC(),
+            asm.BIT(0xff ^ LAST, asm.IMM8),
+            asm.BNE("END"),
+            asm.TAX(),
+            asm.LDA(statuses, asm.ABS_X),
+            asm.AND(GONE, asm.IMM8),
+            asm.BNE("END"),
+            asm.LDA(statuses4, asm.ABS_X),
+            asm.AND(self.LIFE3, asm.IMM8),
+            asm.BNE("END"),
             asm.A16(),
-            asm.LDX(monster, asm.IMM8),
+            asm.LDA(healed, asm.ABS_X),
+            asm.CMP(NONE, asm.IMM16),
+            asm.BNE("END"),                     # (healed in the same strike: as targeting+ is cast, if they die)
+            asm.LDA(damage_taken, asm.ABS_X),
+            asm.CMP(NONE, asm.IMM16),
+            asm.BEQ("END"),
+            asm.CMP(hp, asm.ABS_X),
+            asm.BLT("END"),
+            asm.LDA(healed + monster, asm.ABS),
+            asm.CMP(NONE, asm.IMM16),
+            asm.BNE("MORE"),
+            asm.LDA(0x0000, asm.IMM16),
+            "MORE",
+            asm.CLC(),
+            asm.ADC(most_hp, asm.ABS_X),
+            asm.STA(healed + monster, asm.ABS),
+            asm.A8(),
+            asm.LDA(self.HEALED, asm.IMM8),
+            asm.TSB(marked, asm.ABS),
+            "END",
+            asm.A16(),
+            asm.PLY(),
+            asm.PLX(),
             asm.RTL(),
         ]
-        hook = Write(Bank.F0, src, "kijin: its own attacks, when their damage is applied")
+        hook = Write(Bank.F0, src, "kijin: what its battle adds as damage is applied")
         Reserve(APPLY_START, APPLY_END, "kijin: damage is applied", asm.NOP()).write(
             asm.JSL(hook.start_address_snes))
 
@@ -567,7 +708,7 @@ class Kijin(FinalBoss):
         from data.spell_names import name_id
         NAME_START, NAME_END = 0x23687, 0x23689         # lda $b6 / rts
         assert Read(NAME_START, NAME_END) == [0xa5, 0xb6, 0x60]
-        attack, enemy_ids, monster = 0xb6, 0x33a8, 8
+        attack, enemy_ids, monster, attack_flags3 = 0xb6, 0x33a8, 8, 0x11a4
         flags = 0x3eb0 + self.FLAGS
 
         name = Write(Bank.F0, [
@@ -585,6 +726,8 @@ class Kijin(FinalBoss):
             asm.LDA(flags, asm.ABS),
             asm.AND(1 << self.SUM_WAITS, asm.IMM8),
             asm.BEQ("AS_IT_IS"),
+            asm.LDA(self.NOT_DODGED, asm.IMM8),         # (and it is not dodged: the attack's data, as loaded for this strike)
+            asm.TSB(attack_flags3, asm.ABS),
             asm.LDA(name_id[self.IANUKI], asm.IMM8),
             asm.RTL(),
             "AS_IT_IS",

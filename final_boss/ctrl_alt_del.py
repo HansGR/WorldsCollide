@@ -34,7 +34,7 @@ class CtrlAltDel(FinalBoss):
     # (not 65535: the control menu adds 1 to a monster's mp to see what it can pay for, C2/373B,
     # and with 65535 that is none: nothing of what ctrl has when controlled could be chosen)
     MP = 2 ** 16 - 2
-    STATS = [(0.8, 0.7, 0.5, 1.0, 0.8), (1.0, 0.6, 0.5, 1.0, 1.0), (0.9, 0.9, 1.0, 1.2, 1.0)]
+    STATS = [(0.8, 0.7, 0.5, 1.0, 0.8), (1.0, 0.6, 0.5, 1.0, 1.0), (0.9, 0.9, 0.7, 1.2, 1.0)]
     ICE, BOLT, PEARL = 0x02, 0x04, 0x20     # elements
     HALF = [ICE, BOLT, PEARL]
     STEALS = ["Ice Shld", "Thunder Shld", "Flame Shld"]
