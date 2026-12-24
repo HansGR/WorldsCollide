@@ -737,7 +737,7 @@ On its first turn there: "REACTOR CORE HAS LOST STABILITY" and the battlefield s
 
 `-fb kijin`. A design from the community: KatanaSoul in black with a red blade. One stage: thirteen turns in order whatever its HP, the last three again and again. It marks one of the party with Targeting+, and its attacks are on that one.
 
-- **Stats:** 65535 HP; 1.2x speed, 0.9x battle power, 0.8x magic defense. Final Kefka's level.
+- **Stats:** 65535 HP; 1.2x speed, 1.1x battle power, 0.8x magic defense. Final Kefka's level.
 - **Elements:** absorbs poison. No weakness.
 - **Statuses:** Haste can be set on it (its own), and so can Slow (see the departures). It does not float.
 - **Steal:** Megalixir. **Sketch:** GrandTrain.
@@ -750,9 +750,9 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 
 **Before every turn and every answer:** if the marked character is dead, stone or a zombie, Targeting+ on another (any of those who are not), and then the turn or the answer.
 
-1. Faultline / Haste (itself) / Battle / (Battle, then Battle)
-2. (Battle, then Battle) / Battle / (Shrapnel on the whole party, then Battle) / Shrapnel / nothing
-3. Bloodlust
+1. Faultline / (Haste on itself, then Battle) / (Battle, then Battle)
+2. (Battle, then Battle) / (Shrapnel on the whole party, then Battle) / (Shrapnel, then Battle)
+3. Bloodlust / (Bloodlust, then throws an Ashura) / (Bloodlust, then Battle)
 4. Ianuki
 5. (Shrapnel on the whole party, then Battle) / Faultline / Ianuki / HyperDrive / nothing
 6. Throws a Dirk / an Ashura / an Imperial / a Murasame / a Ragnarok
@@ -766,11 +766,13 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 
 After 13 it goes on from 11. In 11 and 12 Ianuki is a turn of its own, which it has as soon as GrandTrain or Ultima is over: when that killed the marked character it marks another first, and Ianuki is for all but the new one.
 
+**Slow or Slow 2 cast on it** (the Magic or X-Magic command; whether or not it takes): Faultline on the caster, and no other answer.
+
 **Hit, and damaged by it** (nothing for a hit that does no damage):
 
 - **By an element** (a spell's or a weapon's): ForceField.
 - **By the Magic, X-Magic, Lore or esper command, with no element:** Shrapnel (whole party) / Shrapnel / both, one after the other, 1/6 each; nothing 1/2.
-- **By anything else:** Battle 3/11; R.Polarity (who hit it) / Shrapnel / Cold Dust (who hit it) / Bserk (who hit it), 1/11 each; nothing 4/11.
+- **By anything else:** Battle 4/11; R.Polarity (who hit it) / Shrapnel / Cold Dust (who hit it) / Bserk (who hit it), 1/11 each; nothing 3/11.
 
 ### Attacks
 
@@ -874,7 +876,7 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 |---|---|---|---|
 | HP | 42000 | 31000 | 22000 |
 | Magic power | 0.8x | 1.0x | 0.9x |
-| Battle power | 0.7x | 0.6x | 0.9x |
+| Battle power | 0.7x | 0.6x | 1.0x |
 | Speed | 0.5x | 0.5x | 0.7x |
 | Defense | 1.0x | 1.0x | 1.2x |
 | Magic defense | 0.8x | 1.0x | 1.0x |
@@ -889,12 +891,12 @@ Of final Kefka's stats, at his level. All three float. They do not run out of MP
 
 A slash separates the choices of a turn, each as likely as the others. No opener. With half the speed CTRL and ALT act about half as often as final Kefka each; DELETE about 0.7 times as often.
 
-**CTRL** (its spells for itself or another of the three are on one of the three at random; Sun Bath, Harvester and Kitty are on all three)
+**CTRL** (its spells for itself or another of the three are on one of the three at random; Haste2, Sun Bath, Harvester and Kitty are on all three)
 
-1. Battle / Haste / Safe / Shell
+1. Battle / Haste2 / Safe / Shell
 2. Battle / OverClock / Sun Bath / Raid
 3. Battle / Harvester / Safe / Vanish
-4. Battle / OverClock / Haste / Shell
+4. Battle / OverClock / Haste2 / Shell
 5. Battle / Cure 3 / Shell / Vanish
 6. Battle / TekBarrier / Big Guard / Life 3
 7. Battle / Kitty / OverClock / Harvester
@@ -923,11 +925,11 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 3. Execute / Quake / Whump / Battle
 4. Flare Star / Meteor / Shock / Battle
 5. Execute / Cyclonic / Exploder / Battle
-6. Calmness / Shock Wave / Blow Fish / Battle
+6. Calmness / Meteo / Blow Fish / Battle
 7. Rage / Quake / Roulette / Battle
 
-- **Hit, above half its HP:** Battle 1/3. **At half or below:** Execute 1/4, Battle 1/4.
-- **Muddled:** S. Cross, Meteor, Quartr, Battle.
+- **Hit, above half its HP:** Battle 1/2. **At half or below:** Battle 3/8, Execute 2/8, Fallen One (one character) 1/8; nothing 2/8.
+- **Muddled:** S. Cross, Meteor, Whump, Battle. (Whump misses those who float, as the three do.)
 
 **The eye poke** (each of the three, once)
 
@@ -1043,6 +1045,14 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-24**
+
+A second pass on Kijin and CTRL/ALT/DEL, from the designer's playtesting (Reactor EX and Number 060 stay as they are).
+
+- **Kijin: more pressure in its first three turns.** Turn 1 is Faultline / (Haste, then Battle) / (Battle, then Battle); turn 2 always ends with Battle; turn 3 is Bloodlust, alone or followed by a thrown Ashura or Battle. Battle power 1.1x (0.9x). Hit by a blow: Battle 4/11 (3/11), nothing 3/11.
+- **Kijin answers Slow and Slow 2 with Faultline on the caster**, and nothing else for that cast.
+- **CTRL/ALT/DEL.** CTRL: Haste2 on all three in the place of Haste (turns 1 and 4). DELETE: battle power 1.0x (0.9x); muddled it has Whump for Quartr (which did 9999 to its own side, twice a turn); turn 6 has Meteo for Shock Wave; hit, it answers with Battle 1/2 above half its HP, and at half or below with Battle 3/8, Execute 2/8, Fallen One on one character 1/8.
 
 **2026-12-23**
 

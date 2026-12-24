@@ -16,7 +16,7 @@ class Kijin(FinalBoss):
     NAME = "Kijin"
     SKETCH = "GrandTrain"
     HP = 2 ** 16 - 1                        # the most an enemy can have
-    SPEED, BATTLE_POWER, MAGIC_DEFENSE = 1.2, 0.9, 0.8      # of final kefka's
+    SPEED, BATTLE_POWER, MAGIC_DEFENSE = 1.2, 1.1, 0.8      # of final kefka's
     STEAL = "Megalixir"
     POISON = 0x08                           # element
     SOURCE = "KatanaSoul"                   # its sprite, in the palette below, as large as the other final bosses (the design's 1.1 times was small)
@@ -54,7 +54,7 @@ class Kijin(FinalBoss):
     NO_EFFECT, FAULTLINE_EFFECT = 0xff, 0x45        # (0x45: a special effect that does nothing in the game)
 
     # script
-    HIT_BY_COMMAND, HIT_BY_ELEMENT, BIT_SET, BIT_CLEAR = 0x01, 0x04, 0x14, 0x15     # conditions
+    HIT_BY_COMMAND, HIT_BY_SPELL, HIT_BY_ELEMENT, BIT_SET, BIT_CLEAR = 0x01, 0x02, 0x04, 0x14, 0x15      # conditions
     MAGIC, X_MAGIC, LORE, SUMMON = 0x02, 0x17, 0x0c, 0x19       # commands
     THROW = 0x08
     SELF, ALL_CHARACTERS = 0x36, 0x43       # targets
@@ -80,7 +80,7 @@ class Kijin(FinalBoss):
         kijin.name = self.NAME
         kijin.hp = self.HP
         kijin.speed = min(round(kijin.speed * self.SPEED), 255)
-        kijin.vigor = max(1, round(kijin.vigor * self.BATTLE_POWER))    # (a monster's "vigor" is the power of its battle)
+        kijin.vigor = min(round(kijin.vigor * self.BATTLE_POWER), 255)    # (a monster's "vigor" is the power of its battle)
         kijin.magic_defense = max(1, round(kijin.magic_defense * self.MAGIC_DEFENSE))
         kijin.immune_elements = kijin.weak_elements = 0
         kijin.absorb_elements = self.POISON
@@ -114,10 +114,12 @@ class Kijin(FinalBoss):
         # gives what follows the pick of the list before it
         choices = {
             "mark"      : [(targeting, self.MARK)],
-            "first"     : [faultline, haste, battle, battle],
-            "first+"    : [nothing, nothing, nothing, battle],
-            "second"    : [battle, battle, shrapnel_all, shrapnel, nothing],
-            "second+"   : [battle, nothing, battle, nothing, nothing],
+            "first"     : [faultline, haste, battle],
+            "first+"    : [nothing, battle, battle],
+            "second"    : [battle, shrapnel_all, shrapnel],
+            "second+"   : [battle, battle, battle],
+            "third"     : [(bloodlust, self.BACK_ROW)] * 3,
+            "third+"    : [nothing, thrown("Ashura"), battle],
             "bloodlust" : [(bloodlust, self.BACK_ROW)],
             "ianuki"    : [ianuki],
             "ianuki+"   : [shock],
@@ -135,8 +137,8 @@ class Kijin(FinalBoss):
             "magic"     : [nothing] * 3 + [shrapnel_all, shrapnel, shrapnel_all],
             "magic+"    : [nothing] * 5 + [shrapnel],
             "blow"      : [(name_id["R.Polarity"], self.ATTACKER), battle, shrapnel,
-                           (name_id["Cold Dust"], self.ATTACKER), (name_id["Bserk"], self.ATTACKER), battle, battle]
-                          + [nothing] * 4,
+                           (name_id["Cold Dust"], self.ATTACKER), (name_id["Bserk"], self.ATTACKER), battle, battle, battle]
+                          + [nothing] * 3,
         }
         names = list(choices)
         self.choices = list(choices.values())
@@ -166,7 +168,7 @@ class Kijin(FinalBoss):
             [If(self.BIT_CLEAR, self.FLAGS, self.LAST_TURNS)]
             + turn("first") + [EndTurn()]
             + turn("second") + [EndTurn()]
-            + turn("bloodlust") + [EndTurn()]
+            + turn("third") + [EndTurn()]
             + turn("ianuki") + [EndTurn()]
             + turn("fifth") + [EndTurn()]
             + turn("sixth") + [EndTurn()]
@@ -188,6 +190,10 @@ class Kijin(FinalBoss):
         damaged = If(DAMAGED, 0x00, 0x00)
         hit = (
             choice("mark")
+            # slow or slow 2 cast on it: faultline on the caster, and no other answer. (the
+            # command first: the last spell it was hit with stays through hits that are not spells)
+            + [If(self.HIT_BY_COMMAND, self.MAGIC, self.X_MAGIC), If(self.HIT_BY_SPELL, name_id["Slow"], name_id["Slow 2"]),
+               Target(self.ATTACKER), Spell(name_id[self.FAULTLINE]), EndIf()]
             + [If(self.HIT_BY_ELEMENT, 0xff, 0x00), damaged, Target(self.SELF), Spell(forcefield), EndIf()]
             + [If(self.HIT_BY_COMMAND, self.MAGIC, self.X_MAGIC), damaged] + choice("magic") + choice("magic+") + [EndIf()]
             + [If(self.HIT_BY_COMMAND, self.LORE, self.SUMMON), damaged] + choice("magic") + choice("magic+") + [EndIf()]

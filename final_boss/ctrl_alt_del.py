@@ -34,7 +34,7 @@ class CtrlAltDel(FinalBoss):
     # (not 65535: the control menu adds 1 to a monster's mp to see what it can pay for, C2/373B,
     # and with 65535 that is none: nothing of what ctrl has when controlled could be chosen)
     MP = 2 ** 16 - 2
-    STATS = [(0.8, 0.7, 0.5, 1.0, 0.8), (1.0, 0.6, 0.5, 1.0, 1.0), (0.9, 0.9, 0.7, 1.2, 1.0)]
+    STATS = [(0.8, 0.7, 0.5, 1.0, 0.8), (1.0, 0.6, 0.5, 1.0, 1.0), (0.9, 1.0, 0.7, 1.2, 1.0)]
     ICE, BOLT, PEARL = 0x02, 0x04, 0x20     # elements
     HALF = [ICE, BOLT, PEARL]
     STEALS = ["Ice Shld", "Thunder Shld", "Flame Shld"]
@@ -42,7 +42,7 @@ class CtrlAltDel(FinalBoss):
     # is made immune to both as the battle starts (C2/26BA)
     VULNERABLE = [["clear", "slow", "haste"], ["muddle", "stop", "clear", "death"], ["death", "slow", "haste"]]
     CONTROLLED = [["Battle", "Revenger", "Haste2", "Big Guard"], ["Confusion", "Battle", "Battle", "Slow 2"],
-                  ["S. Cross", "Meteor", "Quartr", "Battle"]]
+                  ["S. Cross", "Meteor", "Whump", "Battle"]]
     DELETE_SPECIAL = "Sleep"                # delete's special attack is this enemy's ("calmness")
 
     SOURCE = "Veteran"                      # their sprite, each in a palette below
@@ -163,10 +163,10 @@ class CtrlAltDel(FinalBoss):
 
         turns = [
             # ctrl
-            [[battle, ally("Haste"), ally("Safe"), ally("Shell")],
+            [[battle, allies("Haste2"), ally("Safe"), ally("Shell")],
              [battle, overclock, allies("Sun Bath"), opponent("Raid")],
              [battle, allies("Harvester"), ally("Safe"), ally("Vanish")],
-             [battle, overclock, ally("Haste"), ally("Shell")],
+             [battle, overclock, allies("Haste2"), ally("Shell")],
              [battle, ally("Cure 3"), ally("Shell"), ally("Vanish")],
              [battle, ally("TekBarrier"), ally("Big Guard"), ally("Life 3")],
              [battle, allies("Kitty"), overclock, allies("Harvester")]],
@@ -185,14 +185,14 @@ class CtrlAltDel(FinalBoss):
              [execute] + attacks("Quake", "Whump", "Battle"),
              attacks("Flare Star", "Meteor", "Shock", "Battle"),
              [execute] + attacks("Cyclonic", "Exploder", "Battle"),
-             attacks("Special", "Shock Wave", "Blow Fish", "Battle"),
+             attacks("Special", "Meteo", "Blow Fish", "Battle"),
              attacks("Rage", "Quake", "Roulette", "Battle")],
         ]
         # hit, with more than half their hp and with half or less
         answers = [
             ([nothing] * 3 + [battle], [nothing] * 4 + [battle, overclock]),
             ([nothing] * 3 + [battle], [nothing] * 4 + [battle, desync]),
-            ([nothing] * 2 + [battle], [nothing] * 2 + [execute, battle]),
+            ([nothing, battle], [battle] * 3 + [execute] * 2 + [opponent("Fallen One")] + [nothing] * 2),
         ]
 
         self.choices = [[(regenerate, self.ITSELF_BACK)]]
