@@ -4709,3 +4709,7 @@ The designer was happy with the 2026-12-23 pass (Reactor EX and Number 060 "righ
 ## `-fb randomx` (2026-12-28)
 
 Hans's playtesters wanted a random final boss with the extended catalog in the draw. `final_boss.RANDOM_EXTENDED = "randomx"`; `RANDOM_NAMES = {random: NAMES, randomx: ALL_NAMES}` is what each draws from (Kefka is in both, as before), used by `get()`, the argument's choices and the spoiler log's "Final Boss" section. `-fb random` seeds are byte-identical. Adding a boss to either dict now changes old `randomx` seeds from that position on. Website (Ultima branch `claude/final-boss-randomx`): the list is Kefka, Random, then what Random draws from; "Random" is `random` or `randomx` by the "Include Extended Bosses" switch, which turns one into the other, and a flagstring with `randomx` turns the switch on (`random` turns it off). `randomx` is in the bundled flag list; the live list comes from narshe, which needs its Cloud Build trigger run for the new value (and to roll it). Browser test of a headless-ui Listbox: its buttons' text includes a `<style>` block (the marquee), so match with `startsWith`, and tabs re-render the page (re-find the button after a tab change).
+
+## CTRL/ALT/DEL: third pass (2026-12-28)
+
+From the designer: the fight was a time challenge with little risk. `STATS` speeds 0.7 / 0.8 / 1.2 (enemy speed bytes 50, 58, 86 for final Kefka's 72), DELETE magic 1.4x (11 for 8) and battle power 1.2x (96 for 80). Ran 9000 idle, 12000 fighting, 6000 with `-sfb`: no freeze. Packs `261228a`.
