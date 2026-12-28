@@ -876,9 +876,9 @@ A slash separates the choices of a turn, each as likely as the others; a choice 
 | | CTRL | ALT | DELETE |
 |---|---|---|---|
 | HP | 42000 | 31000 | 22000 |
-| Magic power | 0.8x | 1.0x | 0.9x |
-| Battle power | 0.7x | 0.6x | 1.0x |
-| Speed | 0.5x | 0.5x | 0.7x |
+| Magic power | 0.8x | 1.0x | 1.4x |
+| Battle power | 0.7x | 0.6x | 1.2x |
+| Speed | 0.7x | 0.8x | 1.2x |
 | Defense | 1.0x | 1.0x | 1.2x |
 | Magic defense | 0.8x | 1.0x | 1.0x |
 | Half damage from | ice | bolt | pearl |
@@ -890,7 +890,7 @@ Of final Kefka's stats, at his level. All three float. They do not run out of MP
 
 ### Battle programs
 
-A slash separates the choices of a turn, each as likely as the others. No opener. With half the speed CTRL and ALT act about half as often as final Kefka each; DELETE about 0.7 times as often.
+A slash separates the choices of a turn, each as likely as the others. No opener. By their speeds CTRL acts about 0.7 times as often as final Kefka, ALT 0.8 times, DELETE 1.2 times.
 
 **CTRL** (its spells for itself or another of the three are on one of the three at random; Haste2, Sun Bath, Harvester and Kitty are on all three)
 
@@ -1046,6 +1046,10 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-28 (2)**
+
+- **CTRL/ALT/DEL, from playtesting:** more speed for all three (CTRL 0.7x from 0.5x, ALT 0.8x from 0.5x, DELETE 1.2x from 0.7x), and DELETE has 1.4x magic power (0.9x) and 1.2x battle power (1.0x).
 
 **2026-12-28**
 
