@@ -14,7 +14,8 @@
 | `negarapa` | [Negarapa](#negarapa): a giant Nerapa: Condemned, instant death and HP fractions |
 | `atmorpheus` | [Atmorpheus](#atmorpheus): big brother of AtmaWeapon, high defenses, many weaknesses, and attacks that hurt him too |
 | `random` | One of the above, at random. The spoiler log names it |
-| `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never the random one |
+| `randomx` | One of all of them at random, those of the extended catalog below too. The spoiler log names it |
+| `darkunicorn` | [Dark Unicorn](#dark-unicorn), from the [extended catalog](#extended-catalog): never `random`'s, only `randomx`'s |
 | `stareater` | [Star Eater](#star-eater), from the extended catalog too: it calls Spirits that heal it |
 | `reactorex` | [Reactor EX](#reactor-ex), from the extended catalog too: it has to be kept under attack |
 | `kijin` | [Kijin](#kijin), from the extended catalog too: it marks one of the party and its attacks are on that one |
@@ -25,7 +26,7 @@
 
 ## Learning who the final boss is
 
-Two ways for a seed to let the player find out before the fight. Both work with `-fb random`.
+Two ways for a seed to let the player find out before the fight. Both work with `-fb random` and `-fb randomx`.
 
 **The hint.** With `-fb`, the man on the first floor of the Fanatics' Tower sells his Secret Book for 100000 GP: he tells who the final boss is ("Atop Kefka's Tower waits someone who ain't Kefka… …they call him Kijin."; for Kefka, including a random boss that came out as Kefka, he says so) and hands over the Secret Book, the rare item that says the same. **As he is paid the game is saved to all three files**, where the party stands, with the menu's save sound, so the price cannot be had back by loading a file; he says so before the choice. With `-nosaves` nothing is saved. Whoever has the Secret Book, bought from him or from an objective, is told again for nothing.
 
@@ -522,7 +523,7 @@ Everything else (stats, counters, opening move, the list above 53%) is the same.
 
 # Extended catalog
 
-Final bosses that can be asked for by name and are never chosen by `-fb random`. They are designs from the community, built to their authors' specifications; the rules of thumb the main roster follows (openers, who keeps Meteor and Ultima) are theirs to keep or not.
+Final bosses that can be asked for by name and are never chosen by `-fb random`; `-fb randomx` draws from them and the roster alike. They are designs from the community, built to their authors' specifications; the rules of thumb the main roster follows (openers, who keeps Meteor and Ultima) are theirs to keep or not.
 
 ## Dark Unicorn
 
@@ -982,7 +983,7 @@ Every final boss is final Kefka's enemy (298), in his formation, running his bat
 **To add a boss:**
 
 1. Write its class in a module of its own. `czar_dragon.py` is the shortest example.
-2. Add its name and class to `_FINAL_BOSSES` in `final_boss/__init__.py`, at the end. The name is the `-fb` value. A boss for the extended catalog goes in `_EXTENDED_BOSSES` instead: it is never the random one, so adding it changes no existing seed.
+2. Add its name and class to `_FINAL_BOSSES` in `final_boss/__init__.py`, at the end. The name is the `-fb` value. A boss for the extended catalog goes in `_EXTENDED_BOSSES` instead: it is never `-fb random`'s, so adding it changes no existing seed but `-fb randomx`'s.
 3. Add `-fb <name>` to `EXTRA_FLAGS` in `tests/rom_smoke.py`.
 4. Write its section above.
 5. His name is told by the Fanatics' Tower hint and the Secret Book: set `HINT_NAME` if it is not `NAME` (an enemy's name is 10 letters; the Secret Book has room for a long one, but its line shows about 28 letters) and `HINT_PRONOUN` if he is not "him".
@@ -990,7 +991,7 @@ Every final boss is final Kefka's enemy (298), in his formation, running his bat
 **Rules:**
 
 - Change nothing unless the boss is chosen. With `-fb kefka` a seed must be byte-for-byte what it was: no space allocated, no random number drawn.
-- `-fb random` chooses by the order of `_FINAL_BOSSES`: adding anywhere but the end changes old random seeds.
+- `-fb random` chooses by the order of `_FINAL_BOSSES`: adding anywhere but the end changes old random seeds. `-fb randomx` chooses by the order of `_FINAL_BOSSES` and then `_EXTENDED_BOSSES`: a boss added to either changes old `randomx` seeds from there on.
 - Anything shared (an attack another enemy uses, an animation, a palette) changes for the whole seed. Check before reusing.
 - Bank C2 and the enemy script space are nearly full with common flag sets. Keep C2 code to a `JSL` into bank F0, and build with the testing flags before committing (see the tooling below).
 - A new attack needs a slot nothing uses: **Confusion (170)** and **Clear (164)**, plus **HyperDrive (209)**, which only the final boss has. A seed has one final boss, so every boss can reuse them.
@@ -1045,6 +1046,10 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-28**
+
+- **`-fb randomx`:** a random final boss from the roster and the extended catalog together (Kefka among them, as with `-fb random`). `-fb random` is as it was, and its seeds are unchanged.
 
 **2026-12-24**
 

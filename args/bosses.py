@@ -37,8 +37,8 @@ def parse(parser):
     bosses.add_argument("-bmkl", "--boss-marshal-keep-lobos", action = "store_true",
                         help = "Don't replace the Marshal's Lobos with randomized enemies")
     bosses.add_argument("-fb", "--final-boss", default = final_boss.KEFKA, type = str.lower,
-                        choices = final_boss.ALL_NAMES + [final_boss.RANDOM], metavar = "VALUE",
-                        help = "The final boss, at the end of the final battle: Kefka, another boss by name, or random (one of the roster)")
+                        choices = final_boss.ALL_NAMES + list(final_boss.RANDOM_NAMES), metavar = "VALUE",
+                        help = "The final boss, at the end of the final battle: Kefka, another boss by name, random (one of the roster) or randomx (one of the roster and the extended bosses)")
     bosses.add_argument("-fbhm", "--final-boss-hard-mode", action = "store_true",
                         help = "The final boss (-fb) in his hard mode, where he has one: a harder version of his fight")
     bosses.add_argument("-oops", default = None, nargs = "?", const = "random", type = str,

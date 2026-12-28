@@ -6,12 +6,14 @@ script and attacks it changes. final_boss/final_boss.py has what they share, and
 of its own. final_boss/README.md has every boss's battle program and how to add one.
 
 To add one: write its class (final_boss/czar_dragon.py is the shortest example), and add its name
-here: to _FINAL_BOSSES for the roster -fb random draws from (at the end: the order decides old
-random seeds), or to _EXTENDED_BOSSES for one that is only ever asked for by name.
+here: to _FINAL_BOSSES for the roster -fb random draws from, or to _EXTENDED_BOSSES for one that
+is asked for by name or drawn by -fb randomx (at the end of either: the order decides old random
+seeds, and -fb randomx draws from the roster and then the extended catalog).
 """
 
 KEFKA = "kefka"
 RANDOM = "random"
+RANDOM_EXTENDED = "randomx"            # one of all of them, the extended catalog too
 
 def _kefka():
     from final_boss.final_boss import FinalBoss
@@ -88,6 +90,7 @@ _FINAL_BOSSES = {
 NAMES = list(_FINAL_BOSSES)
 
 # the extended catalog: final bosses that can be asked for by name and are never the random one
+# (-fb random), only -fb randomx's
 _EXTENDED_BOSSES = {
     "darkunicorn": _dark_unicorn,
     "stareater"  : _star_eater,
@@ -98,6 +101,7 @@ _EXTENDED_BOSSES = {
 }
 EXTENDED_NAMES = list(_EXTENDED_BOSSES)
 ALL_NAMES = NAMES + EXTENDED_NAMES
+RANDOM_NAMES = {RANDOM : NAMES, RANDOM_EXTENDED : ALL_NAMES}     # what each random value draws from
 
 # the attacks only final kefka has, which the other final bosses change
 OWN_ABILITIES = ("HyperDrive", "Goner")
@@ -123,8 +127,8 @@ def get():
     if _final_boss is None:
         import args
         name = args.final_boss
-        if name == RANDOM:
+        if name in RANDOM_NAMES:
             import random
-            name = random.choice(NAMES)
+            name = random.choice(RANDOM_NAMES[name])
         _final_boss = {**_FINAL_BOSSES, **_EXTENDED_BOSSES}[name]()()
     return _final_boss

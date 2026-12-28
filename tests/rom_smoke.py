@@ -51,6 +51,7 @@ EXTRA_FLAGS = [
     "-fb grampaluma -ase 2",
     "-fb ultimaro -asr 2 -sfb",
     "-fb random",
+    "-fb randomx",
     "-fb atmorpheus -oa 76.1.1.2.1.1",
 ]
 

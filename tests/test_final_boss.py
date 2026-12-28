@@ -23,7 +23,11 @@ class TestFinalBosses(unittest.TestCase):
     def test_names(self):
         # the names are -fb values: lower case, and none is the value for a random one
         self.assertEqual(len(set(final_boss.NAMES)), len(final_boss.NAMES))
-        self.assertNotIn(final_boss.RANDOM, final_boss.NAMES)
+        self.assertNotIn(final_boss.RANDOM, final_boss.ALL_NAMES)
+        self.assertNotIn(final_boss.RANDOM_EXTENDED, final_boss.ALL_NAMES)
+        # -fb random draws from the roster, -fb randomx from the extended catalog too
+        self.assertEqual(final_boss.RANDOM_NAMES[final_boss.RANDOM], final_boss.NAMES)
+        self.assertEqual(final_boss.RANDOM_NAMES[final_boss.RANDOM_EXTENDED], final_boss.NAMES + final_boss.EXTENDED_NAMES)
         self.assertTrue(all(name == name.lower() and " " not in name for name in final_boss.ALL_NAMES))
         # the extended catalog is asked for by name: never the random one
         self.assertEqual(len(set(final_boss.ALL_NAMES)), len(final_boss.ALL_NAMES))

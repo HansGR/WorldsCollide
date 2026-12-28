@@ -98,7 +98,7 @@ class TestFinalBoss(unittest.TestCase):
             self.assertNotIn("-fb", result.stdout)
 
     def test_named_and_random(self):
-        for value in ("ultimaro", "random", "Ultimaro"):
+        for value in ("ultimaro", "random", "randomx", "Ultimaro", "RandomX"):
             result = self.parse_flags("-fb", value)
             self.assertEqual(result.returncode, 0, msg = result.stderr)
             self.assertIn(f"-fb {value.lower()}", result.stdout)

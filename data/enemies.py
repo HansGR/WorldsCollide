@@ -423,7 +423,7 @@ class Enemies():
 
         import final_boss
         final_boss.get().enemies_mod(self)
-        if self.args.final_boss == final_boss.RANDOM and self.args.spoiler_log:
+        if self.args.final_boss in final_boss.RANDOM_NAMES and self.args.spoiler_log:
             from log import section
             section("Final Boss", [f"    {final_boss.get().NAME}"], [])
 
