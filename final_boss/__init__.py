@@ -75,6 +75,10 @@ def _ctrl_alt_del():
     from final_boss.ctrl_alt_del import CtrlAltDel
     return CtrlAltDel
 
+def _bigfried():
+    from final_boss.bigfried import Bigfried
+    return Bigfried
+
 # name (the -fb value) : its class, imported when it is chosen
 _FINAL_BOSSES = {
     KEFKA       : _kefka,
@@ -98,6 +102,7 @@ _EXTENDED_BOSSES = {
     "kijin"      : _kijin,
     "number060"  : _number_060,
     "ctrlaltdel" : _ctrl_alt_del,
+    "bigfried"   : _bigfried,
 }
 EXTENDED_NAMES = list(_EXTENDED_BOSSES)
 ALL_NAMES = NAMES + EXTENDED_NAMES

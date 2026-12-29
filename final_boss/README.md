@@ -21,6 +21,7 @@
 | `kijin` | [Kijin](#kijin), from the extended catalog too: it marks one of the party and its attacks are on that one |
 | `number060` | [Number 060](#number-060), from the extended catalog too: it dies without MP, and what it casts costs it twice |
 | `ctrlaltdel` | [CTRL/ALT/DEL](#ctrlaltdel), from the extended catalog too: three monsters that have to die of the same action |
+| `bigfried` | [Bigfried](#bigfried), from the extended catalog too: a giant Siegfried, all blows, with sixteen in one turn |
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. [Atmorpheus](#hard-mode--fbhm), [Juggernaut](#hard-mode--fbhm-juggernaut) and [King Pug](#hard-mode--fbhm-king-pug) have one; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
@@ -960,6 +961,54 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 - The sprites are the game's Veteran at its own size, not twice it: a formation's monsters share one sheet of graphics, and three at twice the size do not fit it.
 - CTRL is the final boss's enemy: the final death (the three crumble, the battle ends) is its, and is shown where it stands.
 
+## Bigfried
+
+`-fb bigfried`. Hans's design, a first version: Siegfried, as large as the screen allows, with the red and blue of his colors the other way round. A fighter with no magic of his own to speak of: blows, his special, thrown skeans, and below half his HP a turn of sixteen blows.
+
+- **Stats** (the design's own numbers, not parts of final Kefka's): level 77; 64000 HP, 6000 MP; battle power 53, defense 160, evasion 25, magic power 25, magic defense 150, magic evasion 25, speed 90.
+- **Elements:** none nullified, absorbed or a weakness.
+- **Statuses:** Slow can be set on him, and with it Haste (the game ties the two). He is immune to the rest, as final Kefka is. He is human (a Man Eater's double damage), and does not float.
+- **Steal:** Tack Star. **Sketch:** Battle.
+
+### Battle program
+
+A slash separates the choices of a turn, each as likely as the others. No opener.
+
+**At half his HP (32000) or above**
+
+1. Battle / Battle / Knuckles
+2. Battle / Battle / Shrapnel
+3. Battle / Battle / Knuckles
+4. Battle / Battle / Missile
+
+**Below half his HP**
+
+1. "Ha Ha Ha": he laughs, and does nothing else that turn.
+2. Sixteen Battles in a row, each on one of the party as the game aims it.
+3. Knuckles / HyperDrive / Shrapnel
+4. Throws a Fire Skean / a Bolt Edge / a Water Edge
+5. Knuckles / Missile / TekMissile
+6. Throws a Fire Skean / a Bolt Edge / a Water Edge
+
+After 6 he laughs again.
+
+- **Hit, below 38% of his HP (24320):** throws a Tack Star / Knuckles / Battle, on who hit him. Nothing above that.
+
+### Attacks
+
+- **Knuckles** is his special: a blow of 5 times Battle's damage.
+- **The thrown Tack Star** does 7387 to 7450, whatever the defense: a monster's throw at his level is a kill whatever the weapon, so its damage is set (the part of 9999 that its battle power, 190, is of the strongest weapon's 255, as Kijin's throws are).
+- **HyperDrive** is the game's.
+
+### Measured
+
+With the playtest's battle flags, against a party whose HP was held at 9999 (its own is about 2500 at level 40): Battle 3400 to 4000, Knuckles 9999, Shrapnel 3800 to 4450 to each, a thrown skean 3000 to 3600 to each. The sixteen blows took about 25 seconds.
+
+### Open
+
+- Knuckles has final Kefka's special's looks (Havoc Wing's).
+- The top of his head is behind the box of an attack's name: the sprite is as high as a monster can be.
+
 ---
 
 # For developers
@@ -1046,6 +1095,10 @@ On branch `door_rando_ruin_rewrite`:
 ---
 
 # Change history
+
+**2026-12-29**
+
+- **Bigfried**, a first version, in the extended catalog (`-fb bigfried`; `-fb randomx` can draw him, which changes those of its seeds that would have drawn the last of the list). See his section.
 
 **2026-12-28 (2)**
 
