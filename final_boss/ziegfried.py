@@ -6,7 +6,7 @@ from final_boss.final_boss import FinalBoss, GRAPHICS_SPEC_SIZE
 class Ziegfried(FinalBoss):
     # ziegfried, of the extended catalog (the name the game's own impostor siegfried is known by):
     # siegfried, giant, in another palette. a fighter: blows,
-    # his special (five times a blow), thrown skeans, and below half his hp a turn in which he
+    # his special (four times a blow), thrown skeans, and below half his hp a turn in which he
     # laughs and then one with eight blows in a row
     NAME = "Ziegfried"
     SKETCH = "Battle"
@@ -15,14 +15,15 @@ class Ziegfried(FinalBoss):
     # (what the design gives as numbers: an enemy's own stats, not parts of final kefka's)
     # (but his battle power, for the design's 53: halved after its first test, then for blows of 1.5
     # times that damage; and his magic power, for its 25)
-    BATTLE_POWER, DEFENSE, EVASION, MAGIC, MAGIC_DEFENSE, MAGIC_EVASION, SPEED = 47, 160, 25, 18, 150, 25, 90
+    BATTLE_POWER, DEFENSE, EVASION, MAGIC, MAGIC_DEFENSE, MAGIC_EVASION, SPEED = 41, 160, 25, 15, 150, 25, 90
     STEAL = "Tack Star"
     SOURCE = "Siegfried"                    # his sprite, with its colors' red and blue the other way round
     # the siegfried of the phantom train (the one who laughs, then has eight blows at once):
     # ziegfried's blows look and sound as his do. the other siegfried's special is knuckles's looks
     TRAIN_SIEGFRIED = 305
     SPECIAL_ATTACK_GRAPHICS = 0xf37c0       # a byte for each enemy
-    SPECIAL_NAME, SPECIAL_EFFECT = "Knuckles", 0x27     # a blow of 5 times the damage (0x20 + n: 1 + (n + 1) / 2 times)
+    SPECIAL_NAME, SPECIAL_EFFECT = "Knuckles", 0x25     # a blow of 4 times the damage (0x20 + n: 1 + (n + 1) / 2 times)
+    FIX_VANISH_DOOM = True                  # (he can vanish, by his own inviz edge: not a way past his protection from death)
 
     SECOND_STAGE, ANSWERS = 50, 38          # percent of his hp: below 32000; below 24000 (24320)
     ULTIMATE_BLOWS = 8
@@ -35,8 +36,8 @@ class Ziegfried(FinalBoss):
     BLOW_HIT_RATE = 100                     # the hit rate of the enemies' own blows
     LAUGH_TEXT = "Ha<wait 60 frames> Ha<wait 60 frames> Ha<wait 60 frames><end>"      # (a battle line's waits are 60 frames)
     LAUGH_TEXT_ID = 140
-    SHADOW_EDGE = "Shadow Edge"
-    THROWN = ["Fire Skean", "Bolt Edge", "Water Edge", SHADOW_EDGE]     # (a thrown shadow edge is image, for the one who throws it)
+    SHADOW_EDGE, INVIZ_EDGE = "Shadow Edge", "Inviz Edge"   # (thrown, they are image and clear for the one who throws them)
+    THROWN = ["Fire Skean", "Bolt Edge", "Water Edge"]     # (a thrown shadow edge is image, for the one who throws it)
     TACK_STAR = "Tack Star"
     # a monster's throw at his level is a kill whatever the weapon (or what is left of more than
     # a damage can be): his tack star does the part of 9999 that its battle power (190) is of
@@ -69,6 +70,7 @@ class Ziegfried(FinalBoss):
         ziegfried.attack_animation = train.attack_animation
         ziegfried.status_immunities.slow = 0
         ziegfried.status_immunities.image = 0            # (his own shadow edge's)
+        ziegfried.status_immunities.clear = 0            # (his own inviz edge's)
         ziegfried.status_immunities.haste = 0            # (an enemy protected from haste is protected from slow)
         ziegfried.status_effects.dance = 0               # final kefka floats for good ("dance" in a monster's data): he stands
 
@@ -91,8 +93,9 @@ class Ziegfried(FinalBoss):
             [thrown(item) for item in self.THROWN],
             [thrown(self.TACK_STAR), special, battle],
             [battle, (item_id[self.SHADOW_EDGE], self.AS_AIMED, self.THROW), missile],
+            [sucker_punch] + [(item_id[item], self.AS_AIMED, self.THROW) for item in (self.INVIZ_EDGE, self.SHADOW_EDGE)],
         ]
-        throw, answer, fourth = (Spell(self.choice_value(index)) for index in range(len(self.choices)))
+        throw, answer, fourth, last = (Spell(self.choice_value(index)) for index in range(len(self.choices)))
 
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions
@@ -111,7 +114,7 @@ class Ziegfried(FinalBoss):
             as_aimed, Random(special, hyperdrive, shrapnel), EndTurn(),
             as_aimed, throw, EndTurn(),
             as_aimed, Random(special, missile, tek_missile), EndTurn(),
-            as_aimed, throw, EndIf(),
+            as_aimed, last, EndIf(),
 
             # above it: four turns
             Random(battle, shrapnel, battle), EndTurn(),

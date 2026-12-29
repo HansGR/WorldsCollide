@@ -965,9 +965,9 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 
 `-fb ziegfried`. Hans's design (the name is the one the game's impostor Siegfried is known by, from its translation): Siegfried, as large as the screen allows, with the red and blue of his colors the other way round. A fighter with no magic of his own to speak of: blows, his special, thrown skeans, and below half his HP a turn of eight blows.
 
-- **Stats** (the design's own numbers, not parts of final Kefka's): level 77; 64000 HP, 6000 MP; battle power 47 (the design's 53 was halved after its first test, then raised for blows of 1.5 times that damage), defense 160, evasion 25, magic power 18 (the design's 25), magic defense 150, magic evasion 25, speed 90.
+- **Stats** (the design's own numbers, not parts of final Kefka's): level 77; 64000 HP, 6000 MP; battle power 41 (the design's 53, tuned in playtesting), defense 160, evasion 25, magic power 15 (the design's 25), magic defense 150, magic evasion 25, speed 90.
 - **Elements:** none nullified, absorbed or a weakness.
-- **Statuses:** Slow can be set on him, and with it Haste (the game ties the two), and Image (his own, from a Shadow Edge). He is immune to the rest, as final Kefka is. He is human (a Man Eater's double damage), and does not float.
+- **Statuses:** Slow can be set on him, and with it Haste (the game ties the two), and Image and Clear (his own, from a Shadow Edge and an Inviz Edge; a spell that kills still misses him when he is clear). He is immune to the rest, as final Kefka is. He is human (a Man Eater's double damage), and does not float.
 - **Steal:** Tack Star. **Sketch:** Battle.
 
 ### Battle program
@@ -986,9 +986,9 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 1. "Ha Ha Ha": he laughs, and does nothing else that turn.
 2. Eight Battles in a row, each on one of the party as the game aims it.
 3. Knuckles / HyperDrive / Shrapnel
-4. Throws a Fire Skean / a Bolt Edge / a Water Edge / a Shadow Edge
+4. Throws a Fire Skean / a Bolt Edge / a Water Edge
 5. Knuckles / Missile / TekMissile
-6. Throws a Fire Skean / a Bolt Edge / a Water Edge / a Shadow Edge
+6. SuckrPunch / throws an Inviz Edge / throws a Shadow Edge
 
 After 6 he laughs again.
 
@@ -997,9 +997,9 @@ After 6 he laughs again.
 ### Attacks
 
 - **Battle** looks and sounds as the blows of the Phantom Train's Siegfried do (the one who laughs and then has eight at once): a slash.
-- **Knuckles** is his special: a blow of 5 times Battle's damage, with the looks of the other Siegfried's special.
+- **Knuckles** is his special: a blow of 4 times Battle's damage, with the looks of the other Siegfried's special.
 - **SuckrPunch**: a weak blow (about 2/5 of his Battle's damage: its power is the least there is; it can be dodged) that muddles.
-- **A thrown Shadow Edge** gives him Image: the next blow at him misses.
+- **A thrown Shadow Edge** gives him Image: the next blow at him misses. **A thrown Inviz Edge** makes him clear: blows miss him until magic hits him, which cannot miss then.
 - **The thrown Tack Star** does 7387 to 7450, whatever the defense: a monster's throw at his level is a kill whatever the weapon, so its damage is set (the part of 9999 that its battle power, 190, is of the strongest weapon's 255, as Kijin's throws are).
 - **HyperDrive** is the game's.
 
@@ -1009,16 +1009,16 @@ With the playtest's battle flags, a party whose HP was held at 9999, and its def
 
 | | Light (100 / 70) | Middle (150 / 100) | Top (210 / 150) |
 |---|---|---|---|
-| Battle | 3070 to 3480 | 2080 to 2360 | 890 to 1010 |
-| Battle, critical | 6360 | 4310 | 1850 |
+| Battle | 2770 to 3130 | 1880 to 2130 | 810 to 910 |
+| Battle, critical | about 5800 | 4130 | 1770 |
 | SuckrPunch | 880 to 910 | 600 to 610 | 260 |
-| Knuckles | a kill (over 9999) | a kill (over 9999) | 5030 |
-| The eight blows, together | about 26000 | about 17500 | about 7500 |
-| Shrapnel, to each of four | 2620 to 2850 | 2190 to 2390 | 1490 to 1620 |
-| A thrown skean, to each | 2270 to 2480 | 1900 to 2080 | 1290 to 1410 |
-| TekMissile | 3700 to 3780 | the same | the same |
+| Knuckles | a kill (over 9999) | 8480 | 3640 |
+| The eight blows, together | about 23000 | about 16000 | about 6900 |
+| Shrapnel, to each of four | about 2160 to 2350 | about 1810 to 1980 | about 1230 to 1340 |
+| A thrown skean, to each | 1800 to 2050 | 1520 to 1720 | 1030 to 1160 |
+| TekMissile | 3290 | the same | the same |
 | Missile | a quarter of the HP they have | the same | the same |
-| HyperDrive | 7470 | the same | the same |
+| HyperDrive | 6380 | the same | the same |
 | A thrown Tack Star | 7387 to 7450 | the same | the same |
 
 A blow is halved in the back row and by Safe; the magic by Shell.
@@ -1117,6 +1117,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-29**
 
+- Ziegfried, more from playtesting: magic power 15 (18), Knuckles 4 times a blow (5), blows of 0.9 times the damage (battle power 41). Below half his HP turn 4 is the three skeans alone and turn 6 is SuckrPunch / a thrown Inviz Edge / a thrown Shadow Edge.
 - Ziegfried, from playtesting: eight blows in his big turn (sixteen), each blow of his 1.5 times the damage (battle power 47), magic power 18 (25). Knuckles stays 5 times a blow. The damage table in his section is measured again.
 - Ziegfried's Battle has the animation and sound of the Phantom Train's Siegfried's blows, and Knuckles the looks of the other Siegfried's special (it had final Kefka's Havoc Wing's).
 - Bigfried is **Ziegfried** (`-fb ziegfried`). SuckrPunch does about 2/5 of a Battle's damage (it did the same). Above half his HP his four turns are Battle / Shrapnel / Battle; Battle / SuckrPunch / Shrapnel; Battle / SuckrPunch / Knuckles; Battle / a thrown Shadow Edge / Missile.
