@@ -4742,3 +4742,7 @@ Hans renamed him (the mistranslated impostor): `-fb ziegfried`, `final_boss/zieg
 ## Ziegfried's blows (2026-12-29)
 
 There are two Siegfrieds: enemy 55 (level 53, 32760 HP, the strong one whose stats Hans's design copies; script `Battle/Battle/Special`, special 0x27, special graphic 0x0c, attack animation 0xff) and enemy 305 (Phantom Train, 100 HP: text 0x5d, eight Battles, text 0x5e; attack animation 0x2d). `get_enemy("Siegfried")` returns 55. A monster's Battle looks and sounds by enemy data byte 26 (`attack_animation`): final Kefka's is 0xff, 305's 0x2d is a slash on the target. Ziegfried takes 0x2d from 305 and the special graphic (`0xF37C0 + enemy`) from 55. Seen: the slash on the target; Knuckles's name box, not its hit (the capture ended early). Sound not checked (no ears).
+
+## Ziegfried: eight blows, 1.5x blows, magic 18 (2026-12-29)
+
+From the designer, with Hans's "keep Knuckles at 5x for now". Battle power 47 gives 1.49 times the damage of 27 (measured; `4 x power + 48`). Magic 18: Shrapnel and skeans about 0.73 of before, HyperDrive 7470 where it was a kill, TekMissile 3700 to 3780. Knuckles is now a kill at defense 150 as well as 100 (5030 at 210). Table in the README. Hans liked the Knuckles graphic taken on my own initiative.
