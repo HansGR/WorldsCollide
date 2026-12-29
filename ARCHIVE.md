@@ -4734,3 +4734,7 @@ Hans: halve his physical attack, give damage numbers for typical armor, add Suck
 - **Shadow Edge** in the throw list (four choices), aimed with `0x47`: it lands on him as Image (seen, status byte 2 bit 0x04). His Image immunity had to go for it.
 - **Damage by armor** is in the README table. Harness: `DEF=n MDEF=n` in `kj_test.py` pokes the party's defense and magic defense (`$3BB8`/`$3BB9`) every frame; a `party def/mdef` log line. Tiers used: 100/70, 150/100, 210/150. HyperDrive is a kill at every tier (his magic 25, level 77); TekMissile about 5000 whatever the magic defense; Missile a quarter of current HP.
 - A parser pitfall: the party's HP at frame 0 (before `PHPS` sets it) looks like a 7450 hit when damage is taken as 9999 minus HP.
+
+## Bigfried is Ziegfried (2026-12-29)
+
+Hans renamed him (the mistranslated impostor): `-fb ziegfried`, `final_boss/ziegfried.py`, class `Ziegfried`; `build_packs.sh` follows. SuckrPunch was to do a third of a Battle: at power 1, the least, it does about 2/5 (850 to 910, 570 to 620, 250 to 260 at defense 100, 150, 210, for Battle's 2050 to 2330, 1390 to 1580, 490 to 680): a blow's damage goes with about `4 x power + 48`, and the 48 is not the attack's. Told Hans. First-stage turns per his list; turn 4's thrown Shadow Edge is a choice entry `(item, 0x47, THROW)` and lands on him as Image (seen).
