@@ -4713,3 +4713,14 @@ Hans's playtesters wanted a random final boss with the extended catalog in the d
 ## CTRL/ALT/DEL: third pass (2026-12-28)
 
 From the designer: the fight was a time challenge with little risk. `STATS` speeds 0.7 / 0.8 / 1.2 (enemy speed bytes 50, 58, 86 for final Kefka's 72), DELETE magic 1.4x (11 for 8) and battle power 1.2x (96 for 80). Ran 9000 idle, 12000 fighting, 6000 with `-sfb`: no freeze. Packs `261228a`.
+
+## Bigfried, first version (2026-12-29, branch `final-boss`)
+
+Hans's own design ("incomplete description, go from there"): `final_boss/bigfried.py`, `-fb bigfried`, in `_EXTENDED_BOSSES` (last: only `randomx` seeds that would have drawn the last entry change).
+
+- **What the design gave:** absolute stats (level 77 = `LEVELS` 6; HP 64000, MP 6000, attack 53, defense 160, evasion 25, magic 25, magic defense 150, magic evasion 25, speed 90), steal Tack Star, no elements, humanoid, Slow-vulnerable, special Knuckles 500%, sketch Attack, and the script (two stages at 32000 HP; counter below 24000).
+- **What I decided, told Hans:** the palette is Siegfried's with red and blue swapped (read from the ROM by his graphics spec; no hand palette yet); the sprite at 2x fills all 128 rows, so his head is behind the attack-name box; Knuckles is special effect 0x27 (0x20 + n gives 1 + (n + 1) / 2 times: C2/3339) and keeps Havoc Wing's looks; the laugh is battle text 140 (`goner_text_mod`), a turn of its own, and the sixteen Battles are sixteen `Spell(Battle)` in the next turn (the queue takes them: seen, about 95 frames a blow); the cycle below half HP is six turns and starts with the laugh each time; thresholds are percents (50, 38 = 24320); answers are on who hit him (`0x45`); the Tack Star's damage is set as Kijin's throws are (7450 less up to 63).
+- **Battle text waits:** a battle line (`text3`) has `<wait 60 frames>` and `<wait 146 frames>` only. `<wait 30 frames>` is not a token there and the text came out with no waits at all. With 60s the line builds up word by word ("Ha", "Ha Ha", "Ha Ha Ha"): seen.
+- **Thrown skeans work from a choice list** (`(item, 0, THROW)`): Fire Skean, Bolt Edge and Water Edge each hit the whole party (3000 to 3600 at his magic 25).
+- **Measured** (playtest battle flags, party HP held at 9999): Battle 3400 to 4000, Knuckles 9999, Shrapnel 3800 to 4450 each, Tack Star 7389 to 7417. A level 40 party has about 2500 HP: everything he has is a kill. Told Hans.
+- `build_packs.sh` builds him with the extended packs from now on. Not yet on the website's list.
