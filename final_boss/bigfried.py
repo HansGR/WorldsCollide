@@ -12,16 +12,22 @@ class Bigfried(FinalBoss):
     LEVELS = 6                              # above final kefka's 71: 77
     HP, MP = 64000, 6000
     # (what the design gives as numbers: an enemy's own stats, not parts of final kefka's)
-    BATTLE_POWER, DEFENSE, EVASION, MAGIC, MAGIC_DEFENSE, MAGIC_EVASION, SPEED = 53, 160, 25, 25, 150, 25, 90
+    # (but his battle power: half the design's 53, after its first test)
+    BATTLE_POWER, DEFENSE, EVASION, MAGIC, MAGIC_DEFENSE, MAGIC_EVASION, SPEED = 27, 160, 25, 25, 150, 25, 90
     STEAL = "Tack Star"
     SOURCE = "Siegfried"                    # his sprite, with its colors' red and blue the other way round
     SPECIAL_NAME, SPECIAL_EFFECT = "Knuckles", 0x27     # a blow of 5 times the damage (0x20 + n: 1 + (n + 1) / 2 times)
 
     SECOND_STAGE, ANSWERS = 50, 38          # percent of his hp: below 32000; below 24000 (24320)
     ULTIMATE_BLOWS = 16
+    # suckrpunch, in the place of confusion (which nothing uses): a blow as his battle is, that muddles
+    SUCKER_PUNCH, SUCKER_PUNCH_NAME, SUCKER_PUNCH_SOURCE, SUCKER_PUNCH_LOOKS = "Confusion", "SuckrPunch", "Battle", "Pummel"
+    POWER_BYTE, HIT_RATE_BYTE, STATUS_BYTE = 6, 8, 10       # in an attack's data
+    MUDDLE = (1, 0x20)                      # status byte, status
+    BLOW_HIT_RATE = 100                     # the hit rate of the enemies' own blows
     LAUGH_TEXT = "Ha<wait 60 frames> Ha<wait 60 frames> Ha<wait 60 frames><end>"      # (a battle line's waits are 60 frames)
     LAUGH_TEXT_ID = 140
-    THROWN = ["Fire Skean", "Bolt Edge", "Water Edge"]
+    THROWN = ["Fire Skean", "Bolt Edge", "Water Edge", "Shadow Edge"]     # (a thrown shadow edge is image, for the one who throws it)
     TACK_STAR = "Tack Star"
     # a monster's throw at his level is a kill whatever the weapon (or what is left of more than
     # a damage can be): his tack star does the part of 9999 that its battle power (190) is of
@@ -51,6 +57,7 @@ class Bigfried(FinalBoss):
         bigfried.special_effect, bigfried.special_no_damage = self.SPECIAL_EFFECT, 0
         bigfried.attack_animation = source.attack_animation
         bigfried.status_immunities.slow = 0
+        bigfried.status_immunities.image = 0            # (his own shadow edge's)
         bigfried.status_immunities.haste = 0            # (an enemy protected from haste is protected from slow)
         bigfried.status_effects.dance = 0               # final kefka floats for good ("dance" in a monster's data): he stands
 
@@ -64,6 +71,7 @@ class Bigfried(FinalBoss):
 
         battle, special, shrapnel, missile, hyperdrive, tek_missile = (
             name_id[name] for name in ("Battle", "Special", "Shrapnel", "Missile", "HyperDrive", "TekMissile"))
+        sucker_punch = name_id[self.SUCKER_PUNCH]
         def thrown(item):
             return (item_id[item], 0x00, self.THROW)
 
@@ -94,9 +102,9 @@ class Bigfried(FinalBoss):
             as_aimed, throw, EndIf(),
 
             # above it: four turns
-            Random(battle, battle, special), EndTurn(),
+            Random(battle, sucker_punch, special), EndTurn(),
             Random(battle, battle, shrapnel), EndTurn(),
-            Random(battle, battle, special), EndTurn(),
+            Random(battle, sucker_punch, special), EndTurn(),
             Random(battle, battle, missile),
         ]
         hit = [
@@ -110,7 +118,15 @@ class Bigfried(FinalBoss):
         assert instructions[died : died + len(death)] == death
 
     def data_mod(self, data):
+        from data.spell_names import name_id
         self.goner_text_mod(data, self.LAUGH_TEXT, room = True)
+
+        # suckrpunch: battle's data (a blow on one), with his battle's power and muddle
+        punch = self.new_attack_mod(data, name_id[self.SUCKER_PUNCH], name_id[self.SUCKER_PUNCH_SOURCE], self.SUCKER_PUNCH_NAME,
+                                    animation_source = name_id[self.SUCKER_PUNCH_LOOKS])
+        data.rom.set_bytes(punch + self.POWER_BYTE, [self.BATTLE_POWER])
+        data.rom.set_bytes(punch + self.HIT_RATE_BYTE, [self.BLOW_HIT_RATE])
+        data.rom.set_bytes(punch + self.STATUS_BYTE + self.MUDDLE[0], [self.MUDDLE[1]])
 
     def battle_mod(self):
         self.giant_sprite_mod(self.source, palette = self.palette())

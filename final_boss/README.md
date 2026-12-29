@@ -965,9 +965,9 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 
 `-fb bigfried`. Hans's design, a first version: Siegfried, as large as the screen allows, with the red and blue of his colors the other way round. A fighter with no magic of his own to speak of: blows, his special, thrown skeans, and below half his HP a turn of sixteen blows.
 
-- **Stats** (the design's own numbers, not parts of final Kefka's): level 77; 64000 HP, 6000 MP; battle power 53, defense 160, evasion 25, magic power 25, magic defense 150, magic evasion 25, speed 90.
+- **Stats** (the design's own numbers, not parts of final Kefka's): level 77; 64000 HP, 6000 MP; battle power 27 (half the design's 53, after its first test), defense 160, evasion 25, magic power 25, magic defense 150, magic evasion 25, speed 90.
 - **Elements:** none nullified, absorbed or a weakness.
-- **Statuses:** Slow can be set on him, and with it Haste (the game ties the two). He is immune to the rest, as final Kefka is. He is human (a Man Eater's double damage), and does not float.
+- **Statuses:** Slow can be set on him, and with it Haste (the game ties the two), and Image (his own, from a Shadow Edge). He is immune to the rest, as final Kefka is. He is human (a Man Eater's double damage), and does not float.
 - **Steal:** Tack Star. **Sketch:** Battle.
 
 ### Battle program
@@ -976,9 +976,9 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 
 **At half his HP (32000) or above**
 
-1. Battle / Battle / Knuckles
+1. Battle / SuckrPunch / Knuckles
 2. Battle / Battle / Shrapnel
-3. Battle / Battle / Knuckles
+3. Battle / SuckrPunch / Knuckles
 4. Battle / Battle / Missile
 
 **Below half his HP**
@@ -986,9 +986,9 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 1. "Ha Ha Ha": he laughs, and does nothing else that turn.
 2. Sixteen Battles in a row, each on one of the party as the game aims it.
 3. Knuckles / HyperDrive / Shrapnel
-4. Throws a Fire Skean / a Bolt Edge / a Water Edge
+4. Throws a Fire Skean / a Bolt Edge / a Water Edge / a Shadow Edge
 5. Knuckles / Missile / TekMissile
-6. Throws a Fire Skean / a Bolt Edge / a Water Edge
+6. Throws a Fire Skean / a Bolt Edge / a Water Edge / a Shadow Edge
 
 After 6 he laughs again.
 
@@ -997,16 +997,34 @@ After 6 he laughs again.
 ### Attacks
 
 - **Knuckles** is his special: a blow of 5 times Battle's damage.
+- **SuckrPunch**: a blow as his Battle is (the same damage; it can be dodged), that muddles.
+- **A thrown Shadow Edge** gives him Image: the next blow at him misses.
 - **The thrown Tack Star** does 7387 to 7450, whatever the defense: a monster's throw at his level is a kill whatever the weapon, so its damage is set (the part of 9999 that its battle power, 190, is of the strongest weapon's 255, as Kijin's throws are).
 - **HyperDrive** is the game's.
 
 ### Measured
 
-With the playtest's battle flags, against a party whose HP was held at 9999 (its own is about 2500 at level 40): Battle 3400 to 4000, Knuckles 9999, Shrapnel 3800 to 4450 to each, a thrown skean 3000 to 3600 to each. The sixteen blows took about 25 seconds.
+With the playtest's battle flags, a party whose HP was held at 9999, and its defense and magic defense set to three sets of armor:
+
+| | Light (100 / 70) | Middle (150 / 100) | Top (210 / 150) |
+|---|---|---|---|
+| Battle, SuckrPunch | 2050 to 2330 | 1390 to 1580 | 490 to 680 |
+| Battle, critical | 4130 | 2800 | 1200 |
+| Knuckles | a kill (over 9999) | 7060 to 7470 | 3030 to 3200 |
+| The sixteen blows, together | about 35000 | about 24000 | about 9500 |
+| Shrapnel, to each of four | 3600 to 3900 | 3010 to 3340 | 2040 to 2200 |
+| Shrapnel, on one | 7880 | 6470 | 4380 |
+| A thrown skean, to each | 2940 to 3270 | 2500 to 2780 | 1690 to 1890 |
+| TekMissile | 4830 | 4870 to 5330 | 4870 to 5330 |
+| Missile | a quarter of the HP they have | the same | the same |
+| HyperDrive | a kill (9999) | a kill | a kill |
+| A thrown Tack Star | 7387 to 7450 | the same | the same |
+
+A blow is halved in the back row and by Safe; the magic by Shell.
 
 ### Open
 
-- Knuckles has final Kefka's special's looks (Havoc Wing's).
+- Knuckles has final Kefka's special's looks (Havoc Wing's). SuckrPunch shows its name and his flash, and nothing on its target.
 - The top of his head is behind the box of an attack's name: the sprite is as high as a monster can be.
 
 ---
@@ -1098,6 +1116,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-29**
 
+- Bigfried, after his first test: battle power 27 (53); SuckrPunch, a blow that muddles, is one of the choices of turns 1 and 3 above half his HP; he can throw a Shadow Edge below it (Image on him). Damage against three sets of armor is in his section.
 - **Bigfried**, a first version, in the extended catalog (`-fb bigfried`; `-fb randomx` can draw him, which changes those of its seeds that would have drawn the last of the list). See his section.
 
 **2026-12-28 (2)**
