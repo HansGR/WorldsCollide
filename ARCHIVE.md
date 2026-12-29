@@ -4724,3 +4724,13 @@ Hans's own design ("incomplete description, go from there"): `final_boss/bigfrie
 - **Thrown skeans work from a choice list** (`(item, 0, THROW)`): Fire Skean, Bolt Edge and Water Edge each hit the whole party (3000 to 3600 at his magic 25).
 - **Measured** (playtest battle flags, party HP held at 9999): Battle 3400 to 4000, Knuckles 9999, Shrapnel 3800 to 4450 each, Tack Star 7389 to 7417. A level 40 party has about 2500 HP: everything he has is a kill. Told Hans.
 - `build_packs.sh` builds him with the extended packs from now on. Not yet on the website's list.
+
+## Bigfried, second version (2026-12-29)
+
+Hans: halve his physical attack, give damage numbers for typical armor, add SuckrPunch (a physical attack that muddles), and a thrown Shadow Edge in his low-HP phase.
+
+- Battle power 27. A blow's damage is not halved by that (it goes with `4 x power + vigor`): about 60% of before. Told Hans.
+- **SuckrPunch**: Confusion's slot, Battle's data with power = his battle power, hit rate 100, status byte 1 = 0x20; Pummel's animation record (it shows nothing on the target when a monster uses it). A physical attack that sets Muddle does keep it set (seen: 1463 to 1580 and the status). In turns 1 and 3 above half HP, in the place of one Battle: my placement, the design did not say.
+- **Shadow Edge** in the throw list (four choices), aimed with `0x47`: it lands on him as Image (seen, status byte 2 bit 0x04). His Image immunity had to go for it.
+- **Damage by armor** is in the README table. Harness: `DEF=n MDEF=n` in `kj_test.py` pokes the party's defense and magic defense (`$3BB8`/`$3BB9`) every frame; a `party def/mdef` log line. Tiers used: 100/70, 150/100, 210/150. HyperDrive is a kill at every tier (his magic 25, level 77); TekMissile about 5000 whatever the magic defense; Missile a quarter of current HP.
+- A parser pitfall: the party's HP at frame 0 (before `PHPS` sets it) looks like a 7450 hit when damage is taken as 9999 minus HP.

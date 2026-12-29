@@ -38,6 +38,8 @@ for frame in range(0, int(frames), 2):
         alive = w[0x3ed8 + 2 * c] != 0xff and not w[0x3ee4 + 2 * c] & 0x80
         if alive and E("TOPUP"): h.core.write_u16(0x3bf4 + 2 * c, h.core.read_u16(0x3c1c + 2 * c))
         if alive and E("SAFE"): w[0x3aa1 + 2 * c] |= 0x04
+        if E("DEF"): w[0x3bb8 + 2 * c] = int(E("DEF"))      # the party's defense, and magic defense
+        if E("MDEF"): w[0x3bb9 + 2 * c] = int(E("MDEF"))
         if frame == 300 and E("HP"): h.core.write_u16(0x3c1c + 2 * c, int(E("HP"))); h.core.write_u16(0x3bf4 + 2 * c, int(E("HP")))
         if frame == 300 and str(c) in E("BACK", "").split(","): w[0x3aa1 + 2 * c] |= 0x20
         if frame >= 300 and str(c) in E("FLOAT", "").split(","): w[0x3ef9 + 2 * c] |= 0x80
@@ -81,6 +83,7 @@ for frame in range(0, int(frames), 2):
            "his mp": h.core.read_u16(0x3c08 + 8), "party mp": tuple(h.core.read_u16(0x3c08 + 2 * c) for c in range(4)),
            "party haste/slow/stop/frozen": " ".join(("H" if w[0x3ef8 + 2 * c] & 8 else "") + ("L" if w[0x3ef8 + 2 * c] & 4 else "") + ("S" if w[0x3ef8 + 2 * c] & 0x10 else "") + ("F" if w[0x3ef9 + 2 * c] & 2 else "") or "-" for c in range(4)),
            "party st": " ".join("%02x%02x%02x%02x" % (w[0x3ee4+2*c], w[0x3ee5+2*c], w[0x3ef8+2*c], w[0x3ef9+2*c]) for c in range(4)),
+           "party def/mdef": " ".join("%d/%d" % (w[0x3bb8 + 2 * c], w[0x3bb9 + 2 * c]) for c in range(4)),
            "dp00": bytes(w[0:4]).hex(),
            "vars23": "%02x %02x" % (w[0x3eb2], w[0x3eb3]),
            "mon st": " ".join("%02x%02x%02x%02x" % (w[0x3ee4+m], w[0x3ee5+m], w[0x3ef8+m], w[0x3ef9+m]) for m in (8, 10, 12)),
