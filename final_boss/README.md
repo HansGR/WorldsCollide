@@ -21,7 +21,7 @@
 | `kijin` | [Kijin](#kijin), from the extended catalog too: it marks one of the party and its attacks are on that one |
 | `number060` | [Number 060](#number-060), from the extended catalog too: it dies without MP, and what it casts costs it twice |
 | `ctrlaltdel` | [CTRL/ALT/DEL](#ctrlaltdel), from the extended catalog too: three monsters that have to die of the same action |
-| `bigfried` | [Bigfried](#bigfried), from the extended catalog too: a giant Siegfried, all blows, with sixteen in one turn |
+| `ziegfried` | [Ziegfried](#ziegfried), from the extended catalog too: a giant Siegfried, all blows, with sixteen in one turn |
 
 `-fbhm` (`--final-boss-hard-mode`) gives the boss his hard mode, a harder version of the fight kept for those who want it. [Atmorpheus](#hard-mode--fbhm), [Juggernaut](#hard-mode--fbhm-juggernaut) and [King Pug](#hard-mode--fbhm-king-pug) have one; for the others, and without `-fb`, the flag changes nothing in the fight (it is still part of the flag string, so the seed differs).
 
@@ -961,9 +961,9 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 - The sprites are the game's Veteran at its own size, not twice it: a formation's monsters share one sheet of graphics, and three at twice the size do not fit it.
 - CTRL is the final boss's enemy: the final death (the three crumble, the battle ends) is its, and is shown where it stands.
 
-## Bigfried
+## Ziegfried
 
-`-fb bigfried`. Hans's design, a first version: Siegfried, as large as the screen allows, with the red and blue of his colors the other way round. A fighter with no magic of his own to speak of: blows, his special, thrown skeans, and below half his HP a turn of sixteen blows.
+`-fb ziegfried`. Hans's design (the name is the one the game's impostor Siegfried is known by, from its translation): Siegfried, as large as the screen allows, with the red and blue of his colors the other way round. A fighter with no magic of his own to speak of: blows, his special, thrown skeans, and below half his HP a turn of sixteen blows.
 
 - **Stats** (the design's own numbers, not parts of final Kefka's): level 77; 64000 HP, 6000 MP; battle power 27 (half the design's 53, after its first test), defense 160, evasion 25, magic power 25, magic defense 150, magic evasion 25, speed 90.
 - **Elements:** none nullified, absorbed or a weakness.
@@ -976,10 +976,10 @@ A slash separates the choices of a turn, each as likely as the others. No opener
 
 **At half his HP (32000) or above**
 
-1. Battle / SuckrPunch / Knuckles
-2. Battle / Battle / Shrapnel
+1. Battle / Shrapnel / Battle
+2. Battle / SuckrPunch / Shrapnel
 3. Battle / SuckrPunch / Knuckles
-4. Battle / Battle / Missile
+4. Battle / throws a Shadow Edge / Missile
 
 **Below half his HP**
 
@@ -997,7 +997,7 @@ After 6 he laughs again.
 ### Attacks
 
 - **Knuckles** is his special: a blow of 5 times Battle's damage.
-- **SuckrPunch**: a blow as his Battle is (the same damage; it can be dodged), that muddles.
+- **SuckrPunch**: a weak blow (about 2/5 of his Battle's damage: its power is the least there is; it can be dodged) that muddles.
 - **A thrown Shadow Edge** gives him Image: the next blow at him misses.
 - **The thrown Tack Star** does 7387 to 7450, whatever the defense: a monster's throw at his level is a kill whatever the weapon, so its damage is set (the part of 9999 that its battle power, 190, is of the strongest weapon's 255, as Kijin's throws are).
 - **HyperDrive** is the game's.
@@ -1008,7 +1008,8 @@ With the playtest's battle flags, a party whose HP was held at 9999, and its def
 
 | | Light (100 / 70) | Middle (150 / 100) | Top (210 / 150) |
 |---|---|---|---|
-| Battle, SuckrPunch | 2050 to 2330 | 1390 to 1580 | 490 to 680 |
+| Battle | 2050 to 2330 | 1390 to 1580 | 490 to 680 |
+| SuckrPunch | 850 to 910 | 570 to 620 | 250 to 260 |
 | Battle, critical | 4130 | 2800 | 1200 |
 | Knuckles | a kill (over 9999) | 7060 to 7470 | 3030 to 3200 |
 | The sixteen blows, together | about 35000 | about 24000 | about 9500 |
@@ -1116,8 +1117,9 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-29**
 
-- Bigfried, after his first test: battle power 27 (53); SuckrPunch, a blow that muddles, is one of the choices of turns 1 and 3 above half his HP; he can throw a Shadow Edge below it (Image on him). Damage against three sets of armor is in his section.
-- **Bigfried**, a first version, in the extended catalog (`-fb bigfried`; `-fb randomx` can draw him, which changes those of its seeds that would have drawn the last of the list). See his section.
+- Bigfried is **Ziegfried** (`-fb ziegfried`). SuckrPunch does about 2/5 of a Battle's damage (it did the same). Above half his HP his four turns are Battle / Shrapnel / Battle; Battle / SuckrPunch / Shrapnel; Battle / SuckrPunch / Knuckles; Battle / a thrown Shadow Edge / Missile.
+- Ziegfried, after his first test: battle power 27 (53); SuckrPunch, a blow that muddles, is one of the choices of turns 1 and 3 above half his HP; he can throw a Shadow Edge below it (Image on him). Damage against three sets of armor is in his section.
+- **Ziegfried**, a first version, in the extended catalog (`-fb ziegfried`; `-fb randomx` can draw him, which changes those of its seeds that would have drawn the last of the list). See his section.
 
 **2026-12-28 (2)**
 

@@ -3,11 +3,12 @@ import instruction.asm as asm
 
 from final_boss.final_boss import FinalBoss, GRAPHICS_SPEC_SIZE
 
-class Bigfried(FinalBoss):
-    # bigfried, of the extended catalog: siegfried, giant, in another palette. a fighter: blows,
+class Ziegfried(FinalBoss):
+    # ziegfried, of the extended catalog (the name the game's own impostor siegfried is known by):
+    # siegfried, giant, in another palette. a fighter: blows,
     # his special (five times a blow), thrown skeans, and below half his hp a turn in which he
     # laughs and then one with sixteen blows in a row
-    NAME = "Bigfried"
+    NAME = "Ziegfried"
     SKETCH = "Battle"
     LEVELS = 6                              # above final kefka's 71: 77
     HP, MP = 64000, 6000
@@ -20,14 +21,17 @@ class Bigfried(FinalBoss):
 
     SECOND_STAGE, ANSWERS = 50, 38          # percent of his hp: below 32000; below 24000 (24320)
     ULTIMATE_BLOWS = 16
-    # suckrpunch, in the place of confusion (which nothing uses): a blow as his battle is, that muddles
+    # suckrpunch, in the place of confusion (which nothing uses): a blow that muddles, of about a
+    # third of his battle's damage (a blow's damage goes with 4 x its power + about 48: power 1)
+    SUCKER_PUNCH_POWER = 1
     SUCKER_PUNCH, SUCKER_PUNCH_NAME, SUCKER_PUNCH_SOURCE, SUCKER_PUNCH_LOOKS = "Confusion", "SuckrPunch", "Battle", "Pummel"
     POWER_BYTE, HIT_RATE_BYTE, STATUS_BYTE = 6, 8, 10       # in an attack's data
     MUDDLE = (1, 0x20)                      # status byte, status
     BLOW_HIT_RATE = 100                     # the hit rate of the enemies' own blows
     LAUGH_TEXT = "Ha<wait 60 frames> Ha<wait 60 frames> Ha<wait 60 frames><end>"      # (a battle line's waits are 60 frames)
     LAUGH_TEXT_ID = 140
-    THROWN = ["Fire Skean", "Bolt Edge", "Water Edge", "Shadow Edge"]     # (a thrown shadow edge is image, for the one who throws it)
+    SHADOW_EDGE = "Shadow Edge"
+    THROWN = ["Fire Skean", "Bolt Edge", "Water Edge", SHADOW_EDGE]     # (a thrown shadow edge is image, for the one who throws it)
     TACK_STAR = "Tack Star"
     # a monster's throw at his level is a kill whatever the weapon (or what is left of more than
     # a damage can be): his tack star does the part of 9999 that its battle power (190) is of
@@ -44,22 +48,22 @@ class Bigfried(FinalBoss):
 
         self.source = enemies.get_enemy(self.SOURCE)
         source = enemies.enemies[self.source]
-        bigfried = self.enemy(enemies)
-        bigfried.name = self.NAME
-        bigfried.hp, bigfried.mp = self.HP, self.MP
-        bigfried.vigor, bigfried.defense, bigfried.evasion = self.BATTLE_POWER, self.DEFENSE, self.EVASION     # (a monster's "vigor" is the power of its battle)
-        bigfried.magic, bigfried.magic_defense, bigfried.magic_evasion = self.MAGIC, self.MAGIC_DEFENSE, self.MAGIC_EVASION
-        bigfried.speed = self.SPEED
-        bigfried.absorb_elements = bigfried.immune_elements = bigfried.weak_elements = 0
-        bigfried.human = 1
-        bigfried.steal_rare = bigfried.steal_common = item_id[self.STEAL]
-        bigfried.special_name = self.SPECIAL_NAME
-        bigfried.special_effect, bigfried.special_no_damage = self.SPECIAL_EFFECT, 0
-        bigfried.attack_animation = source.attack_animation
-        bigfried.status_immunities.slow = 0
-        bigfried.status_immunities.image = 0            # (his own shadow edge's)
-        bigfried.status_immunities.haste = 0            # (an enemy protected from haste is protected from slow)
-        bigfried.status_effects.dance = 0               # final kefka floats for good ("dance" in a monster's data): he stands
+        ziegfried = self.enemy(enemies)
+        ziegfried.name = self.NAME
+        ziegfried.hp, ziegfried.mp = self.HP, self.MP
+        ziegfried.vigor, ziegfried.defense, ziegfried.evasion = self.BATTLE_POWER, self.DEFENSE, self.EVASION     # (a monster's "vigor" is the power of its battle)
+        ziegfried.magic, ziegfried.magic_defense, ziegfried.magic_evasion = self.MAGIC, self.MAGIC_DEFENSE, self.MAGIC_EVASION
+        ziegfried.speed = self.SPEED
+        ziegfried.absorb_elements = ziegfried.immune_elements = ziegfried.weak_elements = 0
+        ziegfried.human = 1
+        ziegfried.steal_rare = ziegfried.steal_common = item_id[self.STEAL]
+        ziegfried.special_name = self.SPECIAL_NAME
+        ziegfried.special_effect, ziegfried.special_no_damage = self.SPECIAL_EFFECT, 0
+        ziegfried.attack_animation = source.attack_animation
+        ziegfried.status_immunities.slow = 0
+        ziegfried.status_immunities.image = 0            # (his own shadow edge's)
+        ziegfried.status_immunities.haste = 0            # (an enemy protected from haste is protected from slow)
+        ziegfried.status_effects.dance = 0               # final kefka floats for good ("dance" in a monster's data): he stands
 
     def scripts_mod(self, scripts):
         # (his battle program is written out in final_boss/README.md: keep it up to date with this)
@@ -79,8 +83,9 @@ class Bigfried(FinalBoss):
         self.choices = [
             [thrown(item) for item in self.THROWN],
             [thrown(self.TACK_STAR), special, battle],
+            [battle, (item_id[self.SHADOW_EDGE], self.AS_AIMED, self.THROW), missile],
         ]
-        throw, answer = (Spell(self.choice_value(index)) for index in range(len(self.choices)))
+        throw, answer, fourth = (Spell(self.choice_value(index)) for index in range(len(self.choices)))
 
         script = scripts.get_script(self.ENEMY)
         instructions = script.instructions
@@ -102,10 +107,10 @@ class Bigfried(FinalBoss):
             as_aimed, throw, EndIf(),
 
             # above it: four turns
+            Random(battle, shrapnel, battle), EndTurn(),
+            Random(battle, sucker_punch, shrapnel), EndTurn(),
             Random(battle, sucker_punch, special), EndTurn(),
-            Random(battle, battle, shrapnel), EndTurn(),
-            Random(battle, sucker_punch, special), EndTurn(),
-            Random(battle, battle, missile),
+            fourth,
         ]
         hit = [
             If(self.HP_BELOW, self.SELF, self.ANSWERS), If(self.HIT, 0x00, 0x00), Target(self.ATTACKER), answer,
@@ -121,10 +126,10 @@ class Bigfried(FinalBoss):
         from data.spell_names import name_id
         self.goner_text_mod(data, self.LAUGH_TEXT, room = True)
 
-        # suckrpunch: battle's data (a blow on one), with his battle's power and muddle
+        # suckrpunch: battle's data (a blow on one), with little power and muddle
         punch = self.new_attack_mod(data, name_id[self.SUCKER_PUNCH], name_id[self.SUCKER_PUNCH_SOURCE], self.SUCKER_PUNCH_NAME,
                                     animation_source = name_id[self.SUCKER_PUNCH_LOOKS])
-        data.rom.set_bytes(punch + self.POWER_BYTE, [self.BATTLE_POWER])
+        data.rom.set_bytes(punch + self.POWER_BYTE, [self.SUCKER_PUNCH_POWER])
         data.rom.set_bytes(punch + self.HIT_RATE_BYTE, [self.BLOW_HIT_RATE])
         data.rom.set_bytes(punch + self.STATUS_BYTE + self.MUDDLE[0], [self.MUDDLE[1]])
 
@@ -191,6 +196,6 @@ class Bigfried(FinalBoss):
             asm.LDX(monster, asm.IMM8),
             "DONE",
             asm.RTL(),
-        ], "bigfried: his thrown tack star's damage")
-        Reserve(APPLY_START, APPLY_END, "bigfried: damage is applied", asm.NOP()).write(
+        ], "ziegfried: his thrown tack star's damage")
+        Reserve(APPLY_START, APPLY_END, "ziegfried: damage is applied", asm.NOP()).write(
             asm.JSL(hook.start_address_snes))

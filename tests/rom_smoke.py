@@ -52,7 +52,7 @@ EXTRA_FLAGS = [
     "-fb ultimaro -asr 2 -sfb",
     "-fb random",
     "-fb randomx",
-    "-fb bigfried -ase 2 -cmd -be",
+    "-fb ziegfried -ase 2 -cmd -be",
     "-fb atmorpheus -oa 76.1.1.2.1.1",
 ]
 

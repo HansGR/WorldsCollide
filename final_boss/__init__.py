@@ -75,9 +75,9 @@ def _ctrl_alt_del():
     from final_boss.ctrl_alt_del import CtrlAltDel
     return CtrlAltDel
 
-def _bigfried():
-    from final_boss.bigfried import Bigfried
-    return Bigfried
+def _ziegfried():
+    from final_boss.ziegfried import Ziegfried
+    return Ziegfried
 
 # name (the -fb value) : its class, imported when it is chosen
 _FINAL_BOSSES = {
@@ -102,7 +102,7 @@ _EXTENDED_BOSSES = {
     "kijin"      : _kijin,
     "number060"  : _number_060,
     "ctrlaltdel" : _ctrl_alt_del,
-    "bigfried"   : _bigfried,
+    "ziegfried"  : _ziegfried,
 }
 EXTENDED_NAMES = list(_EXTENDED_BOSSES)
 ALL_NAMES = NAMES + EXTENDED_NAMES
