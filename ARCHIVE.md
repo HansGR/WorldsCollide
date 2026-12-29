@@ -4738,3 +4738,7 @@ Hans: halve his physical attack, give damage numbers for typical armor, add Suck
 ## Bigfried is Ziegfried (2026-12-29)
 
 Hans renamed him (the mistranslated impostor): `-fb ziegfried`, `final_boss/ziegfried.py`, class `Ziegfried`; `build_packs.sh` follows. SuckrPunch was to do a third of a Battle: at power 1, the least, it does about 2/5 (850 to 910, 570 to 620, 250 to 260 at defense 100, 150, 210, for Battle's 2050 to 2330, 1390 to 1580, 490 to 680): a blow's damage goes with about `4 x power + 48`, and the 48 is not the attack's. Told Hans. First-stage turns per his list; turn 4's thrown Shadow Edge is a choice entry `(item, 0x47, THROW)` and lands on him as Image (seen).
+
+## Ziegfried's blows (2026-12-29)
+
+There are two Siegfrieds: enemy 55 (level 53, 32760 HP, the strong one whose stats Hans's design copies; script `Battle/Battle/Special`, special 0x27, special graphic 0x0c, attack animation 0xff) and enemy 305 (Phantom Train, 100 HP: text 0x5d, eight Battles, text 0x5e; attack animation 0x2d). `get_enemy("Siegfried")` returns 55. A monster's Battle looks and sounds by enemy data byte 26 (`attack_animation`): final Kefka's is 0xff, 305's 0x2d is a slash on the target. Ziegfried takes 0x2d from 305 and the special graphic (`0xF37C0 + enemy`) from 55. Seen: the slash on the target; Knuckles's name box, not its hit (the capture ended early). Sound not checked (no ears).
