@@ -996,7 +996,8 @@ After 6 he laughs again.
 
 ### Attacks
 
-- **Knuckles** is his special: a blow of 5 times Battle's damage.
+- **Battle** looks and sounds as the blows of the Phantom Train's Siegfried do (the one who laughs and then has eight at once): a slash.
+- **Knuckles** is his special: a blow of 5 times Battle's damage, with the looks of the other Siegfried's special.
 - **SuckrPunch**: a weak blow (about 2/5 of his Battle's damage: its power is the least there is; it can be dodged) that muddles.
 - **A thrown Shadow Edge** gives him Image: the next blow at him misses.
 - **The thrown Tack Star** does 7387 to 7450, whatever the defense: a monster's throw at his level is a kill whatever the weapon, so its damage is set (the part of 9999 that its battle power, 190, is of the strongest weapon's 255, as Kijin's throws are).
@@ -1025,7 +1026,7 @@ A blow is halved in the back row and by Safe; the magic by Shell.
 
 ### Open
 
-- Knuckles has final Kefka's special's looks (Havoc Wing's). SuckrPunch shows its name and his flash, and nothing on its target.
+- SuckrPunch shows its name and his flash, and nothing on its target.
 - The top of his head is behind the box of an attack's name: the sprite is as high as a monster can be.
 
 ---
@@ -1117,6 +1118,7 @@ On branch `door_rando_ruin_rewrite`:
 
 **2026-12-29**
 
+- Ziegfried's Battle has the animation and sound of the Phantom Train's Siegfried's blows, and Knuckles the looks of the other Siegfried's special (it had final Kefka's Havoc Wing's).
 - Bigfried is **Ziegfried** (`-fb ziegfried`). SuckrPunch does about 2/5 of a Battle's damage (it did the same). Above half his HP his four turns are Battle / Shrapnel / Battle; Battle / SuckrPunch / Shrapnel; Battle / SuckrPunch / Knuckles; Battle / a thrown Shadow Edge / Missile.
 - Ziegfried, after his first test: battle power 27 (53); SuckrPunch, a blow that muddles, is one of the choices of turns 1 and 3 above half his HP; he can throw a Shadow Edge below it (Image on him). Damage against three sets of armor is in his section.
 - **Ziegfried**, a first version, in the extended catalog (`-fb ziegfried`; `-fb randomx` can draw him, which changes those of its seeds that would have drawn the last of the list). See his section.

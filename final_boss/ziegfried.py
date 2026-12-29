@@ -17,6 +17,10 @@ class Ziegfried(FinalBoss):
     BATTLE_POWER, DEFENSE, EVASION, MAGIC, MAGIC_DEFENSE, MAGIC_EVASION, SPEED = 27, 160, 25, 25, 150, 25, 90
     STEAL = "Tack Star"
     SOURCE = "Siegfried"                    # his sprite, with its colors' red and blue the other way round
+    # the siegfried of the phantom train (the one who laughs, then has eight blows at once):
+    # ziegfried's blows look and sound as his do. the other siegfried's special is knuckles's looks
+    TRAIN_SIEGFRIED = 305
+    SPECIAL_ATTACK_GRAPHICS = 0xf37c0       # a byte for each enemy
     SPECIAL_NAME, SPECIAL_EFFECT = "Knuckles", 0x27     # a blow of 5 times the damage (0x20 + n: 1 + (n + 1) / 2 times)
 
     SECOND_STAGE, ANSWERS = 50, 38          # percent of his hp: below 32000; below 24000 (24320)
@@ -59,7 +63,9 @@ class Ziegfried(FinalBoss):
         ziegfried.steal_rare = ziegfried.steal_common = item_id[self.STEAL]
         ziegfried.special_name = self.SPECIAL_NAME
         ziegfried.special_effect, ziegfried.special_no_damage = self.SPECIAL_EFFECT, 0
-        ziegfried.attack_animation = source.attack_animation
+        train = enemies.enemies[self.TRAIN_SIEGFRIED]
+        assert train.name == self.SOURCE
+        ziegfried.attack_animation = train.attack_animation
         ziegfried.status_immunities.slow = 0
         ziegfried.status_immunities.image = 0            # (his own shadow edge's)
         ziegfried.status_immunities.haste = 0            # (an enemy protected from haste is protected from slow)
@@ -137,6 +143,10 @@ class Ziegfried(FinalBoss):
         self.giant_sprite_mod(self.source, palette = self.palette())
         self.choices_mod(self.choices)
         self.tack_star_mod()
+        # knuckles looks as the other siegfried's special does
+        graphic = Read(self.SPECIAL_ATTACK_GRAPHICS + self.source, self.SPECIAL_ATTACK_GRAPHICS + self.source)
+        Reserve(self.SPECIAL_ATTACK_GRAPHICS + self.enemy_id, self.SPECIAL_ATTACK_GRAPHICS + self.enemy_id,
+                "ziegfried: special attack graphic").write(graphic)
 
     def palette(self):
         # siegfried's own colors, with red and blue the other way round
