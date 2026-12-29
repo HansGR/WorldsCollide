@@ -7,14 +7,15 @@ class Ziegfried(FinalBoss):
     # ziegfried, of the extended catalog (the name the game's own impostor siegfried is known by):
     # siegfried, giant, in another palette. a fighter: blows,
     # his special (five times a blow), thrown skeans, and below half his hp a turn in which he
-    # laughs and then one with sixteen blows in a row
+    # laughs and then one with eight blows in a row
     NAME = "Ziegfried"
     SKETCH = "Battle"
     LEVELS = 6                              # above final kefka's 71: 77
     HP, MP = 64000, 6000
     # (what the design gives as numbers: an enemy's own stats, not parts of final kefka's)
-    # (but his battle power: half the design's 53, after its first test)
-    BATTLE_POWER, DEFENSE, EVASION, MAGIC, MAGIC_DEFENSE, MAGIC_EVASION, SPEED = 27, 160, 25, 25, 150, 25, 90
+    # (but his battle power, for the design's 53: halved after its first test, then for blows of 1.5
+    # times that damage; and his magic power, for its 25)
+    BATTLE_POWER, DEFENSE, EVASION, MAGIC, MAGIC_DEFENSE, MAGIC_EVASION, SPEED = 47, 160, 25, 18, 150, 25, 90
     STEAL = "Tack Star"
     SOURCE = "Siegfried"                    # his sprite, with its colors' red and blue the other way round
     # the siegfried of the phantom train (the one who laughs, then has eight blows at once):
@@ -24,7 +25,7 @@ class Ziegfried(FinalBoss):
     SPECIAL_NAME, SPECIAL_EFFECT = "Knuckles", 0x27     # a blow of 5 times the damage (0x20 + n: 1 + (n + 1) / 2 times)
 
     SECOND_STAGE, ANSWERS = 50, 38          # percent of his hp: below 32000; below 24000 (24320)
-    ULTIMATE_BLOWS = 16
+    ULTIMATE_BLOWS = 8
     # suckrpunch, in the place of confusion (which nothing uses): a blow that muddles, of about a
     # third of his battle's damage (a blow's damage goes with 4 x its power + about 48: power 1)
     SUCKER_PUNCH_POWER = 1
@@ -103,7 +104,7 @@ class Ziegfried(FinalBoss):
 
         as_aimed = Target(self.AS_AIMED)        # (a condition on his own hp leaves him as the target of what follows)
         turns = [
-            # below half his hp: he laughs, and the turn after it is sixteen blows; then four turns
+            # below half his hp: he laughs, and the turn after it is eight blows; then four turns
             If(self.HP_BELOW, self.SELF, self.SECOND_STAGE),
             ai_instr.Message(self.LAUGH_TEXT_ID), EndTurn(),
             as_aimed] + [Spell(battle)] * self.ULTIMATE_BLOWS + [EndTurn(),
