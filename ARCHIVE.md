@@ -4754,3 +4754,33 @@ Battle power 41 (0.90 of 47, measured), magic 15, special effect 0x25 (4 times).
 ## Ziegfried is in the extended roster (2026-12-30)
 
 Hans: "let's add him to the extended boss roster". He was in `_EXTENDED_BOSSES` from his first version; what was left was the website (Ultima branch `claude/final-boss-ziegfried`: the extended list and the bundled flag values) and the packs (`261230a`: the extended zips now have seven ROMs). narshe needs its trigger run.
+
+## More attack slots for final bosses: research, not built (2026-12-30)
+
+Hans asked whether enemy attacks that are mechanical replicas could be merged to free slots for custom final boss attacks. Answer: no, but there is another way. Nothing was implemented; this is the plan if he decides to go ahead.
+
+**What the vanilla tables say** (script `attacks.py`-style scan of every enemy script incl. `F0` triples, the Rage table `0xF4600`, Sketch `0xF4300`, Control `0xF3D00`, and the 14-byte attack data at `0x46AC0`):
+
+- **Specials cost nothing.** Every monster's special is attack 239 with a per-monster effect byte (enemy data byte 31: `0x20 + n` is `1 + (n + 1) / 2` times), name (`0xFD0D0 + enemy * 10`) and graphic (`0xF37C0 + enemy`). 1.5x / 3x / 5x specials are not in the attack table and cannot be merged.
+- **No two of the lore and enemy attacks (139 to 237) have the same data**, even ignoring MP cost and hit rate. The only identical records in the whole table are Battle = Special (238, 239) and three pairs of desperation attacks (242 = 245, 244 = 246, 247 = 248: Back Blade / TigerBreak, RoyalShock / Spin Edge, SabreSoul / Star Prism), which are picked by character number.
+- **Heart Burn (217) is used by nothing in vanilla**: no script, Rage, Sketch or Control, and no `D9` byte anywhere in the script area (`0xF8700` to `0xFC050`). Hans remembered Crawly using it: that is Crawly's *special*, which is named "Heart Burn" (the text is in the ROM twice: `0xFD4A4`, Crawly's special name, and `0x26FD09`, attack 217's name). WC's ability scaling lists 217 in a tier (`data/enemy_script_abilities.py`, `NON_ELEMENTAL0`): taking it out gives a sixth slot with no engine work, and changes `-ase`/`-asr` seeds.
+- **Enemy attacks (163 to 237) that no Rage, Sketch or Control has: 33.** Of them, by how many scripts use them: none: Clear 164, Confusion 170, Heart Burn 217. One: Mute (All) 172 (Naughty), 50 Gs 195 (Dirt Drgn), Mind Blast 196 (AtmaWeapon), Targeting 202 (Doom), Engulf 213 (Zone Eater), Bomblet 216 (FlameEater), Zinger 218 (Wrexsoul), Overcast 220 (Goddess), Goner 222, Revenger 224, Phantasm 225 (Chadarnook), Soul Out 229 (PowerDemon), Scar Beam 233 (GhostTrain), BabaBreath 234 (Phunbaba). Two: Train 210 (Kefka, Sleep), Evil Toot 211 (GhostTrain, Pan Dora). Three: WallChange 193. Then Imp Song, ChokeSmoke, Seize, Discard, Gale Cut (4), Delta Hit, Entwine, WaveCannon, TekBarrier, R.Polarity (5), Diffuser (7), Missile (10), Escape (14).
+
+**The plan: substitute by battle, do not merge.** An attack id is a byte and keys three fixed 256-entry tables; all are assigned, so the tables cannot grow. In the final boss's fight only, read the boss's record where the game would read the borrowed attack's:
+
+| Table | Where it is read | Hook |
+|---|---|---|
+| Data, 14 bytes at `C4/6AC0 + id * 14` | `C2/2966` "Load spell data": the one routine that copies a record to `$11A0` (called from `C2/2754`, `C2/474F` and others) | in it: bank C2 bytes needed |
+| Animation and sound, 14 bytes at `D0/7FB2 + id * 14` | `C1/9CCA`, copied to `$6273` | `C1/9CD8`, right after the copy: `battle_attack_colors_mod` already hooks this spot to swap palettes |
+| Name, 10 letters at `E6/F7B9` (ids from `0x51`) | `C1/5FDD` | there |
+| Targeting byte and MP cost, read straight from the table before the full load | `C2` `LDA $C46AC0,X` / `$C46AC5,X` (disassembly lines near 9454, 13684, 15150: the last two are the party's menus) | the monster-side one must be traced and given the same treatment, or a borrowed attack is aimed by the original's targeting |
+
+- Build time: a sibling of `new_attack_mod` (say `borrowed_attack_mod(data, attack, source, name, animation_source)`) that writes the three records to bank F0 and adds the id to a per-boss list, where `new_attack_mod` overwrites the ROM's. Run time: one shared method from `battle_mod` installs the hooks; each lets the game's read happen, tests "the battle's first monster is the final boss" (`$33A8 + 8`; `$7E33B0` from bank C1), and copies the boss's record over what was loaded when the id is in the list. Scripts do not change.
+- **The test is true at tier 4 only**, so the tier 3 monsters' Targeting and Overcast are borrowable too. What must be left out is whatever the party can produce in that fight.
+- **Yield:** roughly nine to twelve slots on top of today's five (Goner, HyperDrive, Revenger, Confusion, Clear).
+- **To check first:** which targeting/MP reads a monster's attack goes through; whether any WC flag can put these attacks in a Rage, a Sketch result or a weapon's spell cast (the party would get the boss's version in that fight); the bank C2 cost with heavy flag sets.
+- It is engine work, against Hans's "just modify the script if at all possible", but one shared mechanism scoped to the boss's fight.
+
+## The container was replaced (2026-12-30)
+
+The scratchpad is now `/tmp/claude-0/s/503300293126/scratchpad` and everything unpushed was lost: the vanilla ROM (ask Hans to upload it again: never committed), the emulator shim and its home, the Pillow install, the Ultima and narshe clones, the old packs. `build_packs.sh` takes `SP` from the environment now, and builds a `kefka` ROM (`-fb kefka`, for reference) into both zips of each level, at Hans's request.
