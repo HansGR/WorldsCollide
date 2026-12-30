@@ -4750,3 +4750,7 @@ From the designer, with Hans's "keep Knuckles at 5x for now". Battle power 47 gi
 ## Ziegfried: magic 15, Knuckles 4x, 0.9x blows, Inviz Edge (2026-12-29)
 
 Battle power 41 (0.90 of 47, measured), magic 15, special effect 0x25 (4 times). Low-HP turn 4 is the three skeans; turn 6 is SuckrPunch / Inviz Edge / Shadow Edge. A thrown Inviz Edge with target 0x47 sets Clear on him (status byte 0 bit 0x10, seen), so his Clear immunity went and `FIX_VANISH_DOOM = True` (as Dark Unicorn and Juggernaut). Measured: Knuckles kill / 8480 / 3640 at defense 100 / 150 / 210; HyperDrive 6380; TekMissile 3290. Ran 12000 fighting from 49% HP, 9000 with the party casting Flare, 6000 with `-sfb`: no freeze.
+
+## Ziegfried is in the extended roster (2026-12-30)
+
+Hans: "let's add him to the extended boss roster". He was in `_EXTENDED_BOSSES` from his first version; what was left was the website (Ultima branch `claude/final-boss-ziegfried`: the extended list and the bundled flag values) and the packs (`261230a`: the extended zips now have seven ROMs). narshe needs its trigger run.
