@@ -65,6 +65,13 @@ class MapExits():
                 self.SHORT_EXIT_COUNT -= 1
                 return
 
+    def delete_long_exit(self, search_start, x, y):
+        for exit in self.long_exits[search_start:]:
+            if exit.x == x and exit.y == y:
+                self.long_exits.remove(exit)
+                self.LONG_EXIT_COUNT -= 1
+                return
+
     def print(self):
         for short_exit in self.short_exits:
             short_exit.print()

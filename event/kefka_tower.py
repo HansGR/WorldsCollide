@@ -256,6 +256,8 @@ class KefkaTower(Event):
             field.ResetScreenColors(),
             field.InvokeBattle(0x165, background = 0x33, battle_sound = False),
         )
+        # the game's ending starts here (boss rush joins it after its own last battle)
+        self.final_battle_won = space.next_address
 
         # make every character available after battle so can see all the scenes
         # (and so i dont have to worry about assuming celes/edgar/setzer recruited)

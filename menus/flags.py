@@ -17,7 +17,10 @@ class Flags(scroll_area.ScrollArea):
         else:
             for _, group in args.group_modules.items():
                 if hasattr(group, "menu"):
-                    name, options = group.menu(args)
+                    menu = group.menu(args)
+                    if menu is None:
+                        continue # a mode that is off shows nothing (and leaves the rom as it was)
+                    name, options = menu
 
                     self.lines.append(scroll_area.Line(name, f0.set_blue_text_color))
                     for option in options:

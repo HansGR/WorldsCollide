@@ -109,6 +109,18 @@ class Maps():
 
         self.npcs.remove_npc(self.get_npc_index(map_id, npc_id))
 
+    def clear_npcs(self, map_id):
+        # remove every npc of a map
+        first_npc_index = self.get_npc_index(map_id, 0x10)
+        while self.get_npc_count(map_id) > 0:
+            if first_npc_index < len(self.npcs.npcs):
+                self.remove_npc(map_id, 0x10)
+            else:
+                # the last map with npcs (the coliseum) is given one more npc by its pointers
+                # than the npc table holds: there is nothing to remove, only the count to correct
+                for map_index in range(map_id + 1, self.MAP_COUNT):
+                    self.maps[map_index]["npcs_ptr"] -= NPC.DATA_SIZE
+
     def get_npc_count(self, map_id):
         return (self.maps[map_id + 1]["npcs_ptr"] - self.maps[map_id]["npcs_ptr"]) // NPC.DATA_SIZE
 
@@ -197,6 +209,13 @@ class Maps():
 
     def get_long_exit_count(self, map_id):
         return (self.maps[map_id + 1]["long_exits_ptr"] - self.maps[map_id]["long_exits_ptr"]) // LongMapExit.DATA_SIZE
+
+    def delete_long_exit(self, map_id, x, y):
+        for map_index in range(map_id + 1, self.MAP_COUNT):
+            self.maps[map_index]["long_exits_ptr"] -= LongMapExit.DATA_SIZE
+
+        map_first_long_exit = (self.maps[map_id]["long_exits_ptr"] - self.maps[0]["long_exits_ptr"]) // LongMapExit.DATA_SIZE
+        self.exits.delete_long_exit(map_first_long_exit, x, y)
 
     def print_long_exits(self, map_id):
         first_exit_id = (self.maps[map_id]["long_exits_ptr"] - self.maps[0]["long_exits_ptr"]) // LongMapExit.DATA_SIZE

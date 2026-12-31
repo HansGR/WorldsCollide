@@ -69,6 +69,11 @@ class Events():
                 log_strings.append(event.log_string())
         space.write(field.Return())
 
+        # Boss Rush replaces the world with a tournament in the coliseum. It is built
+        # last, on top of the modified world, which stays in the rom but out of reach
+        if self.args.boss_rush:
+            name_event["Boss Rush"].arena_mod()
+
         if self.args.spoiler_log:
             from log import section
             section("Events", log_strings, [])

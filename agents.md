@@ -178,3 +178,17 @@ AssertionError
 - When beginning a custom subroutine that changes register sizes, explicitly execute `A8()` or `A16()` right after `PHP` (or at the entry if not using `PHP`) to ensure a consistent, known accumulator size for the initial instructions, avoiding reading 16-bit garbage high bytes if the caller was in a different mode.
 - Use 24-bit long addressing opcodes (`0xAF` for `LDA long`, `0xBF` for `LDA long,X`) when referencing addresses dynamically allocated to Bank `F0`.
 - Always load active monster IDs directly from the active monster ID table WRAM `$2001,X` (where `X` is `slot_index * 2`) after clearing the 16-bit Accumulator (using `TDC` `0x7B`) to avoid index register pollution. WRAM `$812F,X` is used by the graphics loader to hold the overwritten graphics ID (e.g. setting it to 0 to trigger Imp graphics), and does not hold the actual active monster IDs for lookup.
+
+---
+
+## 8. Boss Rush (`-brush`) Verification
+
+- **Planner tests need no ROM**: `python3 -m unittest tests.test_boss_rush_plan tests.test_presets`.
+- **Full run in the emulator** (needs `pip install stable-retro` and a ROM, see `tools/playtest/README.md`):
+  ```bash
+  python3 wc.py -i <ROM> -o /tmp/seed.smc -brush -sl -wnz
+  python3 tools/playtest/boss_rush_run.py /tmp/seed.smc
+  ```
+  Expected last line: `OK: 21 battles in 7 chunks, as planned`.
+- **`ModuleNotFoundError` / `RomSpaceError` when importing `data.*` or `args.*` from a tool**: many of those modules parse the command line or write to the ROM at import time. Tools under `tools/playtest/` therefore copy the few constants they need rather than import them (e.g. the chunk counter's event word).
+- **`IndexError` in `Npcs.remove_npc` on the Coliseum**: the NPC pointer table gives the last map with NPCs (`0x19d`) one more NPC than the NPC table holds. Use `maps.clear_npcs(map_id)`, which accounts for that, rather than a `remove_npc` loop.

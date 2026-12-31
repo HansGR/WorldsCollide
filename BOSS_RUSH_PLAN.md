@@ -19,21 +19,23 @@ Status of each claim:
 |---|---|
 | `HansGR/main` vs `ff6wc/dev` | identical, both at `92c5c32` (checked with `git ls-remote`); nothing to bring up to speed |
 | Working branch | `claude/confident-gauss-mlbehu`, cut from that commit |
-| Unit tests on `main` | 115 pass, 3 skipped (ROM-free suite) |
-| ROM in this container | **none** — seeds cannot be built here until one is supplied (Q1) |
-| Playtest harness, `claude_reference/` | live on `door_rando_ruin_rewrite`, not on `main` (Q1) |
-| `final-boss` | 230 commits ahead of `main`, 0 behind: merges cleanly whenever wanted (Q2) |
+| Unit tests on `main` | 115 pass, 3 skipped (ROM-free suite); 139 with this branch's |
+| ROM | supplied to the session and used in place; **never tracked** (`.gitignore` covers `*.smc` / `*.sfc`) |
+| Playtest harness, `claude_reference/` | brought over from `door_rando_ruin_rewrite` (tools and reference data only, no Ruination code) |
+| `final-boss` | 230 commits ahead of `main`, 0 behind: merges cleanly whenever wanted. Decided: build on plain `main`, bring the custom final bosses over later |
 
 Two things turned up during the survey that are worth knowing regardless of this mode:
 
-1. **`-sli` shares save RAM with the boss/dragon defeated bits** (read, not run).
-   `data/shops.py` lists `$1DD6-$1DDC` as unused tracking bytes; `data/battle_bit.py`
-   puts the 40 boss + 8 dragon defeated bits at battle bit `0x68`, i.e.
-   `$1DC9 + 0x68/8 = $1DD6`, through `$1DDB`. Regions fill in order
-   (48 + 6 bytes first), so shop tracking bytes 54-59 are the boss bits. Buying there
-   would mark bosses defeated and vice versa. `$1CF8` (first tracking byte) is also
-   scratch for the esper-equip menu. This looks like an upstream bug; I would like to
-   confirm it on a real seed and, if real, fix it separately from this work.
+1. **`-sli` and the boss/dragon defeated bits: same save RAM in a built seed, no
+   symptom seen in play.** In a `-sli` seed built from `main`, the shop tracking
+   pointer table sends shops 59-64 (Nikeah WOR, South Figaro WOR ×4, Figaro Castle
+   WOR left) to `$1DD6-$1DDB`; `battle/check_dragon_boss.py` writes the 40 boss + 8
+   dragon defeated bits to the same six bytes (battle bit `0x68` → `$1DC9 + 0x68/8 =
+   $1DD6`). That is read from the ROM, not reproduced in play, and thorough
+   playtesting on the other branch has not shown a problem. The expected symptom
+   would be narrow: a slot in one of those six shops sold out after a particular
+   boss falls, or a boss counted as defeated after buying there. Boss Rush does not
+   depend on the answer: its vendor stock will use other bytes (`$1E1D-$1E3F`).
 2. The Coliseum is **one map** (`0x19D`): main hall, Siegfried's room (door at 18,2 →
    4,10) and the back room / inn (door at 28,2 → 48,20). That, plus the engine's
    limit of about 32 NPCs per map (engine), is what forces the "replicas" (§3.2).
@@ -180,22 +182,24 @@ rest of the mode is not blocked on map work.
 
 ### 3.3 Opening sequence
 
-**Character draft (3 of 5).** The party-select screen cannot enforce "exactly N"
-(read), and recruiting five then removing two would inflate anything keyed on
-characters recruited. Proposal: five character NPCs on the stage; talking to one
-shows a **stat card built at seed generation** (level, HP/MP, stats, commands,
-natural magic, starting spells, equipment) and asks "Draft?". Only a drafted
-character is recruited. Starting spells (2-5 each, capped at the Cure 2 / Fire 2
-tier) are rolled by the planner and written through `settings/initial_spells.py`.
-The two undrafted candidates stay in the recruit order (§3.9).
+**Character draft (3 of 5): the game's own "form a party" menu** (decided). The
+five candidates are made available (`CHARACTER_AVAILABLE` bits) and the party
+select screen is opened; it already shows each character's full status sheet on
+request, so no stat cards are needed. The menu itself accepts one to four
+characters, so the script counts the party afterwards and reopens the menu with
+"Choose exactly three" until the count is right. The two left out lose their
+available bit again and stay in the recruit order (§3.9). Starting spells (2-5
+each, capped at the Cure 2 / Fire 2 tier) are rolled by the planner and written
+through `settings/initial_spells.py`. Later recruits can use the same screen
+("one of these two").
 
-**Esper draft (3 of 8).** Same mechanism: eight magicite pedestals, each with a
+**Esper draft (3 of 8): cards** (decided). Eight magicite pedestals, each with a
 seed-built card (spells × learn rate, level-up bonus). `AddEsper` only on pick. The
 five left over are removed from the seed's esper pool. The design asks for a
 "vendor-like menu"; the shop menu keys name, price and purchase on item ids (read),
-so a real esper shop is a custom menu. Cards are far cheaper; see Q4.
+so a real esper shop is a custom menu. Cards are far cheaper.
 
-Dialog cost: 5 + 8 cards, some two pages; `DialogBranch` allows up to 6 choices.
+Dialog cost: 8 cards, some two pages; `DialogBranch` allows up to 6 choices.
 
 ### 3.4 Preparation area
 
@@ -204,7 +208,7 @@ Dialog cost: 5 + 8 cards, some two pages; `DialogBranch` allows up to 6 choices.
 | Vendors | 8 at start (2 each: relics, weapons, armor, items), +2 mixed per chunk; limited stock; sell at ¼ | Shop records (128 in ROM, 86 named); vanilla shop opcode `0x9B` needs a thin wrapper (none on main). Stock via the `-sli` machinery with its save RAM re-pointed (§0) — see Q6 for packs vs units. Inventory from the planner using the Y/N list in the design's addendum. |
 | Inn | paid, price rises per chunk, ≤ 4 × Tent | The Coliseum already has a paid inn (price at `0xB7870`; `-nfh` rewrites it in `event/free_heals.py`). Price from a per-chunk table. Check: Tent 1200 GP → cap 4800 GP. |
 | Bookie | names and order of the next three bosses, not affixes; price rises | Seed-built text per chunk; `RemoveGP` + `NOT_ENOUGH_GP` branch (pattern in `event/airship.py`). Price = 15% of the previous chunk's expected GP, computed by the planner from the scheduled bosses. |
-| XP / magic-point trainer | GP for XP or magic points, limited stock per seed | No field instruction adds XP, levels or magic points (read). Proposal: a paid **sparring match** — a real battle against a dummy that falls at once, worth the purchased XP / magic points. The battle-end code then does everything correctly for free: Exp. Egg, esper level-up bonuses, spell learning, natural magic, level-up messages. Needs the formation magic-point table (`$DFB400`, not exposed on main) and spare enemy/formation slots. See Q5. |
+| XP / magic-point trainer | GP for XP or magic points, limited stock per seed | No field instruction adds XP, levels or magic points (read). Proposal: a paid **sparring match** — a real battle against a dummy that falls at once, worth the purchased XP / magic points. The battle-end code then does everything correctly for free: Exp. Egg, esper level-up bonuses, spell learning, natural magic, level-up messages. Needs the formation magic-point table (`$DFB400`, not exposed on main) and spare enemy/formation slots. **Decided: the sparring match first; in the long run two new field commands in ASM (grant XP, grant magic points), on two of the custom opcode numbers Ruination uses — the two modes never run together.** |
 | Prize vault | 1 of 3 after each non-final chunk; unclaimed offers lapse | Three pedestals or a keeper NPC with a seed-built choice dialog per chunk. Equipment named outright. XP / magic-point prizes reuse the sparring mechanism; GP is `AddGP`; restoratives are `AddItems`. |
 | Fight promoter | starts the chunk; warns if the prize is unclaimed | plain event script |
 | Level sync | benched characters raised to the party average after each chunk, never lowered, no esper bonuses; NPC can switch it off | `field.AverageLevel` exists (`instruction/c0.py` `average_level`); wrap it in "only if higher", loop over recruited non-party characters. |
@@ -229,7 +233,10 @@ with the things the Kefka climb preserves carried across by a small engine hook.
 
 What vanilla keeps between battles (engine, C2/4957): HP, MP, status byte 1 (Dark,
 Zombie, Poison, Imp, Petrify, Wound…), and Dog Block / Float. Everything else is
-dropped, and "esper used" is reset. To match the climb, `battle/chunk_carryover.py`:
+dropped, and "esper used" is reset. **Decided: everything carries, as in the climb**
+(bad statuses as well as good ones), **but a fallen character is not taken out and
+replaced** — there are no reserves; they stay down until revived. To match the
+climb, `battle/chunk_carryover.py`:
 
 - at battle end (alongside the existing hook at `0x2488F`), store status bytes 2-3
   and Life 3 per party member, plus the esper-used flags;
@@ -390,9 +397,9 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 
 | Phase | Deliverable | Done when |
 |---|---|---|
-| 0 | ROM available; playtest harness and reference data brought over from `door_rando_ruin_rewrite` (tools only); confirm the `-sli` overlap on a seed | harness boots a `main` seed |
-| 1 | `-brush` flag + preset; start in the Coliseum; promoter runs fixed chunks of three bosses; Kefka; ending | a seed can be played start to finish with a hand-set party |
-| 2 | Planner: pool, points, budgets, schedule, chunk-indexed scaling; spoiler | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
+| 0 ✔ | ROM available; playtest harness and reference data brought over from `door_rando_ruin_rewrite` (tools only); check the `-sli` overlap on a seed | harness boots a `main` seed |
+| 1 ✔ | `-brush` flag + preset; start in the Coliseum; promoter runs the planned chunks of three bosses; Kefka; ending | `tools/playtest/boss_rush_run.py` plays a seed start to finish (21 battles, then the ending) |
+| 2 (half) | Planner: pool, points, budgets, schedule ✔, spoiler ✔; chunk-indexed scaling still to do | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
 | 3 | Carry-over hook; boss audit | every pool boss passes its arena scenario |
 | 4 | Drafts, recruits, espers, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
 | 5 | Vendors, inn, bookie, trainer, prize vault; economy table; simulator | simulator meets the level and GP targets |
@@ -401,8 +408,17 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 | 8 | Standalone T1-T3; final chunk from the final-boss roster | final chunk draws three final bosses |
 | 9 | Crowd growth, lines, in-battle captions, Flags menu, docs, smoke tests | — |
 
-Phases 2 and 5's planner halves need no ROM and can start immediately. Everything
-else needs phase 0.
+**What phase 1 is and is not.** A `-brush` seed starts in the Coliseum's main hall
+with the house emptied and the door to the world removed (Warp is already refused
+there: the map's warp bit is clear). The promoter on the carpet offers the next
+chunk; accepting runs its three battles back to back on the Coliseum's battle
+background, then advances the chunk counter (event word 1). The last chunk is
+provisional — two hard bosses, then final Kefka alone (a spare event pack pointed at
+formation 514) fought in the real final room, from where the script joins the
+game's ending. A game over, with no saves, starts the game again. Not there yet:
+carry-over between battles, per-boss backgrounds and battle types, the draft (the
+party is `-sc1..3 random`), every service, and Boss Rush's own scaling (the preset
+borrows characters + espers scaling at 2.5 for now).
 
 ## 5. Testing
 
@@ -429,26 +445,22 @@ else needs phase 0.
 
 ---
 
-## 7. Open questions
+## 7. Decisions and open questions
 
-Needed before I can start building:
+Decided:
 
-- **Q1. ROM and tooling.** There is no ROM in this environment and `main` has no
-  playtest harness. Can you supply the ROM to the session, and may I bring
-  `tools/playtest/` and `claude_reference/` over from `door_rando_ruin_rewrite`
-  onto the boss-rush branch?
-- **Q2. Final chunk and `final-boss`.** Build on plain `main` with a provisional
-  final chunk (two hard bosses, then Kefka) and merge `final-boss` later, or merge
-  `final-boss` into this branch now?
-- **Q3. Chunk structure.** Three separate battles with carried statuses, as in §3.5?
-  And should *everything* carry as in the climb (Slow, Stop, Condemned, Mute… as
-  well as Haste, Safe, Shell, Regen, Reflect, Life 3), or only some?
-- **Q4. Drafts as stat cards** on NPCs / pedestals (§3.3), rather than a real menu?
+- **Tooling and ROM.** Harness and reference data are ported from
+  `door_rando_ruin_rewrite`; the ROM is supplied per session and never tracked.
+- **Final chunk.** Plain `main` with the provisional final chunk; the custom final
+  bosses come over later.
+- **Chunk structure.** Three separate battles; everything carries as in the Kefka
+  climb; fallen characters are not removed and replaced.
+- **Drafts.** Characters through the game's party-select menu; espers through cards.
+- **XP and magic points.** Sparring battle first; new ASM field commands later, on
+  two of Ruination's custom opcode numbers.
 
-Defaults I will take unless you say otherwise:
+Defaults taken unless you say otherwise:
 
-- **Q5.** XP and magic points (bought or won) are delivered through a sparring
-  battle, not a new field routine.
 - **Q6.** Vendor stock uses `-sli`'s existing model — each slot is one pack, bought
   whole, once — rather than per-unit counts (which need a new buy-menu design and
   ~160 bytes of save RAM instead of 20).
@@ -456,5 +468,15 @@ Defaults I will take unless you say otherwise:
 - **Q8.** The normal world is built and left unreachable for now (§1).
 - **Q9.** Affixes are announced in the field before each fight at first.
 - **Q10.** "Snow Muffler" (item 162) has no Y/N in the addendum; treated as Y.
-- **Q11.** MagiMaster keeps Ultima; Wrexsoul keeps Zinger; Phunbaba 3 is out.
+- **Q11.** MagiMaster keeps Ultima; Wrexsoul keeps Zinger; Phunbaba 3 is out
+  (in with `-srp3`).
 - **Q12.** The Phantom Train alternative theme is out of scope.
+
+New, from building phase 1:
+
+- **Q13. Difficulty points** (`boss_rush/bosses.py`) are my first guess from the
+  design's examples: 12 easy, 26 moderate (all eight dragons among them), 10 hard.
+  Please correct any you disagree with; it is one table.
+- **Q14. Game over** currently restarts the whole run (same seed, same schedule),
+  which is what no-saves gives for free. Is that the intended "defeat" screen, or
+  should a loss go somewhere of its own (a results line, then the title)?

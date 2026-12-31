@@ -1,0 +1,153 @@
+"""Play a Boss Rush seed from start to finish with a cheating party.
+
+Boots the seed, then does nothing but press A: that talks to the promoter
+(the party starts in front of the carpet and is walked up to him), accepts
+each chunk, and fights.  Every frame of battle the monsters are pinned to
+1 HP and the party to full HP, so the run tests the *plumbing* of the mode
+(the right battles in the right order, the chunk counter, the way into the
+ending), not its balance.
+
+The party is also kept under Life 3, since full HP is no help against Doom
+or a parting Ultima.  One boss still beats the cheat: Wrexsoul hides in a
+character and mashing A never finds him, so build test seeds with -wnz.
+
+The formations met are checked against the seed's spoiler log, so build the
+seed with -sl:
+
+    python3 wc.py -i vanilla.smc -o seed.smc -brush -sl -wnz
+    python3 tools/playtest/boss_rush_run.py seed.smc [shot_dir]
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from tools.playtest.harness import Harness
+from data.bosses import name_pack
+
+COLISEUM = 0x19d
+FINAL_ROOM = 0x164          # the final battle is fought, and the ending begins, here
+GAME_OVER_MAP = 0x003
+PROMOTER_FRONT = (23, 6)
+FINAL_KEFKA_PACK = 305
+CHUNK_WORD = 1              # data.event_word.BOSS_RUSH_CHUNK (that module writes to the rom on import)
+
+PACK2_START = 0xf5000       # event battle groups: two formation ids each
+ACTORS = 0x3ed8             # battle actor table: $ff on the field
+HP, MAX_HP = 0x3bf4, 0x3c1c # words, party slots 0-3 then monsters 4-9
+STATUS_4 = 0x3ef9           # per entity, two bytes apart
+LIFE_3 = 0x04
+FORMATION = 0x11e0
+
+def planned_packs(log_path):
+    """[[pack, pack, pack], ...] per chunk, from the spoiler log's Boss Rush section."""
+    chunks = []
+    for line in open(log_path):
+        match = re.match(r"Chunk \d+ \(.*?\)\s+(.*)", line)
+        if not match:
+            continue
+        names = [re.sub(r" \[\d\]$", "", name) for name in match.group(1).strip().split(", ")]
+        chunks.append([FINAL_KEFKA_PACK if name == "Kefka (Final)" else name_pack[name] for name in names])
+    return chunks
+
+def pack_formations(rom, pack):
+    start = PACK2_START + (pack - 0x100) * 4
+    return {int.from_bytes(rom[start + i : start + i + 2], "little") & 0x7fff for i in (0, 2)}
+
+class Run:
+    def __init__(self, rom_path, shots = None):
+        self.h = Harness(rom_path)
+        self.core = self.h.core
+        self.rom = open(rom_path, "rb").read()
+        self.shots = shots
+        self.battles = []       # formation of every battle met, in order
+
+    def in_battle(self):
+        return any(self.core.read_u8(ACTORS + slot) != 0xff for slot in (0, 2, 4, 6))
+
+    def chunk(self):
+        return self.h.event_word(CHUNK_WORD)
+
+    def shot(self, name):
+        if self.shots:
+            self.h.screenshot(os.path.join(self.shots, name + ".png"))
+
+    def pin_hp(self):
+        for slot in range(4):
+            max_hp = self.core.read_u16(MAX_HP + 2 * slot)
+            if 0 < max_hp < 0xffff:
+                self.core.write_u16(HP + 2 * slot, max_hp)
+            if self.core.read_u8(ACTORS + 2 * slot) != 0xff:
+                # full hp is no help against Doom or a 9999 point Ultima: a standing Life 3 is
+                status = self.core.read_u8(STATUS_4 + 2 * slot)
+                self.core.write_u8(STATUS_4 + 2 * slot, status | LIFE_3)
+        for slot in range(4, 10):
+            hp = self.core.read_u16(HP + 2 * slot)
+            if 1 < hp < 0xffff:
+                self.core.write_u16(HP + 2 * slot, 1)
+
+    def walk_to_promoter(self):
+        for _ in range(600):
+            if self.h.party_xy[1] <= PROMOTER_FRONT[1]:
+                break
+            self.h.hold("UP", frames = 4)
+        self.h.run(30)
+        assert self.h.party_xy == PROMOTER_FRONT, f"party at {self.h.party_xy}, not in front of the promoter"
+
+    def mash(self, until, timeout):
+        """Press A (pinning HP in battle) until until() holds; False on timeout."""
+        was_in_battle = self.in_battle()
+        frames = 0
+        while frames < timeout:
+            if until():
+                return True
+            now_in_battle = self.in_battle()
+            if now_in_battle and not was_in_battle:
+                self.battles.append(self.core.read_u16(FORMATION))
+                print(f"  battle {len(self.battles)}: formation {self.battles[-1]}")
+            was_in_battle = now_in_battle
+            if now_in_battle:
+                self.pin_hp()
+            assert self.h.map_id != GAME_OVER_MAP, f"game over in battle {len(self.battles)}"
+            self.h.press("A", hold = 4, wait = 4)
+            frames += 8
+        return False
+
+def main():
+    rom_path = sys.argv[1]
+    shots = sys.argv[2] if len(sys.argv) > 2 else None
+    plan = planned_packs(os.path.splitext(rom_path)[0] + ".txt")
+    assert plan, "no Boss Rush section in the spoiler log: build the seed with -brush -sl"
+
+    run = Run(rom_path, shots)
+    run.h.boot_to_game_start()
+    run.h.run(600)
+    assert run.h.map_id == COLISEUM, f"the game starts on map {run.h.map_id:#x}, not in the coliseum"
+    run.walk_to_promoter()
+
+    for index, packs in enumerate(plan):
+        final = index == len(plan) - 1
+        print(f"chunk {index + 1}{' (final)' if final else ''}")
+        met_before = len(run.battles)
+        if final:
+            # the last battle leads into the ending: wait for the third battle to end
+            done = lambda: len(run.battles) == met_before + len(packs) and not run.in_battle()
+        else:
+            done = lambda: run.chunk() == index + 1 and not run.in_battle()
+        assert run.mash(done, timeout = 60 * 60 * 20), f"chunk {index + 1} did not finish"
+
+        met = run.battles[met_before:]
+        assert len(met) == len(packs), f"chunk {index + 1}: {len(met)} battles, expected {len(packs)}"
+        for formation, pack in zip(met, packs):
+            assert formation in pack_formations(run.rom, pack), \
+                   f"chunk {index + 1}: met formation {formation}, expected pack {pack} {pack_formations(run.rom, pack)}"
+        run.shot(f"chunk{index + 1}")
+
+    # the ending's first scene plays where the final battle was fought
+    run.h.run(1200)
+    run.shot("ending")
+    assert run.h.map_id == FINAL_ROOM, f"after the final battle: map {run.h.map_id:#x}, not the ending"
+    print(f"OK: {len(run.battles)} battles in {len(plan)} chunks, as planned")
+
+if __name__ == "__main__":
+    main()

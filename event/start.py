@@ -66,7 +66,10 @@ class Start(Event):
         self.start_esper_mod()
         self.start_gold_mod()
         self.start_items_mod()
-        self.start_game_mod()
+        if self.args.boss_rush:
+            self.boss_rush_start_game_mod()
+        else:
+            self.start_game_mod()
 
         # where the game begins after intro/pregame
         space = Reserve(0xc9a4f, 0xc9ad4, "setup and start game", field.NOP())
@@ -232,6 +235,24 @@ class Start(Event):
         ]
         space = Write(Bank.CC, src, "start items")
         self.start_items = space.start_address
+
+    def boss_rush_start_game_mod(self):
+        # the tournament is the whole game: start in the coliseum's main hall
+        from event.boss_rush import BossRush
+        src = [
+            field.LoadMap(BossRush.COLISEUM, direction.UP, default_music = True,
+                          x = BossRush.START_X, y = BossRush.START_Y, fade_in = False, entrance_event = True),
+            field.EntityAct(field_entity.PARTY0, True,
+                field_entity.CenterScreen(),
+            ),
+            field.ShowEntity(field_entity.PARTY0),
+            field.RefreshEntities(),
+            field.FreeScreen(),
+            field.FadeInScreen(speed = 4),
+            field.Return(),
+        ]
+        space = Write(Bank.CC, src, "boss rush start game")
+        self.start_game = space.start_address
 
     def start_game_mod(self):
         src = [

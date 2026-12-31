@@ -10,18 +10,20 @@ class HelpFormatter(argparse.HelpFormatter):
         return super()._format_args(action, default_metavar)
 
 class Arguments:
+    groups = [
+        "settings",
+        "boss_rush",
+        "objectives",
+        "starting_party", "characters", "swdtechs", "blitzes", "lores", "rages", "dances", "steal", "sketch_control", "commands",
+        "xpmpgp", "scaling", "bosses", "encounters", "boss_ai",
+        "espers", "natural_magic", "misc_magic",
+        "starting_gold_items", "items", "shops", "chests",
+        "graphics",
+        "coliseum", "auction_house", "challenges", "bug_fixes", "misc",
+    ]
+
     def __init__(self):
         import importlib
-        self.groups = [
-            "settings",
-            "objectives",
-            "starting_party", "characters", "swdtechs", "blitzes", "lores", "rages", "dances", "steal", "sketch_control", "commands",
-            "xpmpgp", "scaling", "bosses", "encounters", "boss_ai",
-            "espers", "natural_magic", "misc_magic",
-            "starting_gold_items", "items", "shops", "chests",
-            "graphics",
-            "coliseum", "auction_house", "challenges", "bug_fixes", "misc",
-        ]
         self.group_modules = {}
         for group in self.groups:
             self.group_modules[group] = importlib.import_module("args." + group)
@@ -43,7 +45,14 @@ class Arguments:
         for group in self.group_modules.values():
             group.parse(self.parser)
 
-        self.parser.parse_args(namespace = self)
+        # a mode flag stands for a whole flagset: add it before parsing (utils/flag_presets.py)
+        import sys
+        argv = sys.argv[1:]
+        for group in self.group_modules.values():
+            if hasattr(group, "preset"):
+                argv = group.preset(self.parser, argv)
+
+        self.parser.parse_args(argv, namespace = self)
 
         self.flags = ""
         self.seed_rng_flags = ""

@@ -1,0 +1,135 @@
+"""Plan a Boss Rush: options in, the whole run out.
+
+plan(rng, options) is the only entry point.  `rng` is anything with the
+`random` module's interface (the module itself in a seed build, a seeded
+random.Random in tests and simulations).  The plan it returns is everything
+the ROM-writing side needs; nothing random is left for the game to decide.
+"""
+from dataclasses import dataclass, field
+
+from boss_rush import bosses, budget
+
+class PlanError(Exception):
+    pass
+
+EASY_MODE, NORMAL_MODE, HARD_MODE = "easy", "normal", "hard"
+DIFFICULTIES = (EASY_MODE, NORMAL_MODE, HARD_MODE)
+
+FINAL_KEFKA = "Kefka (Final)"
+
+@dataclass
+class BossRushOptions:
+    chunks: int = budget.DEFAULT_CHUNKS     # combat chunks, the final gauntlet included
+    difficulty: str = NORMAL_MODE
+    dragons: bool = True                    # dragons join the pool
+    phunbaba3: bool = False                 # Phunbaba 3 (BabaBreath) joins the pool
+
+@dataclass
+class Fight:
+    name: str
+    points: int             # 0 for a final boss
+    kind: str
+    pack: int = None        # event pack id; None for a boss the ROM side has to build a pack for
+
+@dataclass
+class Chunk:
+    number: int             # 1-based
+    fights: list
+    budget: tuple = None    # (lowest, highest) points allowed; None for the final gauntlet
+    final: bool = False
+
+    @property
+    def points(self):
+        return sum(fight.points for fight in self.fights)
+
+@dataclass
+class BossRushPlan:
+    options: BossRushOptions
+    chunks: list = field(default_factory = list)
+
+    @property
+    def fights(self):
+        return [fight for chunk in self.chunks for fight in chunk.fights]
+
+    def log_lines(self):
+        lines = []
+        for chunk in self.chunks:
+            if chunk.final:
+                title = f"Chunk {chunk.number} (final)"
+            else:
+                title = f"Chunk {chunk.number} ({chunk.points} points, budget {chunk.budget[0]}-{chunk.budget[1]})"
+            names = ", ".join(f"{fight.name} [{fight.points}]" if fight.points else fight.name
+                              for fight in chunk.fights)
+            lines.append(f"{title:<40} {names}")
+        return lines
+
+def _fight(boss):
+    return Fight(boss.name, boss.points, boss.kind, boss.pack)
+
+def _draw_chunk(rng, number, limits, remaining):
+    """Three bosses whose points add up to a total within `limits`, taken out of `remaining`.
+
+    `remaining` maps points -> the bosses of that rating not yet fought.  Every
+    (total, composition) the remaining bosses can still fill is equally likely
+    to be chosen from the totals; then one composition of that total.
+    """
+    lowest, highest = limits
+    affordable = {}
+    for total in range(lowest, highest + 1):
+        possible = [composition for composition in budget.compositions(total)
+                    if all(composition.count(points) <= len(remaining[points]) for points in set(composition))]
+        if possible:
+            affordable[total] = possible
+    if not affordable:
+        raise PlanError(f"chunk {number}: no bosses left to fill a budget of {lowest}-{highest} points")
+
+    total = rng.choice(sorted(affordable))
+    composition = rng.choice(affordable[total])
+
+    fights = []
+    for points in composition:
+        boss = rng.choice(remaining[points])
+        remaining[points].remove(boss)      # no boss is fought twice
+        fights.append(_fight(boss))
+    rng.shuffle(fights)                     # the order inside a chunk is not by difficulty
+    return Chunk(number, fights, limits)
+
+def _draw_final(rng, number, remaining):
+    """The final gauntlet.
+
+    Provisional, until the final boss roster is brought over: two hard
+    bosses that were not fought earlier, then final Kefka alone.
+    """
+    if len(remaining[bosses.HARD]) < budget.FIGHTS_PER_CHUNK - 1:
+        raise PlanError("final chunk: not enough hard bosses left")
+    openers = rng.sample(remaining[bosses.HARD], budget.FIGHTS_PER_CHUNK - 1)
+    for boss in openers:
+        remaining[bosses.HARD].remove(boss)
+    fights = [_fight(boss) for boss in openers]
+    fights.append(Fight(FINAL_KEFKA, 0, bosses.FINAL))
+    return Chunk(number, fights, final = True)
+
+def plan(rng, options = None):
+    if options is None:
+        options = BossRushOptions()
+    if options.difficulty not in DIFFICULTIES:
+        raise ValueError(f"unknown difficulty {options.difficulty!r}")
+
+    limits = budget.budgets(options.chunks)
+
+    remaining = {points : [] for points in (bosses.EASY, bosses.MODERATE, bosses.HARD)}
+    for boss in bosses.pool(dragons = options.dragons, phunbaba3 = options.phunbaba3):
+        remaining[boss.points].append(boss)
+
+    # the final gauntlet opens with two hard bosses: hold them back from the normal chunks
+    reserved = rng.sample(remaining[bosses.HARD], budget.FIGHTS_PER_CHUNK - 1)
+    for boss in reserved:
+        remaining[bosses.HARD].remove(boss)
+
+    result = BossRushPlan(options)
+    for index, chunk_limits in enumerate(limits):
+        result.chunks.append(_draw_chunk(rng, index + 1, chunk_limits, remaining))
+
+    remaining[bosses.HARD] = reserved
+    result.chunks.append(_draw_final(rng, len(limits) + 1, remaining))
+    return result

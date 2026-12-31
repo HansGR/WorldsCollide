@@ -7,6 +7,9 @@ CID_HEALTH = 5 # custom, originally cid_health shares coral_found event word
 DRAGONS_DEFEATED = 6 # track defeated instead of remaining
 CORAL_FOUND = 7 # also used for cid's health
 
+# boss rush (-brush) never visits narshe: its checkpoint word counts the combat chunks won
+BOSS_RUSH_CHUNK = NARSHE_CHECKPOINT
+
 # $1ff8 is unused and close enough to other words to be used by event commands
 BOSSES_DEFEATED = 27 # custom
 SCRATCH = 28 # custom, scratch space
