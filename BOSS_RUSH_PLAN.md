@@ -312,8 +312,11 @@ through `CHECK_GAME_OVER`. Characters blown away by BabaBreath are removed from 
 party at battle end (C2/4954) — that removal is switched off in this mode so they
 simply sit out the rest of that fight. Sneeze only removes from the battle.
 
-Battle background is the Coliseum's for every fight, except bosses that need their
-own (Cranes: pincer + background 37; Tentacles: `0x37`).
+**Built:** every fight uses the Coliseum's battle background and is met head on,
+as shuffled bosses are elsewhere in the game. The one exception is the Cranes,
+whose fight is its formation: they come as a pincer (`boss_rush/bosses.py`
+`_BATTLE_TYPE`, passed through the plan to `field.InvokeBattleType`). Seen in the
+emulator: pincer on the arena background, chunk continues.
 
 ### 3.6 Boss pool, difficulty budget, final chunk
 
@@ -321,8 +324,8 @@ own (Cranes: pincer + background 37; Tentacles: `0x37`).
 8 dragons, and the final tiers. An event can name any pack directly
 (`field.InvokeBattle(name_pack["Marshal"], …)`), so the mode does not go through
 the `-bbs`/`-bbr` replacement map — but three existing boss fixes (Chadarnook's
-position and flash, SrBehemoth's forced front) are gated on those flags and must be
-widened to this mode.
+position and flash, SrBehemoth's forced front) were gated on those flags and now
+also apply in this mode.
 
 **Difficulty points.** A table of 1/2/3 for every pack in `boss_rush/bosses.py`,
 seeded from the design's examples, "when in doubt 2". I will draft the full table
@@ -340,18 +343,24 @@ about 50 in the pool.
 
 | Boss | Issue | Handling |
 |---|---|---|
-| Doom Gaze | flees; HP tracked across encounters | force `-dgne` (removes Escape, sets `no_run`) |
-| Phunbaba 3 | BabaBreath | excluded by default (`-srp3` to include); party removal off (§3.5) |
-| Cranes | needs pincer + its background | set per battle |
-| Chadarnook, SrBehemoth | fixes gated on `-bbs/-bbr` | widen the gate |
+| Doom Gaze | flees; HP tracked across encounters | preset forces `-dgne` (removes Escape, sets `no_run`) ✔ |
+| Phunbaba 3 | BabaBreath | excluded by default (`-srp3` to include); party removal off (§3.5) ✔ |
+| Cranes | their fight is a pincer | pincer set per battle ✔ |
+| Chadarnook | switch animation corrupts any background but its own; sprite's left edge shows | WC's existing fixes for shuffled bosses now also apply in this mode ✔ (before/after compared in the emulator) |
+| SrBehemoth | the second one arrives as a back attack | same: forced front ✔ (battle type read in the emulator: 1 before, 0 after) |
 | Vargas, Ultros 3 | formation event scripts | already disabled by WC |
 | Ghost Train | Suplex bit | harmless |
-| MagiMaster | Ultima on death can end a chunk | decide: keep (classic) or `-mmnu` |
-| Wrexsoul | possession / Zinger | decide: `-wnz` |
-| any boss | Overcast, Condemned, Dischord carried into the next fight | carry-over table decides per status (Q3) |
+| MagiMaster | Ultima on death can end a chunk | open: keep (classic) or add `-mmnu` to the preset |
+| Wrexsoul | possession / Zinger | open: add `-wnz` to the preset? (the test seeds use it) |
+| any boss | Overcast, Condemned, Dischord carried into the next fight | carried, by decision (§3.5) |
 
-Every pool boss gets one harness scenario: start it in the arena, win, confirm the
-script returns and the next battle loads.
+**Audit, done** (`tools/playtest/boss_rush_audit.py`): nine 9-chunk seeds played to
+the ending, in which each of the 48 pool bosses (Phunbaba 3 included, `-srp3`) was
+fought in the arena between 1 and 8 times: planned formation starts, battle ends,
+the chunk's script carries on. This audits the plumbing with a cheating party
+(monsters pinned to 1 HP, party kept alive), not whether a fight is fair, and it
+barely exercises long phase scripts; those get looked at by hand as they come up
+(Chadarnook and SrBehemoth were, above).
 
 **Standalone final tiers (T1-T3).** Only tier 1 has a pack (357 → formation 471);
 tiers 2-3 (formations 512, 513) and Kefka (514) do not, and the tiers hand over to
@@ -459,7 +468,7 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 | 0 ✔ | ROM available; playtest harness and reference data brought over from `door_rando_ruin_rewrite` (tools only); check the `-sli` overlap on a seed | harness boots a `main` seed |
 | 1 ✔ | `-brush` flag + preset; start in the Coliseum; promoter runs the planned chunks of three bosses; Kefka; ending | `tools/playtest/boss_rush_run.py` plays a seed start to finish (21 battles, then the ending) |
 | 2 (half) | Planner: pool, points, budgets, schedule ✔, spoiler ✔; chunk-indexed scaling still to do | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
-| 3 (half) | Carry-over hook ✔ (everything carries; the fallen stay down and in the party); still to do: per-boss battle setup (background, pincer/back attack) and the boss audit | every pool boss passes its arena scenario; statuses seen to carry in the emulator |
+| 3 ✔ | Carry-over hook (everything carries; the fallen stay down and in the party); per-boss battle setup (Cranes pincer; Chadarnook and SrBehemoth fixes); boss audit | every pool boss passes its arena scenario; statuses seen to carry in the emulator |
 | 2b | Chunk-indexed scaling (§3.7), replacing the borrowed characters + espers scaling | boss levels 15 → 40 across the normal chunks at 5, 7 and 9 chunks |
 | 4 (begun) | Drafts (characters ✔; espers by card; starting spells), +1 character and +1 esper per chunk, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
 | 5a | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1) | the level 15 → 16 and spell-percentage checks hold in the emulator |
@@ -477,8 +486,7 @@ background, then advances the chunk counter (event word 1). The last chunk is
 provisional — two hard bosses, then final Kefka alone (a spare event pack pointed at
 formation 514) fought in the real final room, from where the script joins the
 game's ending. A game over, with no saves, starts the run again (decided: that is
-the defeat). Not there yet:
-per-boss backgrounds and battle types, starting
+the defeat). Not there yet: starting
 spells and the esper draft, every service, and Boss Rush's own scaling (the preset
 borrows characters + espers scaling at 2.5 for now).
 

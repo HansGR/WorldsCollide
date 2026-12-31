@@ -41,6 +41,16 @@ afterwards, and the first fight of the next chunk starts clean.
 python3 tools/playtest/boss_rush_carry.py seed.smc
 ```
 
+## Boss Rush pool audit (`boss_rush_audit.py`)
+
+Builds nine-chunk seeds and plays each to the ending until every boss of the
+pool has been fought in the arena, then prints a table (boss, points, times
+fought, ok / FAILED / not met). About 40 s a seed; nine seeds covered all 48.
+
+```sh
+python3 tools/playtest/boss_rush_audit.py vanilla.smc /tmp/audit
+```
+
 ## Stack
 
 - **Core:** snes9x via its libretro C ABI, loaded with ctypes
