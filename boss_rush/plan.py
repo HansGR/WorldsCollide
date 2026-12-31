@@ -30,6 +30,7 @@ class Fight:
     points: int             # 0 for a final boss
     kind: str
     pack: int = None        # event pack id; None for a boss the ROM side has to build a pack for
+    battle_type: str = bosses.FRONT
 
 @dataclass
 class Chunk:
@@ -72,7 +73,7 @@ class BossRushPlan:
         return lines
 
 def _fight(boss):
-    return Fight(boss.name, boss.points, boss.kind, boss.pack)
+    return Fight(boss.name, boss.points, boss.kind, boss.pack, boss.battle_type)
 
 def _draw_chunk(rng, number, limits, remaining):
     """Three bosses whose points add up to a total within `limits`, taken out of `remaining`.

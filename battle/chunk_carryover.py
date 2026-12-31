@@ -34,7 +34,8 @@ STATUS_3_CARRIED = 0xfe     # all but dance
 STATUS_4_KEPT = 0xc0        # what the game keeps after any battle: dog block, float
 STATUS_4_CARRIED = 0xc6     # ... plus frozen and life 3
 
-# save ram nothing else uses ($1e1d-$1e3f is cleared with the chests on a new game)
+# save ram nothing else uses. it is not cleared on a new game and does not need to be:
+# a fight only reads what the fight before it in the same chunk wrote
 #   +0..+7   status bytes 2 and 3 of the four battle slots
 #   +8       characters (battle slot bits) who have summoned their esper
 #   +9       characters who have used their desperation attack

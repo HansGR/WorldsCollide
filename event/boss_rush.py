@@ -159,6 +159,9 @@ class BossRush(Event):
         self.maps.delete_long_exit(self.COLISEUM, *self.HALL_EXIT)
 
     def _fight_src(self, fight):
+        from boss_rush.bosses import PINCER
+        if fight.battle_type == PINCER:
+            return field.InvokeBattleType(fight.pack, field.BattleType.PINCER, self.ARENA_BACKGROUND)
         return field.InvokeBattle(fight.pack, background = self.ARENA_BACKGROUND)
 
     def _chunk_src(self, chunk):

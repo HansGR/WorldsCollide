@@ -13,12 +13,16 @@ EASY, MODERATE, HARD = 1, 2, 3
 # kinds
 NORMAL, DRAGON, STATUE, FINAL_TIER, FINAL = "normal", "dragon", "statue", "final tier", "final"
 
+# how the party meets a boss
+FRONT, PINCER = "front", "pincer"
+
 @dataclass(frozen = True)
 class Boss:
     pack: int       # event pack id (256-511)
     name: str
     points: int     # difficulty points (final bosses: 0, they are outside the budget)
     kind: str
+    battle_type: str = FRONT
 
 # difficulty of the forty normal packs (data/bosses.py normal_pack_name), by name
 _NORMAL_POINTS = {
@@ -68,6 +72,12 @@ _NORMAL_POINTS = {
 
 _STATUES = ("Doom", "Goddess", "Poltrgeist")
 
+# Every boss is met head on, as shuffled bosses are everywhere else in the game,
+# except the one whose fight is its formation: the Cranes close in from both sides
+_BATTLE_TYPE = {
+    "Cranes" : PINCER,
+}
+
 # BabaBreath blows characters out of the party: out unless asked for (like -srp3)
 PHUNBABA_3 = "Phunbaba 3"
 
@@ -75,7 +85,7 @@ def _build_pool():
     pool = []
     for pack, name in normal_pack_name.items():
         kind = STATUE if name in _STATUES else NORMAL
-        pool.append(Boss(pack, name, _NORMAL_POINTS[name], kind))
+        pool.append(Boss(pack, name, _NORMAL_POINTS[name], kind, _BATTLE_TYPE.get(name, FRONT)))
     for pack, name in dragon_pack_name.items():
         pool.append(Boss(pack, name, MODERATE, DRAGON))
     return pool

@@ -300,7 +300,7 @@ which are states of a command in progress rather than of the character.
 - Statuses come back as "status to set", the way a relic's do, so each goes through
   its normal handler and its timer (Stop, Sleep, Reflect, the Condemned count)
   starts afresh.
-- Cost: 10 bytes of save RAM (`$1E36-$1E3F`), about 110 bytes of code in bank F0,
+- Cost: 10 bytes of save RAM (`$1E36-$1E3F`), 96 bytes of code in bank F0,
   two 5-byte patches in C2.
 - A character blown out of the battle (BabaBreath) is no longer removed from the
   party (C2/4954): they sit out that fight only. Checked both ways in the emulator:

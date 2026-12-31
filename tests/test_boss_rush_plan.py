@@ -13,6 +13,16 @@ class TestPool(unittest.TestCase):
         for boss in bosses.POOL:
             self.assertIn(boss.points, (bosses.EASY, bosses.MODERATE, bosses.HARD))
 
+    def test_battle_types(self):
+        self.assertEqual(bosses.BY_NAME["Cranes"].battle_type, bosses.PINCER)
+        others = {boss.battle_type for boss in bosses.POOL if boss.name != "Cranes"}
+        self.assertEqual(others, {bosses.FRONT})
+        # ... and the plan passes it on
+        for seed in range(100):
+            for fight in plan(random.Random(seed)).fights:
+                if fight.name in bosses.BY_NAME:
+                    self.assertEqual(fight.battle_type, bosses.BY_NAME[fight.name].battle_type)
+
     def test_pool_options(self):
         names = lambda **options: {boss.name for boss in bosses.pool(**options)}
         self.assertNotIn(bosses.PHUNBABA_3, names())

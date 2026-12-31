@@ -287,7 +287,7 @@ class EnemyScripts():
         if self.args.wrexsoul_no_zinger:
             self.wrexsoul_no_zinger_mod()
 
-        if self.args.boss_battles_shuffle or self.args.boss_battles_random:
+        if self.args.boss_battles_shuffle or self.args.boss_battles_random or self.args.boss_rush:
             # the animation chadarnook uses to switch between demon and painting
             # breaks with other battle backgrounds, they turn weird colors and look very glitchy
             self.chadarnook_flashing_mod()
