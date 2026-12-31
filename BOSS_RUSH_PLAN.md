@@ -1,0 +1,460 @@
+# Boss Rush — Implementation Plan
+
+Source design: "FF6WC Boss Rush" (21 pp.). This document maps that design onto the
+Worlds Collide codebase, proposes an order of work, and lists the decisions that are
+still open. It is a plan, not a record: nothing below has been built or run yet.
+
+Status of each claim:
+
+- **read** — I read the code on `main` (or the survey I ran over it did).
+- **engine** — FF6 engine behaviour taken from the annotated disassemblies on
+  `door_rando_ruin_rewrite` (`claude_reference/`), not yet exercised in an emulator.
+- **test** — must be checked in an emulator before we rely on it.
+
+---
+
+## 0. Baseline
+
+| Item | State |
+|---|---|
+| `HansGR/main` vs `ff6wc/dev` | identical, both at `92c5c32` (checked with `git ls-remote`); nothing to bring up to speed |
+| Working branch | `claude/confident-gauss-mlbehu`, cut from that commit |
+| Unit tests on `main` | 115 pass, 3 skipped (ROM-free suite) |
+| ROM in this container | **none** — seeds cannot be built here until one is supplied (Q1) |
+| Playtest harness, `claude_reference/` | live on `door_rando_ruin_rewrite`, not on `main` (Q1) |
+| `final-boss` | 230 commits ahead of `main`, 0 behind: merges cleanly whenever wanted (Q2) |
+
+Two things turned up during the survey that are worth knowing regardless of this mode:
+
+1. **`-sli` shares save RAM with the boss/dragon defeated bits** (read, not run).
+   `data/shops.py` lists `$1DD6-$1DDC` as unused tracking bytes; `data/battle_bit.py`
+   puts the 40 boss + 8 dragon defeated bits at battle bit `0x68`, i.e.
+   `$1DC9 + 0x68/8 = $1DD6`, through `$1DDB`. Regions fill in order
+   (48 + 6 bytes first), so shop tracking bytes 54-59 are the boss bits. Buying there
+   would mark bosses defeated and vice versa. `$1CF8` (first tracking byte) is also
+   scratch for the esper-equip menu. This looks like an upstream bug; I would like to
+   confirm it on a real seed and, if real, fix it separately from this work.
+2. The Coliseum is **one map** (`0x19D`): main hall, Siegfried's room (door at 18,2 →
+   4,10) and the back room / inn (door at 28,2 → 48,20). That, plus the engine's
+   limit of about 32 NPCs per map (engine), is what forces the "replicas" (§3.2).
+
+---
+
+## 1. Architecture
+
+Three layers, following the `doors/` precedent of planning without a ROM:
+
+```
+args/boss_rush.py            flag group + flagset expansion (preset)
+boss_rush/                   PLANNER: pure Python, no ROM, no argv
+    plan.py                    BossRushPlan (dataclass) + plan(rng, options, tables)
+    bosses.py                  pool, difficulty points, per-boss notes/exclusions
+    budget.py                  chunk budgets, compositions, schedule draw
+    affixes.py                 catalogue, redundancy rules, roll
+    roster.py                  draft candidates, recruit order, esper order
+    loot.py                    treasure room, prize vault, drop/steal tables
+    vendors.py                 vendor inventories, unlock chunk, stock, prices
+    economy.py                 GP/XP/MP tables per chunk (the tuning knobs)
+    spoiler.py                 log section
+event/boss_rush.py           Events-side entry (class BossRush), binds the plan
+event/boss_rush_*/…          lobby, draft, arena, services, vault, treasure room
+battle/chunk_carryover.py    statuses + esper use carried between fights
+battle/boss_rush_scaling.py  chunk-indexed scaling source, per-formation level add
+data/map_layout.py           tilemap read/write/relocate, map cloning
+tools/boss_rush_sim.py       Monte-Carlo over plans (economy and difficulty)
+tests/test_boss_rush_*.py    ROM-free tests of the planner
+```
+
+**Everything random is decided at seed generation.** The schedule, affixes, draft
+offers, recruit order, vault offers, vendor stock and prices are all in the plan; the
+ROM only branches on a chunk counter. Consequences: the spoiler log is complete, the
+planner is unit-testable without a ROM, the simulator runs the real code, and no
+in-game RNG has to be trusted.
+
+**"Build the world, lock the door."** For the first version the normal events still
+run, and a final `Events.boss_rush_mod()` sweep (the pattern `-nfh` uses) then
+redirects the start of the game, strips the unreachable maps and builds the arena.
+Reason: `Events.validate()` requires exactly 6 character/esper-only rewards,
+`character_gating_mod` raises if slots run out, and several event files own global
+patches (Start owns the entry point and character creation; Veldt owns bank C2
+patches). Dropping events means re-homing all of that first. Cost: a longer build
+and a ROM that carries an unreachable world. Trimming it is a later, separable job.
+
+What the locked door frees up, since nothing outside the arena can run:
+
+| Resource | Vanilla table | Freed by stripping unused maps |
+|---|---|---|
+| NPC records | 2192 used, 10 spare | all but the arena's |
+| Event tiles | 1164 used, 3 spare | likewise |
+| Chest records / opened bits | 286 used, 131 spare / 384 bits | 50 for the treasure room fit either way |
+| Field dialogs | 75 allocatable ids | any vanilla dialog id whose scene is unreachable |
+| Event bits, NPC bits | no maintained free list | story bits not read by global ASM (audit needed) |
+| Enemies / formations / packs | random-encounter slots | training dummies, standalone final tiers |
+
+Doors that must be shut explicitly: out-of-battle Warp and Warp Stone (map "warpable"
+flag; main's `MapProperty` does not parse it yet), every map exit, the airship,
+fleeing a boss (`no_run` on every pool enemy; `Enemies.set_escapable` skips bosses),
+and loading a save after defeat (`-nosaves`; main already patches C0/C4FE so game
+over does not auto-reload).
+
+---
+
+## 2. Run state
+
+| State | Storage | Notes |
+|---|---|---|
+| Chunk number (0 = opening) | event word | drives every per-chunk branch |
+| In-chunk flag | event bit | gates the carry-over hook, cleared at chunk end |
+| Draft progress, treasure count | event words | 3 of 5, 3 of 8, 15 of 50 |
+| Prize claimed, scouted (per chunk) | event bits | reset when the chunk starts |
+| Level-sync on/off | event bit | toggled by an NPC |
+| Vendor stock | save RAM | 20 shops × 1 byte = 20 bytes; `$1E1D-$1E3F` (35 bytes) showed no conflict |
+| Training stock left | event words | per seed, see §3.4 |
+
+Per-chunk content is a seed-built script variant selected by the chunk counter
+(for a 7-chunk seed: 7 scouting texts, 6 × 3 vault offers, 6 recruits, 6 espers).
+
+---
+
+## 3. Components
+
+### 3.1 Flags and flagset
+
+- `-brush [easy|normal|hard]` (`-br…` is crowded: `-brl` is Bum Rush Last).
+  Sub-flags: chunk count 5-9 (default 7), affix chance override, affixes on the final
+  chunk, saves between chunks, scouting free/paid/off.
+- `main` has **no preset mechanism**: groups emit their flag strings as they parse.
+  I would port the `-ruin` approach from `door_rando_ruin_rewrite`
+  (`args/ruin_preprocessor.py`: expand argv before argparse, a default table,
+  per-difficulty overrides, `-no <flag>`, mutually-exclusive groups handled), made
+  generic so both modes can share it later.
+- Default flagset (first proposal, to be tuned): `-open`, `-stl 15`, `-sal`,
+  `-nosaves`, `-ssf4`, `-sed` (dragons scale), `-dgne` (Doom Gaze cannot flee),
+  `-be` (boss experience), esper/natural-magic/command settings as standard WC,
+  no Phunbaba 3 by default. Scaling flags are replaced by §3.7.
+- The flag exports to the web metadata automatically (argparse introspection) and
+  shows in the in-game Flags menu through the group's `menu()`.
+
+### 3.2 Maps
+
+**Replicas.** Copy map `0x19D`'s 33-byte property record onto unused map ids. Each
+replica shares the layout, tileset and palette but owns its NPC list, event tiles,
+exits, chests and entrance event (test: no precedent in the code, but the engine
+reads all of these per map id). Proposed use:
+
+| Map | Room shown | Contents (NPC budget ≈ 32 each) |
+|---|---|---|
+| A. Opening | main hall | host, 5 candidates, 8 magicite pedestals |
+| B. Hall | main hall | 8 → 20 vendors, fight promoter, spectators that accumulate |
+| C. Backstage | back room | inn, bookie, prize vault, XP/MP trainers, level-sync NPC, (save NPC) |
+| D. Treasure room | custom layout | 50 chests, 5 category markers, exit through Siegfried's door |
+
+Doors between replicas are event tiles calling `LoadMap` (existing pattern:
+`event/mt_kolts.py`), since `Maps` has no add-exit API. Vendors and spectators appear
+by NPC bit as the chunk counter rises.
+
+**Treasure room** — the one genuinely new map. Needed:
+
+1. `data/map_layout.py`: decompress a BG1 tilemap (pointer table `0x19CD90`, data
+   base `0x19D1B0`, codec `utils/compression.py` — the pieces
+   `Maps._fix_imperial_camp_boxes` already uses), edit it, recompress, and
+   **relocate** it when it grows (that function writes in place with no length
+   check). Pointers are 3-byte offsets from the data base, so a layout can live in
+   the expanded banks (test).
+2. A layout drawn from an existing tileset that has chest tiles and wall art:
+   5 marked columns of 10 chests, aisles arranged so each standing tile touches one
+   chest only.
+3. 50 chest records on that map (the add-chest pattern exists:
+   `copy_thamasa_chests.copy_chest`), contents from the planner by category.
+4. The 15-chest limit. A chest is opened by the engine, not by an event script, so
+   something must count and eject. Preferred: extend WC's existing chest hooks
+   (`data/chests_asm.py`, item load at C0/4C86) to bump a counter and queue an
+   eject event at the limit (new C0 ASM, test). Fallback with no ASM: floor event
+   tiles that check the counter on the next step.
+
+Sample check of the numbers: 5 categories × 10 chests = 50; 15 opened = 30% of the
+room; 50 chest bits = 7 bytes of the 48-byte opened-bit area.
+
+Until this exists, the opening can hand out the 15 rolled items directly, so the
+rest of the mode is not blocked on map work.
+
+### 3.3 Opening sequence
+
+**Character draft (3 of 5).** The party-select screen cannot enforce "exactly N"
+(read), and recruiting five then removing two would inflate anything keyed on
+characters recruited. Proposal: five character NPCs on the stage; talking to one
+shows a **stat card built at seed generation** (level, HP/MP, stats, commands,
+natural magic, starting spells, equipment) and asks "Draft?". Only a drafted
+character is recruited. Starting spells (2-5 each, capped at the Cure 2 / Fire 2
+tier) are rolled by the planner and written through `settings/initial_spells.py`.
+The two undrafted candidates stay in the recruit order (§3.9).
+
+**Esper draft (3 of 8).** Same mechanism: eight magicite pedestals, each with a
+seed-built card (spells × learn rate, level-up bonus). `AddEsper` only on pick. The
+five left over are removed from the seed's esper pool. The design asks for a
+"vendor-like menu"; the shop menu keys name, price and purchase on item ids (read),
+so a real esper shop is a custom menu. Cards are far cheaper; see Q4.
+
+Dialog cost: 5 + 8 cards, some two pages; `DialogBranch` allows up to 6 choices.
+
+### 3.4 Preparation area
+
+| Service | Design | Implementation |
+|---|---|---|
+| Vendors | 8 at start (2 each: relics, weapons, armor, items), +2 mixed per chunk; limited stock; sell at ¼ | Shop records (128 in ROM, 86 named); vanilla shop opcode `0x9B` needs a thin wrapper (none on main). Stock via the `-sli` machinery with its save RAM re-pointed (§0) — see Q6 for packs vs units. Inventory from the planner using the Y/N list in the design's addendum. |
+| Inn | paid, price rises per chunk, ≤ 4 × Tent | The Coliseum already has a paid inn (price at `0xB7870`; `-nfh` rewrites it in `event/free_heals.py`). Price from a per-chunk table. Check: Tent 1200 GP → cap 4800 GP. |
+| Bookie | names and order of the next three bosses, not affixes; price rises | Seed-built text per chunk; `RemoveGP` + `NOT_ENOUGH_GP` branch (pattern in `event/airship.py`). Price = 15% of the previous chunk's expected GP, computed by the planner from the scheduled bosses. |
+| XP / magic-point trainer | GP for XP or magic points, limited stock per seed | No field instruction adds XP, levels or magic points (read). Proposal: a paid **sparring match** — a real battle against a dummy that falls at once, worth the purchased XP / magic points. The battle-end code then does everything correctly for free: Exp. Egg, esper level-up bonuses, spell learning, natural magic, level-up messages. Needs the formation magic-point table (`$DFB400`, not exposed on main) and spare enemy/formation slots. See Q5. |
+| Prize vault | 1 of 3 after each non-final chunk; unclaimed offers lapse | Three pedestals or a keeper NPC with a seed-built choice dialog per chunk. Equipment named outright. XP / magic-point prizes reuse the sparring mechanism; GP is `AddGP`; restoratives are `AddItems`. |
+| Fight promoter | starts the chunk; warns if the prize is unclaimed | plain event script |
+| Level sync | benched characters raised to the party average after each chunk, never lowered, no esper bonuses; NPC can switch it off | `field.AverageLevel` exists (`instruction/c0.py` `average_level`); wrap it in "only if higher", loop over recruited non-party characters. |
+| Tents | usable in the prep area | `-nosaves` keeps Tent use on save points (read); the prep maps need the same "save point" condition without offering Save (test). |
+
+Prize vault arithmetic, as a check on the proposed weights (three independent
+slots; equipment 40%): P(no equipment offered) = 0.6³ = 21.6%; P(all three are
+equipment) = 0.4³ = 6.4%; P(at least one of XP/GP/magic points) = 1 − 0.45³ = 90.9%.
+
+### 3.5 Combat chunk
+
+**Recommended shape: three separate battles run back to back from one event script**,
+with the things the Kefka climb preserves carried across by a small engine hook.
+
+- Consecutive battles in one script are established (Floating Continent ride:
+  five `InvokeBattle`s, the last three 14-26 bytes apart).
+- Each boss then pays XP, GP, magic points and drops through the normal spoils
+  screen, as the design's reward table wants, and no boss script is edited.
+- The alternative — one continuous battle with formation swaps, as the real final
+  battle does with AI command `$F2` — means every boss's death handling and reward
+  accounting has to be reworked. I do not recommend it.
+
+What vanilla keeps between battles (engine, C2/4957): HP, MP, status byte 1 (Dark,
+Zombie, Poison, Imp, Petrify, Wound…), and Dog Block / Float. Everything else is
+dropped, and "esper used" is reset. To match the climb, `battle/chunk_carryover.py`:
+
+- at battle end (alongside the existing hook at `0x2488F`), store status bytes 2-3
+  and Life 3 per party member, plus the esper-used flags;
+- at battle start (C2/27F8, where "status to set" is loaded), put them back;
+- both gated on the in-chunk bit.
+
+Roughly 3 bytes per character of RAM and under 100 bytes of code; bank C2 has about
+1.8 KB free shared by ~50 writers, so the body goes in F0 behind a `JSL`.
+Timers (Stop, Condemned, Reflect) restart on re-application (test).
+
+Between fights the field fades in for an announcer line (next boss, its affix),
+then the next battle starts; the menu is never reachable. Annihilation is game over
+through `CHECK_GAME_OVER`. Characters blown away by BabaBreath are removed from the
+party at battle end (C2/4954) — that removal is switched off in this mode so they
+simply sit out the rest of that fight. Sneeze only removes from the battle.
+
+Battle background is the Coliseum's for every fight, except bosses that need their
+own (Cranes: pincer + background 37; Tentacles: `0x37`).
+
+### 3.6 Boss pool, difficulty budget, final chunk
+
+**Pool (read, `data/bosses.py`):** 40 normal packs (the three statues included),
+8 dragons, and the final tiers. An event can name any pack directly
+(`field.InvokeBattle(name_pack["Marshal"], …)`), so the mode does not go through
+the `-bbs`/`-bbr` replacement map — but three existing boss fixes (Chadarnook's
+position and flash, SrBehemoth's forced front) are gated on those flags and must be
+widened to this mode.
+
+**Difficulty points.** A table of 1/2/3 for every pack in `boss_rush/bosses.py`,
+seeded from the design's examples, "when in doubt 2". I will draft the full table
+for review rather than guess silently.
+
+**Schedule.** For each non-final chunk: draw a total inside the chunk's range, draw
+a composition with that total, draw bosses of those ratings without replacement,
+shuffle the order. For the default 7 chunks the ranges are the design's table
+(3-4, 4-6, 5-7, 5-8, 6-8, 6-9). For other lengths (5-9 chunks) the table is
+interpolated by position, so the first and last normal chunks keep their ranges.
+Supply check for the longest run: 9 chunks → 8 normal chunks × 3 = 24 bosses out of
+about 50 in the pool.
+
+**Per-boss audit** (the design's "unwinnable transitions"). Known from the code:
+
+| Boss | Issue | Handling |
+|---|---|---|
+| Doom Gaze | flees; HP tracked across encounters | force `-dgne` (removes Escape, sets `no_run`) |
+| Phunbaba 3 | BabaBreath | excluded by default (`-srp3` to include); party removal off (§3.5) |
+| Cranes | needs pincer + its background | set per battle |
+| Chadarnook, SrBehemoth | fixes gated on `-bbs/-bbr` | widen the gate |
+| Vargas, Ultros 3 | formation event scripts | already disabled by WC |
+| Ghost Train | Suplex bit | harmless |
+| MagiMaster | Ultima on death can end a chunk | decide: keep (classic) or `-mmnu` |
+| Wrexsoul | possession / Zinger | decide: `-wnz` |
+| any boss | Overcast, Condemned, Dischord carried into the next fight | carry-over table decides per status (Q3) |
+
+Every pool boss gets one harness scenario: start it in the arena, win, confirm the
+script returns and the next battle loads.
+
+**Standalone final tiers (T1-T3).** Only tier 1 has a pack (357 → formation 471);
+tiers 2-3 (formations 512, 513) and Kefka (514) do not, and the tiers hand over to
+each other through their AI scripts (engine). Standalone use needs: new packs in
+free event-pack slots, the tier scripts cut before the hand-over, a check that the
+reserve-replacement rule of the final battle does not fire for them (test), and
+the FINAL scaling table split so tiers scale while Kefka does not. This is the
+most uncertain part of the pool; it is scheduled late and the mode works without it.
+
+**Final chunk.** The design wants three Final Bosses including Kefka, optionally
+from the extended pool. On `main` the only final boss is Kefka; the others are the
+`final-boss` roster (Q2). The planner treats the final pool as a list, so the first
+version can run "hard, hard, Kefka" and gain the roster by merging that branch.
+No 12-character lineup and no reserves: the chunk uses plain battles with the
+current party.
+
+### 3.7 Scaling
+
+Existing behaviour (read, `battle/scaling.py`):
+`scale = clamp(count × int(2 × factor) / 2, 3, max)`; enemy level = scale plus a
+random −1…+2 applied **after** the cap; HP, MP, XP, GP = `(stat // ROM level) × level`,
+capped at 65535, and only when the matching option is on. Dragons skip scaling
+unless `-sed`; final formations skip it unless `-sfb`.
+
+The design's table follows from characters + espers at 2.5:
+(3 + 3) × 2.5 = 15 at the start, +2 per chunk × 2.5 = +5 levels, (8 + 8) × 2.5 = 40
+before chunk 6.
+
+**Proposal: a chunk-indexed scaling source** — the level is read from a seed-built
+table indexed by the chunk counter. At 7 chunks it reproduces the table exactly
+(15, 20, 25, 30, 35, 40, unscaled). It also (a) lets 5- and 9-chunk runs still span
+15 → 40, which a single 0.5-step factor cannot, and (b) is unaffected by anything
+that changes character or esper counts. It is one more branch in the existing
+scale computation. Literal `-lsce 2.5 -msl 40` remains possible if preferred.
+
+The final chunk stays unscaled by default, as today.
+
+### 3.8 Affixes
+
+Rolled per boss by the planner (10% / 33% / 100% by difficulty), at most one each,
+none on the final chunk by default.
+
+| Affix | Where it is applied | Caveat |
+|---|---|---|
+| Stat × 1.X (speed, battle power, magic, evasion, defenses) | enemy record | values are single bytes: clamp at 255. main's `vigor` attribute is the battle-power byte. |
+| HP × 1.X | enemy record | carries through scaling (HP is divided by ROM level then multiplied); cap 65535. `hp_conditions_mod` already makes HP triggers percentages, so phases survive. |
+| +N levels | **new hook** | raising `enemy.level` does not work with scaling on: it lowers HP/XP and leaves the level alone. Add to `$3B18,Y` after scaling, per formation (model: `_add_objective_levels_mod` in `battle/load_enemy_level.py`). |
+| Nullify / absorb an element | enemy record | skip if already nullified or absorbed, and skip if the boss is weak to it only if we want to keep weaknesses |
+| Starts with Haste / Safe / Shell / Reflect / Clear | enemy `status_effects` | innate monster statuses may be permanent rather than dispellable (test); name the affix accordingly |
+| New status immunity | enemy `status_immunities` | only one it lacked |
+| Back attack | `InvokeBattleType(pack, BACK)` | not for Cranes, Chadarnook, SrBehemoth |
+
+Multi-part bosses apply the affix to every enemy of the formation, or to the named
+part only — decided per boss in the table. Because bosses do not repeat, editing the
+enemy record affects that one fight; pool enemies shared between packs need a check.
+
+**Announcement.** First version: the announcer's field line before each fight
+("Grounded — Ultros now nullifies Bolt"). The player is already committed and cannot
+open the menu, so it carries the same information as an in-battle caption. An
+in-battle caption needs either a per-formation battle event (no helper exists to
+add one) or a new battle-start hook; ~249 multi-line battle dialog ids are free.
+Planned as a follow-up.
+
+### 3.9 Between chunks
+
+- **Character:** the planner fixes an order over all non-starting characters, the
+  two undrafted candidates included; the script recruits the first not yet
+  recruited. `RecruitCharacter` with `-sal` gives the party average.
+- **Esper:** next in a seed-fixed order from the 19 not offered in the draft.
+- **Skills:** WC's objective results already implement "learn N" for SwdTechs,
+  Blitzes, Lores, Rages and Dances as field calls (`objectives/results/*`,
+  `field.LongCall`). The planner schedules a grant per chunk.
+- **Bonus XP / GP / magic points "if necessary":** the planner knows each scheduled
+  boss's rewards, so a lean chunk can be topped up to a floor.
+- **Drops and steals:** setters exist (`set_common_drop` …); the planner assigns
+  each boss a drop from a chunk-appropriate tier.
+- **Flavor line** after each third boss, one per boss.
+
+### 3.10 Economy and simulation
+
+All tunables live in `boss_rush/economy.py`: starting GP, per-chunk GP floor,
+vendor price modifiers and stock, inn and scouting price curves, training price and
+stock, prize sizes. `tools/boss_rush_sim.py` rolls plans in bulk and reports
+distributions: GP earned and spendable per chunk, party level reached with and
+without buying XP (from the ROM's experience table), how often each boss, affix and
+prize appears. The design's targets (levels 42-46 typical, ~50 when chasing XP,
+45-90 minutes) become assertions the simulator can check before anyone plays.
+What it cannot tell us is whether a schedule is *winnable* or fun; that needs play.
+
+### 3.11 Ending, logs, saves
+
+- After the last fight, reuse the ending path in `event/kefka_tower.py` (it creates
+  every character so the ending scenes work with any roster).
+- Spoiler section: schedule with points and affixes, draft offers, recruit and
+  esper order, vault offers, vendors, treasure room.
+- Default no saves. "Practice" adds a save NPC backstage between chunks.
+- `agents.md` / `llms.md` ask to be updated when patterns change; both will be.
+
+---
+
+## 4. Order of work
+
+| Phase | Deliverable | Done when |
+|---|---|---|
+| 0 | ROM available; playtest harness and reference data brought over from `door_rando_ruin_rewrite` (tools only); confirm the `-sli` overlap on a seed | harness boots a `main` seed |
+| 1 | `-brush` flag + preset; start in the Coliseum; promoter runs fixed chunks of three bosses; Kefka; ending | a seed can be played start to finish with a hand-set party |
+| 2 | Planner: pool, points, budgets, schedule, chunk-indexed scaling; spoiler | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
+| 3 | Carry-over hook; boss audit | every pool boss passes its arena scenario |
+| 4 | Drafts, recruits, espers, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
+| 5 | Vendors, inn, bookie, trainer, prize vault; economy table; simulator | simulator meets the level and GP targets |
+| 6 | Treasure room (layout tooling, 50 chests, 15 limit) | room plays; replaces the stopgap |
+| 7 | Affixes | each affix verified on one boss; announcements correct |
+| 8 | Standalone T1-T3; final chunk from the final-boss roster | final chunk draws three final bosses |
+| 9 | Crowd growth, lines, in-battle captions, Flags menu, docs, smoke tests | — |
+
+Phases 2 and 5's planner halves need no ROM and can start immediately. Everything
+else needs phase 0.
+
+## 5. Testing
+
+- **ROM-free unit tests** (planner): budgets respected, no repeats, compositions
+  match the design's table, affix redundancy rules, vault weights within tolerance,
+  vendor lists only contain "Y" items, determinism per seed.
+- **`tests/rom_smoke.py`** picks up the new flag automatically.
+- **Harness scenarios:** opening → first chunk → defeat; one per boss; carry-over
+  of each status class; treasure-room ejection; a full 7-chunk run with a cheat
+  party to reach the ending.
+- **Simulator** for the economy targets.
+
+## 6. Main risks
+
+1. **Custom map work** (treasure room, replicas): no precedent on `main` beyond one
+   in-place tile edit.
+2. **Standalone final tiers**: depend on untested script and reserve behaviour.
+3. **Carry-over hook** in a nearly full bank C2, next to existing hooks.
+4. **Balance**: three unscaled final bosses in a row with four characters and no
+   reserves is harder than anything WC asks today; the simulator bounds resources,
+   not outcomes.
+5. **Hidden dependencies of the unreachable world** on bits and RAM the arena
+   reuses; mitigated by auditing before claiming anything.
+
+---
+
+## 7. Open questions
+
+Needed before I can start building:
+
+- **Q1. ROM and tooling.** There is no ROM in this environment and `main` has no
+  playtest harness. Can you supply the ROM to the session, and may I bring
+  `tools/playtest/` and `claude_reference/` over from `door_rando_ruin_rewrite`
+  onto the boss-rush branch?
+- **Q2. Final chunk and `final-boss`.** Build on plain `main` with a provisional
+  final chunk (two hard bosses, then Kefka) and merge `final-boss` later, or merge
+  `final-boss` into this branch now?
+- **Q3. Chunk structure.** Three separate battles with carried statuses, as in §3.5?
+  And should *everything* carry as in the climb (Slow, Stop, Condemned, Mute… as
+  well as Haste, Safe, Shell, Regen, Reflect, Life 3), or only some?
+- **Q4. Drafts as stat cards** on NPCs / pedestals (§3.3), rather than a real menu?
+
+Defaults I will take unless you say otherwise:
+
+- **Q5.** XP and magic points (bought or won) are delivered through a sparring
+  battle, not a new field routine.
+- **Q6.** Vendor stock uses `-sli`'s existing model — each slot is one pack, bought
+  whole, once — rather than per-unit counts (which need a new buy-menu design and
+  ~160 bytes of save RAM instead of 20).
+- **Q7.** Chunk-indexed scaling (§3.7) instead of literal characters + espers.
+- **Q8.** The normal world is built and left unreachable for now (§1).
+- **Q9.** Affixes are announced in the field before each fight at first.
+- **Q10.** "Snow Muffler" (item 162) has no Y/N in the addendum; treated as Y.
+- **Q11.** MagiMaster keeps Ultima; Wrexsoul keeps Zinger; Phunbaba 3 is out.
+- **Q12.** The Phantom Train alternative theme is out of scope.
