@@ -30,6 +30,17 @@ Ultima), and a battle longer than 45 s has its monsters handed a death
 a Wrexsoul hiding in a character. A game over, with no saves, starts the game again; the script
 reports it as a failure.
 
+## Boss Rush carry-over (`boss_rush_carry.py`)
+
+Checks `battle/chunk_carryover.py` in play: statuses handed out in the first
+fight of a chunk (and a spent esper) are there at the start of the second
+and third, a character flagged as blown out of the party is still in it
+afterwards, and the first fight of the next chunk starts clean.
+
+```sh
+python3 tools/playtest/boss_rush_carry.py seed.smc
+```
+
 ## Stack
 
 - **Core:** snes9x via its libretro C ABI, loaded with ctypes

@@ -52,7 +52,13 @@ class _AutoStatus:
 
         # Ensure that Life 3 can also be applied at the start of battle
         space = Reserve(0x22823, 0x22823, "Only keep Dog Block and Float")
-        space.write(0xC4) # Original: 0xC0; also keeping Life 3
+        import args
+        if args.boss_rush:
+            # ... and whatever else a fight of a chunk hands to the next (frozen)
+            from battle.chunk_carryover import STATUS_4_CARRIED
+            space.write(STATUS_4_CARRIED)
+        else:
+            space.write(0xC4) # Original: 0xC0; also keeping Life 3
 
     def auto_status(self, status_name, status_effects_group):
         auto_status_name = "Auto " + status_name

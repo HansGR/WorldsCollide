@@ -48,6 +48,18 @@ class TestBudget(unittest.TestCase):
             for composition in budget.compositions(total):
                 self.assertEqual(sum(composition), total)
 
+class TestFights(unittest.TestCase):
+    def test_codes(self):
+        from boss_rush.fights import fight_codes, NOT_IN_CHUNK, FIRST_FIGHT, MIDDLE_FIGHT, LAST_FIGHT
+        self.assertEqual(fight_codes(3), [FIRST_FIGHT, MIDDLE_FIGHT, LAST_FIGHT])
+        self.assertEqual(fight_codes(2), [FIRST_FIGHT, LAST_FIGHT])
+        self.assertEqual(fight_codes(5), [FIRST_FIGHT, MIDDLE_FIGHT, MIDDLE_FIGHT, MIDDLE_FIGHT, LAST_FIGHT])
+        self.assertEqual(fight_codes(1), [NOT_IN_CHUNK])
+        # the battle code tests "has a fight before it" as code >= MIDDLE_FIGHT
+        self.assertLess(FIRST_FIGHT, MIDDLE_FIGHT)
+        self.assertLess(MIDDLE_FIGHT, LAST_FIGHT)
+        self.assertEqual(NOT_IN_CHUNK, 0)
+
 class TestDraft(unittest.TestCase):
     def test_five_distinct_candidates(self):
         for seed in range(200):

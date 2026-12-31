@@ -190,5 +190,6 @@ AssertionError
   python3 tools/playtest/boss_rush_run.py /tmp/seed.smc
   ```
   Expected last line: `OK: 21 battles in 7 chunks, as planned`.
+- **Carry-over in the emulator**: `python3 tools/playtest/boss_rush_carry.py /tmp/seed.smc` (expected last line: `OK`).
 - **`ModuleNotFoundError` / `RomSpaceError` when importing `data.*` or `args.*` from a tool**: many of those modules parse the command line or write to the ROM at import time. Tools under `tools/playtest/` therefore copy the few constants they need rather than import them (e.g. the chunk counter's event word).
 - **`IndexError` in `Npcs.remove_npc` on the Coliseum**: the NPC pointer table gives the last map with NPCs (`0x19d`) one more NPC than the NPC table holds. Use `maps.clear_npcs(map_id)`, which accounts for that, rather than a `remove_npc` loop.

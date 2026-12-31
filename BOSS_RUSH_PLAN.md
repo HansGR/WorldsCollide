@@ -279,17 +279,32 @@ What vanilla keeps between battles (engine, C2/4957): HP, MP, status byte 1 (Dar
 Zombie, Poison, Imp, Petrify, Wound…), and Dog Block / Float. Everything else is
 dropped, and "esper used" is reset. **Decided: everything carries, as in the climb**
 (bad statuses as well as good ones), **but a fallen character is not taken out and
-replaced** — there are no reserves; they stay down until revived. To match the
-climb, `battle/chunk_carryover.py`:
+replaced** — there are no reserves; they stay down until revived.
 
-- at battle end (alongside the existing hook at `0x2488F`), store status bytes 2-3
-  and Life 3 per party member, plus the esper-used flags;
-- at battle start (C2/27F8, where "status to set" is loaded), put them back;
-- both gated on the in-chunk bit.
+**Built** (`battle/chunk_carryover.py`; verified by `tools/playtest/boss_rush_carry.py`):
 
-Roughly 3 bytes per character of RAM and under 100 bytes of code; bank C2 has about
-1.8 KB free shared by ~50 writers, so the body goes in F0 behind a `JSL`.
-Timers (Stop, Condemned, Reflect) restart on re-application (test).
+| Carried between a chunk's fights | How |
+|---|---|
+| Condemned, Image, Mute, Berserk, Muddle, Seizure, Sleep | saved at battle end, set again at battle start |
+| Regen, Slow, Haste, Stop, Shell, Safe, Reflect | same |
+| Frozen, Life 3 | through the game's own out-of-battle status byte, with a wider mask |
+| Esper summoned, desperation attack used | the engine's once-a-battle masks, saved and restored |
+| HP, MP, Dark, Zombie, Poison, Imp, Petrify, Wound, Dog Block, Float | vanilla |
+
+Not carried: Near Fatal (follows from HP), and Dance, Rage, Morph, Chant and Hide,
+which are states of a command in progress rather than of the character.
+
+- The event script tells each battle its place in the chunk (first / middle / last)
+  in an event word; a battle saves unless it is the last and restores unless it is
+  the first, so nothing reaches the next chunk.
+- Statuses come back as "status to set", the way a relic's do, so each goes through
+  its normal handler and its timer (Stop, Sleep, Reflect, the Condemned count)
+  starts afresh.
+- Cost: 10 bytes of save RAM (`$1E36-$1E3F`), about 110 bytes of code in bank F0,
+  two 5-byte patches in C2.
+- A character blown out of the battle (BabaBreath) is no longer removed from the
+  party (C2/4954): they sit out that fight only. Checked both ways in the emulator:
+  removed without the patch, kept with it.
 
 Between fights the field fades in for an announcer line (next boss, its affix),
 then the next battle starts; the menu is never reachable. Annihilation is game over
@@ -444,7 +459,7 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 | 0 ✔ | ROM available; playtest harness and reference data brought over from `door_rando_ruin_rewrite` (tools only); check the `-sli` overlap on a seed | harness boots a `main` seed |
 | 1 ✔ | `-brush` flag + preset; start in the Coliseum; promoter runs the planned chunks of three bosses; Kefka; ending | `tools/playtest/boss_rush_run.py` plays a seed start to finish (21 battles, then the ending) |
 | 2 (half) | Planner: pool, points, budgets, schedule ✔, spoiler ✔; chunk-indexed scaling still to do | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
-| 3 | Carry-over hook (everything carries; the fallen stay down and in the party); per-boss battle setup (background, pincer/back attack); boss audit | every pool boss passes its arena scenario; statuses seen to carry in the emulator |
+| 3 (half) | Carry-over hook ✔ (everything carries; the fallen stay down and in the party); still to do: per-boss battle setup (background, pincer/back attack) and the boss audit | every pool boss passes its arena scenario; statuses seen to carry in the emulator |
 | 2b | Chunk-indexed scaling (§3.7), replacing the borrowed characters + espers scaling | boss levels 15 → 40 across the normal chunks at 5, 7 and 9 chunks |
 | 4 (begun) | Drafts (characters ✔; espers by card; starting spells), +1 character and +1 esper per chunk, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
 | 5a | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1) | the level 15 → 16 and spell-percentage checks hold in the emulator |
@@ -463,7 +478,7 @@ provisional — two hard bosses, then final Kefka alone (a spare event pack poin
 formation 514) fought in the real final room, from where the script joins the
 game's ending. A game over, with no saves, starts the run again (decided: that is
 the defeat). Not there yet:
-carry-over between battles, per-boss backgrounds and battle types, starting
+per-boss backgrounds and battle types, starting
 spells and the esper draft, every service, and Boss Rush's own scaling (the preset
 borrows characters + espers scaling at 2.5 for now).
 

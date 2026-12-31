@@ -35,6 +35,7 @@ class BossRush(Event):
         if self.args.boss_rush:
             space.write(
                 field.SetEventWord(event_word.BOSS_RUSH_CHUNK, 0),
+                field.SetEventWord(event_word.BOSS_RUSH_FIGHT, 0),
             )
 
     def mod(self):
@@ -177,15 +178,24 @@ class BossRush(Event):
             fight,
         ]
 
+        # each battle is told its place in the chunk, so the party's condition carries between them
+        from boss_rush.fights import fight_codes, NOT_IN_CHUNK
+        codes = fight_codes(len(chunk.fights))
+
         if chunk.final:
-            for opener in chunk.fights[:-1]:
-                src += [self._fight_src(opener)]
+            for opener, code in zip(chunk.fights[:-1], codes):
+                src += [
+                    field.SetEventWord(event_word.BOSS_RUSH_FIGHT, code),
+                    self._fight_src(opener),
+                ]
             src += [
                 # the ending's scenes are staged where the real final battle is fought
                 field.LoadMap(self.FINAL_ROOM, direction.DOWN, default_music = False,
                               x = self.FINAL_ROOM_X, y = self.FINAL_ROOM_Y),
                 field.StartSong(0), # silence
+                field.SetEventWord(event_word.BOSS_RUSH_FIGHT, codes[-1]),
                 field.InvokeBattle(chunk.fights[-1].pack, background = self.FINAL_BACKGROUND, battle_sound = False),
+                field.SetEventWord(event_word.BOSS_RUSH_FIGHT, NOT_IN_CHUNK),
                 field.Branch(self.events["Kefka's Tower"].final_battle_won),
             ]
             return src
@@ -193,9 +203,13 @@ class BossRush(Event):
         won_dialog = self.dialogs.allocate_dialog(
             f"PROMOTER: Round {chunk.number} goes to the challengers!<line>"
             f"Catch your breath. The next one is worse.<end>")
-        for fight in chunk.fights:
-            src += [self._fight_src(fight)]
+        for fight, code in zip(chunk.fights, codes):
+            src += [
+                field.SetEventWord(event_word.BOSS_RUSH_FIGHT, code),
+                self._fight_src(fight),
+            ]
         src += [
+            field.SetEventWord(event_word.BOSS_RUSH_FIGHT, NOT_IN_CHUNK),
             field.IncrementEventWord(event_word.BOSS_RUSH_CHUNK),
             field.FadeInScreen(),
             field.WaitForFade(),
