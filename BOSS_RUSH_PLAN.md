@@ -211,8 +211,8 @@ Dialog cost: 8 cards, some two pages; `DialogBranch` allows up to 6 choices.
 | Vendors | 8 at start (2 each: relics, weapons, armor, items), +2 mixed per chunk; limited stock; sell at ¼ | Shop records (128 in ROM, 86 named); vanilla shop opcode `0x9B` needs a thin wrapper (none on main). Stock via the `-sli` machinery with its save RAM re-pointed (§0) — see Q6 for packs vs units. Inventory from the planner using the Y/N list in the design's addendum. |
 | Inn | paid, price rises per chunk, ≤ 4 × Tent | The Coliseum already has a paid inn (price at `0xB7870`; `-nfh` rewrites it in `event/free_heals.py`). Price from a per-chunk table. Check: Tent 1200 GP → cap 4800 GP. |
 | Bookie | names and order of the next three bosses, not affixes; price rises | Seed-built text per chunk; `RemoveGP` + `NOT_ENOUGH_GP` branch (pattern in `event/airship.py`). Price = 15% of the previous chunk's expected GP, computed by the planner from the scheduled bosses. |
-| XP / magic-point trainer | GP for XP or magic points, limited stock per seed | No field instruction adds XP, levels or magic points (read). Proposal: a paid **sparring match** — a real battle against a dummy that falls at once, worth the purchased XP / magic points. The battle-end code then does everything correctly for free: Exp. Egg, esper level-up bonuses, spell learning, natural magic, level-up messages. Needs the formation magic-point table (`$DFB400`, not exposed on main) and spare enemy/formation slots. **Decided: the sparring match first; in the long run two new field commands in ASM (grant XP, grant magic points), on two of the custom opcode numbers Ruination uses — the two modes never run together.** |
-| Prize vault | 1 of 3 after each non-final chunk; unclaimed offers lapse | Three pedestals or a keeper NPC with a seed-built choice dialog per chunk. Equipment named outright. XP / magic-point prizes reuse the sparring mechanism; GP is `AddGP`; restoratives are `AddItems`. |
+| XP / magic-point trainer | GP for XP or magic points, limited stock per seed | Two new field commands written in ASM, `GrantExperience` and `GrantMagicPoints` (§3.4.1). The trainer is then an ordinary NPC: price check, `RemoveGP`, grant, stock counter. |
+| Prize vault | 1 of 3 after each non-final chunk; unclaimed offers lapse | Three pedestals or a keeper NPC with a seed-built choice dialog per chunk. Equipment named outright. XP / magic-point prizes use the same two commands (§3.4.1); GP is `AddGP`; restoratives are `AddItems`. |
 | Fight promoter | starts the chunk; warns if the prize is unclaimed | plain event script |
 | Level sync | benched characters raised to the party average after each chunk, never lowered, no esper bonuses; NPC can switch it off | `field.AverageLevel` exists (`instruction/c0.py` `average_level`); wrap it in "only if higher", loop over recruited non-party characters. |
 | Tents | usable in the prep area | `-nosaves` keeps Tent use on save points (read); the prep maps need the same "save point" condition without offering Save (test). |
@@ -220,6 +220,47 @@ Dialog cost: 8 cards, some two pages; `DialogBranch` allows up to 6 choices.
 Prize vault arithmetic, as a check on the proposed weights (three independent
 slots; equipment 40%): P(no equipment offered) = 0.6³ = 21.6%; P(all three are
 equipment) = 0.4³ = 6.4%; P(at least one of XP/GP/magic points) = 1 − 0.45³ = 90.9%.
+
+### 3.4.1 Granting XP and magic points outside battle (new ASM)
+
+No field instruction adds XP, levels or magic points (read), so two are added.
+They take two of the custom opcode numbers Ruination uses, `0x66` and `0x67`
+(free on `main`). Custom opcodes are claimed when first used, and the two modes
+never run in one seed, so the numbers cannot collide after a merge.
+
+**`GrantExperience(amount)`** — every member of the active party gains `amount`
+XP (the full amount each; nothing is divided), then levels up as often as the new
+total allows.
+
+- XP is the 24-bit value at `$1611,X` in the character block, capped as the game
+  caps it.
+- Levelling reuses the game's own code rather than a copy: the threshold test of
+  C2/606D (`ED/821E`, stored ÷8) and, per level gained, C2/60C2, which adds the HP
+  and MP for the level and the equipped esper's level-up bonus. C2/60C2 ends in
+  `RTS`, so bank C2 gets a 4-byte `JSR $60C2 : RTL` stub.
+- After the last level, WC's existing `c0.update_magic_skills` grants natural
+  magic, SwdTechs and Blitzes for the new level, as it does on recruitment.
+- C2/60C2 uses `$EE` and `$FC-$FF` as scratch; `$EB-$EF` hold the event command's
+  arguments in the field, so the handler reads its arguments first and saves and
+  restores what it borrows (test).
+- Not applied: Exp. Egg (a bought amount is the amount bought). No "gained a
+  level" message; the NPC's own line says what was granted.
+
+Check on the arithmetic the handler has to reproduce: a level 15 character has
+9784 XP and needs 2056 more (the status sheet in the first-look screenshot), so
+granting 2056 XP must give exactly level 16 and 2055 must not.
+
+**`GrantMagicPoints(points)`** — every party member with an esper equipped
+progresses on its spells as after a battle worth `points`: for each of the
+esper's five (rate, spell) pairs at `D8/6E00 + 11 × esper`, the spell's learned
+percentage at `$1A6E + 54 × character + spell` rises by `rate × points`, and
+becomes learned (`$FF`) at 100. Spells taught by equipment progress the same way
+(table `D8/5003`). Not applied: the Cursed Shield's battle count.
+Check: a ×5 spell and 20 points → 100%: learned in one purchase; a ×1 spell and
+20 points → 20%.
+
+Both are party-wide and deterministic, so the planner can price them and the
+economy simulator can model them exactly.
 
 ### 3.5 Combat chunk
 
@@ -403,9 +444,11 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 | 0 ✔ | ROM available; playtest harness and reference data brought over from `door_rando_ruin_rewrite` (tools only); check the `-sli` overlap on a seed | harness boots a `main` seed |
 | 1 ✔ | `-brush` flag + preset; start in the Coliseum; promoter runs the planned chunks of three bosses; Kefka; ending | `tools/playtest/boss_rush_run.py` plays a seed start to finish (21 battles, then the ending) |
 | 2 (half) | Planner: pool, points, budgets, schedule ✔, spoiler ✔; chunk-indexed scaling still to do | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
-| 3 | Carry-over hook; boss audit | every pool boss passes its arena scenario |
-| 4 (begun) | Drafts (characters ✔), recruits, espers, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
-| 5 | Vendors, inn, bookie, trainer, prize vault; economy table; simulator | simulator meets the level and GP targets |
+| 3 | Carry-over hook (everything carries; the fallen stay down and in the party); per-boss battle setup (background, pincer/back attack); boss audit | every pool boss passes its arena scenario; statuses seen to carry in the emulator |
+| 2b | Chunk-indexed scaling (§3.7), replacing the borrowed characters + espers scaling | boss levels 15 → 40 across the normal chunks at 5, 7 and 9 chunks |
+| 4 (begun) | Drafts (characters ✔; espers by card; starting spells), +1 character and +1 esper per chunk, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
+| 5a | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1) | the level 15 → 16 and spell-percentage checks hold in the emulator |
+| 5b | Vendors, inn, bookie, trainer, prize vault; economy table; simulator | simulator meets the level and GP targets |
 | 6 | Treasure room (layout tooling, 50 chests, 15 limit) | room plays; replaces the stopgap |
 | 7 | Affixes | each affix verified on one boss; announcements correct |
 | 8 | Standalone T1-T3; final chunk from the final-boss roster | final chunk draws three final bosses |
@@ -418,7 +461,8 @@ chunk; accepting runs its three battles back to back on the Coliseum's battle
 background, then advances the chunk counter (event word 1). The last chunk is
 provisional — two hard bosses, then final Kefka alone (a spare event pack pointed at
 formation 514) fought in the real final room, from where the script joins the
-game's ending. A game over, with no saves, starts the game again. Not there yet:
+game's ending. A game over, with no saves, starts the run again (decided: that is
+the defeat). Not there yet:
 carry-over between battles, per-boss backgrounds and battle types, starting
 spells and the esper draft, every service, and Boss Rush's own scaling (the preset
 borrows characters + espers scaling at 2.5 for now).
@@ -459,8 +503,10 @@ Decided:
 - **Chunk structure.** Three separate battles; everything carries as in the Kefka
   climb; fallen characters are not removed and replaced.
 - **Drafts.** Characters through the game's party-select menu; espers through cards.
-- **XP and magic points.** Sparring battle first; new ASM field commands later, on
-  two of Ruination's custom opcode numbers.
+- **XP and magic points.** New ASM field commands from the start (§3.4.1), on two of
+  Ruination's custom opcode numbers. No sparring battle.
+- **Defeat.** A game over restarts the whole run: same seed, same schedule.
+- **`-sli` save RAM overlap** (§0): being fixed separately; not part of this work.
 
 Defaults taken unless you say otherwise:
 
@@ -477,9 +523,8 @@ Defaults taken unless you say otherwise:
 
 New, from building phase 1:
 
+- **Q15.** Bought or won XP goes to every party member in full, with esper
+  level-up bonuses and without Exp. Egg doubling (§3.4.1) — a default, say if not.
 - **Q13. Difficulty points** (`boss_rush/bosses.py`) are my first guess from the
   design's examples: 12 easy, 26 moderate (all eight dragons among them), 10 hard.
   Please correct any you disagree with; it is one table.
-- **Q14. Game over** currently restarts the whole run (same seed, same schedule),
-  which is what no-saves gives for free. Is that the intended "defeat" screen, or
-  should a loss go somewhere of its own (a results line, then the title)?
