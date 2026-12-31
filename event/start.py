@@ -237,22 +237,14 @@ class Start(Event):
         self.start_items = space.start_address
 
     def boss_rush_start_game_mod(self):
-        # the tournament is the whole game: start in the coliseum's main hall
-        from event.boss_rush import BossRush
-        src = [
-            field.LoadMap(BossRush.COLISEUM, direction.UP, default_music = True,
-                          x = BossRush.START_X, y = BossRush.START_Y, fade_in = False, entrance_event = True),
-            field.EntityAct(field_entity.PARTY0, True,
-                field_entity.CenterScreen(),
-            ),
-            field.ShowEntity(field_entity.PARTY0),
-            field.RefreshEntities(),
-            field.FreeScreen(),
-            field.FadeInScreen(speed = 4),
-            field.Return(),
-        ]
-        space = Write(Bank.CC, src, "boss rush start game")
-        self.start_game = space.start_address
+        # the tournament is the whole game. its opening (the draft, then the coliseum) is written
+        # by the Boss Rush event once the rest of the world is built: leave room for the jump to it
+        self.start_game_space = Allocate(Bank.CC, 6, "boss rush start game", field.NOP())
+        self.start_game = self.start_game_space.start_address
+
+        # the party is drafted in the opening, not handed out here
+        space = Write(Bank.CC, [field.Return()], "boss rush start party")
+        self.start_party = space.start_address
 
     def start_game_mod(self):
         src = [

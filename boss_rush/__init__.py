@@ -11,4 +11,4 @@ Layers:
     budget.py   per-chunk difficulty budgets and compositions
     plan.py     BossRushOptions -> BossRushPlan (the one entry point: plan())
 """
-from boss_rush.plan import BossRushOptions, BossRushPlan, Chunk, Fight, PlanError, plan
+from boss_rush.plan import BossRushOptions, BossRushPlan, Chunk, Fight, PlanError, plan, draft_candidates

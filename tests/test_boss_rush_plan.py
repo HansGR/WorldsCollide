@@ -1,7 +1,8 @@
 import random
 import unittest
 
-from boss_rush import BossRushOptions, PlanError, bosses, budget, plan
+from boss_rush import BossRushOptions, PlanError, bosses, budget, draft_candidates, plan
+from boss_rush.plan import DRAFT_CANDIDATES
 from boss_rush.plan import FINAL_KEFKA
 from data.bosses import normal_pack_name, dragon_pack_name
 
@@ -46,6 +47,23 @@ class TestBudget(unittest.TestCase):
         for total in range(3, 10):
             for composition in budget.compositions(total):
                 self.assertEqual(sum(composition), total)
+
+class TestDraft(unittest.TestCase):
+    def test_five_distinct_candidates(self):
+        for seed in range(200):
+            candidates = draft_candidates(random.Random(seed), list(range(14)))
+            self.assertEqual(len(candidates), DRAFT_CANDIDATES)
+            self.assertEqual(len(set(candidates)), DRAFT_CANDIDATES)
+
+    def test_seeded_characters_are_offered_first(self):
+        for seed in range(200):
+            candidates = draft_candidates(random.Random(seed), list(range(14)), seeded = [7, 2, 11])
+            self.assertEqual(candidates[:3], [7, 2, 11])
+            self.assertEqual(len(set(candidates)), DRAFT_CANDIDATES)
+
+    def test_more_seeded_than_places(self):
+        candidates = draft_candidates(random.Random(0), list(range(14)), seeded = [0, 1, 2, 3, 4, 5])
+        self.assertEqual(candidates, [0, 1, 2, 3, 4])
 
 class TestPlan(unittest.TestCase):
     def plans(self, seeds = 300, **options):

@@ -48,10 +48,97 @@ class BossRush(Event):
                                   phunbaba3 = self.args.shuffle_random_phunbaba3)
         self.plan = boss_rush.plan(random, options)
 
+        # the seed's starting party (-sc1..4) is always among the draft's candidates
+        start_party = [reward.id for reward in self.events["Start"].rewards
+                       if reward.type == RewardType.CHARACTER]
+        self.plan.candidates = boss_rush.draft_candidates(
+            random, list(range(self.characters.CHARACTER_COUNT)), start_party)
+
         self.packs_mod()
         self.hall_mod()
         self.promoter_mod()
+        self.opening_mod()
         self.log()
+
+    def _enter_hall_src(self):
+        # load the main hall with the party at the foot of the carpet, and show it
+        return [
+            field.LoadMap(self.COLISEUM, direction.UP, default_music = True,
+                          x = self.START_X, y = self.START_Y, fade_in = False, entrance_event = True),
+            field.EntityAct(field_entity.PARTY0, True,
+                field_entity.CenterScreen(),
+            ),
+            field.ShowEntity(field_entity.PARTY0),
+            field.RefreshEntities(),
+            field.FreeScreen(),
+            field.FadeInScreen(speed = 4),
+            field.WaitForFade(),
+        ]
+
+    def opening_mod(self):
+        from boss_rush.plan import DRAFT_PICKS
+        candidates = self.plan.candidates
+        host = candidates[0]    # somebody has to walk the party into the hall
+
+        welcome_dialog = self.dialogs.allocate_dialog(
+            f"PROMOTER: Welcome to the tournament!<line>"
+            f"{len(candidates)} fighters answered the call.<line>"
+            f"Pick the {DRAFT_PICKS} who enter the ring.<end>")
+        count_dialog = self.dialogs.allocate_dialog(
+            f"PROMOTER: {DRAFT_PICKS} fighters. Not more, not fewer.<end>")
+
+        draft = "DRAFT"
+        drafted = "DRAFTED"
+        src = []
+        for candidate in candidates:
+            src += [
+                field.CreateEntity(candidate),
+                field.RecruitCharacter(candidate),  # recruited for now, so the menu shows them complete
+            ]
+        src += [
+            field.AddCharacterToParty(host, 1),
+            field.SetParty(1),
+            field.RefreshEntities(),
+            field.UpdatePartyLeader(),
+            self._enter_hall_src(),
+            field.Dialog(welcome_dialog),
+
+            field.RemoveCharacterFromParties(host),
+            draft,
+            field.FadeOutScreen(),
+            field.WaitForFade(),
+            field.Call(field.REFRESH_CHARACTERS_AND_SELECT_PARTY),
+            # the party was emptied for the draft and stands nowhere: walk the new one in
+            field.SetParty(1),
+            field.UpdatePartyLeader(),
+            self._enter_hall_src(),
+            field.BranchIfPartySize(DRAFT_PICKS, drafted),
+            field.Dialog(count_dialog),
+            field.Branch(draft),
+
+            drafted,
+        ]
+        for candidate in candidates:
+            keep = f"KEEP_{candidate}"
+            src += [
+                field.BranchIfCharacterInParty(candidate, keep),
+                # passed over: out of the menus again, until a later round offers them
+                field.ClearEventBit(event_bit.character_recruited(candidate)),
+                field.ClearEventBit(event_bit.character_available(candidate)),
+                field.DeleteEntity(candidate),
+                keep,
+            ]
+        src += [
+            field.SetEventWord(event_word.CHARACTERS_AVAILABLE, DRAFT_PICKS),
+            field.RefreshEntities(),
+            field.FreeScreen(),
+            field.Return(),
+        ]
+        space = Write(Bank.CC, src, "boss rush opening")
+
+        self.events["Start"].start_game_space.write(
+            field.Branch(space.start_address),
+        )
 
     def packs_mod(self):
         # final kefka has no pack of his own (the real final battle reaches him through its tiers)
@@ -146,4 +233,5 @@ class BossRush(Event):
     def log(self):
         if self.args.spoiler_log:
             from log import section
-            section("Boss Rush", self.plan.log_lines(), [])
+            names = [self.characters.get_name(character) for character in range(self.characters.CHARACTER_COUNT)]
+            section("Boss Rush", self.plan.log_lines(names), [])

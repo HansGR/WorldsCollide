@@ -182,13 +182,16 @@ rest of the mode is not blocked on map work.
 
 ### 3.3 Opening sequence
 
-**Character draft (3 of 5): the game's own "form a party" menu** (decided). The
-five candidates are made available (`CHARACTER_AVAILABLE` bits) and the party
-select screen is opened; it already shows each character's full status sheet on
-request, so no stat cards are needed. The menu itself accepts one to four
-characters, so the script counts the party afterwards and reopens the menu with
-"Choose exactly three" until the count is right. The two left out lose their
-available bit again and stay in the recruit order (§3.9). Starting spells (2-5
+**Character draft (3 of 5): the game's own "form a party" menu** (decided; built
+and verified in the emulator). The five candidates are recruited for the moment
+and the party select screen is opened; pressing A twice on a character shows the
+full status sheet, so no stat cards are needed. The menu itself accepts one to
+four characters, so the script counts the party afterwards and reopens the menu
+("3 fighters. Not more, not fewer.") until the count is right. The two left out
+lose their recruited and available bits again and stay in the recruit order
+(§3.9). The candidates are the seed's starting party (`-sc1..4`, so a seed can fix
+some of them) filled up to five at random. Because the draft empties the party,
+the hall is loaded again after every visit to the menu. Starting spells (2-5
 each, capped at the Cure 2 / Fire 2 tier) are rolled by the planner and written
 through `settings/initial_spells.py`. Later recruits can use the same screen
 ("one of these two").
@@ -401,7 +404,7 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 | 1 ✔ | `-brush` flag + preset; start in the Coliseum; promoter runs the planned chunks of three bosses; Kefka; ending | `tools/playtest/boss_rush_run.py` plays a seed start to finish (21 battles, then the ending) |
 | 2 (half) | Planner: pool, points, budgets, schedule ✔, spoiler ✔; chunk-indexed scaling still to do | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
 | 3 | Carry-over hook; boss audit | every pool boss passes its arena scenario |
-| 4 | Drafts, recruits, espers, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
+| 4 (begun) | Drafts (characters ✔), recruits, espers, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
 | 5 | Vendors, inn, bookie, trainer, prize vault; economy table; simulator | simulator meets the level and GP targets |
 | 6 | Treasure room (layout tooling, 50 chests, 15 limit) | room plays; replaces the stopgap |
 | 7 | Affixes | each affix verified on one boss; announcements correct |
@@ -416,8 +419,8 @@ background, then advances the chunk counter (event word 1). The last chunk is
 provisional — two hard bosses, then final Kefka alone (a spare event pack pointed at
 formation 514) fought in the real final room, from where the script joins the
 game's ending. A game over, with no saves, starts the game again. Not there yet:
-carry-over between battles, per-boss backgrounds and battle types, the draft (the
-party is `-sc1..3 random`), every service, and Boss Rush's own scaling (the preset
+carry-over between battles, per-boss backgrounds and battle types, starting
+spells and the esper draft, every service, and Boss Rush's own scaling (the preset
 borrows characters + espers scaling at 2.5 for now).
 
 ## 5. Testing

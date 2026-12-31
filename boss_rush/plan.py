@@ -42,17 +42,25 @@ class Chunk:
     def points(self):
         return sum(fight.points for fight in self.fights)
 
+DRAFT_CANDIDATES = 5    # characters offered at the start
+DRAFT_PICKS = 3         # of which the player takes this many
+
 @dataclass
 class BossRushPlan:
     options: BossRushOptions
     chunks: list = field(default_factory = list)
+    candidates: list = field(default_factory = list)    # character ids offered in the opening draft
 
     @property
     def fights(self):
         return [fight for chunk in self.chunks for fight in chunk.fights]
 
-    def log_lines(self):
+    def log_lines(self, character_names = None):
         lines = []
+        if self.candidates:
+            names = [character_names[candidate] if character_names else str(candidate)
+                     for candidate in self.candidates]
+            lines.append(f"{'Draft (' + str(DRAFT_PICKS) + ' of ' + str(len(names)) + ')':<40} {', '.join(names)}")
         for chunk in self.chunks:
             if chunk.final:
                 title = f"Chunk {chunk.number} (final)"
@@ -108,6 +116,17 @@ def _draw_final(rng, number, remaining):
     fights = [_fight(boss) for boss in openers]
     fights.append(Fight(FINAL_KEFKA, 0, bosses.FINAL))
     return Chunk(number, fights, final = True)
+
+def draft_candidates(rng, characters, seeded = ()):
+    """The characters offered in the opening draft.
+
+    characters: every character id that may be drafted
+    seeded:     characters that must be among the candidates (the seed's starting party)
+    """
+    candidates = list(seeded)[:DRAFT_CANDIDATES]
+    others = [character for character in characters if character not in candidates]
+    candidates += rng.sample(others, DRAFT_CANDIDATES - len(candidates))
+    return candidates
 
 def plan(rng, options = None):
     if options is None:

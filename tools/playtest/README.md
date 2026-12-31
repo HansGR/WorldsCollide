@@ -11,9 +11,11 @@ ROM, drive it with scripted inputs, and assert on live WRAM.
 
 ## Boss Rush run (`boss_rush_run.py`)
 
-Plays a `-brush` seed from the first frame to the ending with a cheating
-party (monsters pinned to 1 HP, party to full HP) and checks every battle
-met against the schedule in the seed's spoiler log:
+Plays a `-brush` seed from the first frame to the ending: drafts three of
+the five candidates in the party menu (and checks that only those three stay
+recruited), then fights every chunk with a cheating party (monsters pinned
+to 1 HP, party to full HP) and checks every battle met against the schedule
+in the seed's spoiler log:
 
 ```sh
 python3 wc.py -i <vanilla.smc> -o seed.smc -brush -sl -wnz
@@ -23,8 +25,9 @@ python3 tools/playtest/boss_rush_run.py seed.smc [shot_dir]
 About 35 s for the default 21 battles. It tests the mode's plumbing (right
 bosses in the right order, chunk counter, way into the ending), not its
 balance. The party is also kept under Life 3 (Doom, MagiMaster's parting
-Ultima). `-wnz` is needed because mashing A never finds a Wrexsoul hiding in
-a character. A game over, with no saves, starts the game again; the script
+Ultima), and a battle longer than 45 s has its monsters handed a death
+(Wrexsoul's SoulSavers). `-wnz` is needed because nothing in the cheat finds
+a Wrexsoul hiding in a character. A game over, with no saves, starts the game again; the script
 reports it as a failure.
 
 ## Stack

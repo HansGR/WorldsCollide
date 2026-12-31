@@ -1,15 +1,16 @@
 """Play a Boss Rush seed from start to finish with a cheating party.
 
-Boots the seed, then does nothing but press A: that talks to the promoter
-(the party starts in front of the carpet and is walked up to him), accepts
-each chunk, and fights.  Every frame of battle the monsters are pinned to
+Boots the seed, drafts the first three candidates in the party menu, then
+does nothing but press A: that talks to the promoter (the party starts in
+front of the carpet and is walked up to him), accepts each chunk, and fights.  Every frame of battle the monsters are pinned to
 1 HP and the party to full HP, so the run tests the *plumbing* of the mode
 (the right battles in the right order, the chunk counter, the way into the
 ending), not its balance.
 
 The party is also kept under Life 3, since full HP is no help against Doom
-or a parting Ultima.  One boss still beats the cheat: Wrexsoul hides in a
-character and mashing A never finds him, so build test seeds with -wnz.
+or a parting Ultima, and a battle that outlasts 45 seconds has every monster
+handed a death (Wrexsoul's SoulSavers).  One boss still beats the cheat:
+Wrexsoul hiding in a character, so build test seeds with -wnz.
 
 The formations met are checked against the seed's spoiler log, so build the
 seed with -sl:
@@ -37,6 +38,13 @@ ACTORS = 0x3ed8             # battle actor table: $ff on the field
 HP, MAX_HP = 0x3bf4, 0x3c1c # words, party slots 0-3 then monsters 4-9
 STATUS_4 = 0x3ef9           # per entity, two bytes apart
 LIFE_3 = 0x04
+STATUS_TO_SET = 0x3dd4      # per entity, two bytes apart: statuses the engine applies next
+WOUND = 0x80
+LONG_BATTLE = 60 * 45       # frames after which a battle is ended the blunt way
+PARTY_OF = 0x1850           # per character: low three bits = the party they are in
+RECRUITED, AVAILABLE = 0x1edc, 0x1ede   # words, one bit per character
+CHARACTERS_AVAILABLE_WORD = 2
+DRAFT_PICKS = 3
 FORMATION = 0x11e0
 
 def planned_packs(log_path):
@@ -86,6 +94,46 @@ class Run:
             if 1 < hp < 0xffff:
                 self.core.write_u16(HP + 2 * slot, 1)
 
+    def party(self):
+        return [character for character in range(14) if self.core.read_u8(PARTY_OF + character) & 0x07]
+
+    def keys(self, sequence):
+        for key in sequence.split(","):
+            self.h.press(key, hold = 4, wait = 30)
+
+    def draft(self):
+        """Take the first three candidates in the party menu; check nobody else stays recruited."""
+        self.h.press("A")           # the promoter's welcome
+        self.h.run(300)             # fade out, party menu
+        offered = self.core.read_u16(AVAILABLE) & 0x3fff
+        assert bin(offered).count("1") == 5, f"{bin(offered).count('1')} candidates offered, expected 5"
+
+        # pick up with A, carry down into the party box (two slots wide), drop with A
+        self.keys("A,DOWN,DOWN,A")
+        self.keys("UP,UP,RIGHT,A,DOWN,DOWN,A")
+        self.keys("UP,UP,RIGHT,A,DOWN,DOWN,DOWN,LEFT,A")
+        self.keys("START")
+        self.h.run(60)
+        self.keys("A")
+        self.h.run(600)
+
+        party = self.party()
+        mask = sum(1 << character for character in party)
+        assert len(party) == DRAFT_PICKS, f"drafted {party}"
+        assert self.core.read_u16(RECRUITED) & 0x3fff == mask, "a character outside the party is still recruited"
+        assert self.core.read_u16(AVAILABLE) & 0x3fff == mask, "a character outside the party is still available"
+        assert self.h.event_word(CHARACTERS_AVAILABLE_WORD) == DRAFT_PICKS
+        assert mask & offered == mask, "drafted somebody who was not offered"
+        print(f"drafted characters {party}")
+        self.shot("drafted")
+
+    def fell_monsters(self):
+        # some bosses outlast 1 hp and a mashed A button (Wrexsoul's SoulSavers revive for as long
+        # as he stands, and Fight never picks him): hand every monster a death to be applied
+        for slot in range(4, 10):
+            if 0 < self.core.read_u16(HP + 2 * slot) < 0xffff:
+                self.core.write_u8(STATUS_TO_SET + 2 * slot, self.core.read_u8(STATUS_TO_SET + 2 * slot) | WOUND)
+
     def walk_to_promoter(self):
         for _ in range(600):
             if self.h.party_xy[1] <= PROMOTER_FRONT[1]:
@@ -98,6 +146,7 @@ class Run:
         """Press A (pinning HP in battle) until until() holds; False on timeout."""
         was_in_battle = self.in_battle()
         frames = 0
+        battle_frames = 0
         while frames < timeout:
             if until():
                 return True
@@ -105,9 +154,13 @@ class Run:
             if now_in_battle and not was_in_battle:
                 self.battles.append(self.core.read_u16(FORMATION))
                 print(f"  battle {len(self.battles)}: formation {self.battles[-1]}")
+                battle_frames = 0
             was_in_battle = now_in_battle
             if now_in_battle:
                 self.pin_hp()
+                battle_frames += 8
+                if battle_frames > LONG_BATTLE:
+                    self.fell_monsters()
             assert self.h.map_id != GAME_OVER_MAP, f"game over in battle {len(self.battles)}"
             self.h.press("A", hold = 4, wait = 4)
             frames += 8
@@ -123,6 +176,7 @@ def main():
     run.h.boot_to_game_start()
     run.h.run(600)
     assert run.h.map_id == COLISEUM, f"the game starts on map {run.h.map_id:#x}, not in the coliseum"
+    run.draft()
     run.walk_to_promoter()
 
     for index, packs in enumerate(plan):
