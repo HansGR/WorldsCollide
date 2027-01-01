@@ -4784,3 +4784,21 @@ Hans asked whether enemy attacks that are mechanical replicas could be merged to
 ## The container was replaced (2026-12-30)
 
 The scratchpad is now `/tmp/claude-0/s/503300293126/scratchpad` and everything unpushed was lost: the vanilla ROM (ask Hans to upload it again: never committed), the emulator shim and its home, the Pillow install, the Ultima and narshe clones, the old packs. `build_packs.sh` takes `SP` from the environment now, and builds a `kefka` ROM (`-fb kefka`, for reference) into both zips of each level, at Hans's request.
+
+## `-sli` tracking bytes collided with SRAM in use (2027-01-01; fix on branch `claude/sli-tracking-bytes`, off `main`)
+
+Hans found shops 59-64 on `$1DD6-$1DDB`, the boss and dragon defeated bits (`data/battle_bit.py`: 40 + 8 bits from `$1DD6`). Confirmed from a built seed's tracking table (`TRACK_PTR_TABLE_START`, which includes `OFFSET`: read it from the module, not the literal). The fix drops the ranges from `SRAM_REGIONS` and asserts against `SRAM_RESERVED`. **This branch (`door_rando_ruin_rewrite`) still has the old regions: it needs the fix merged from `main`.**
+
+What is and is not used in `$1DC9-$1DDC` (20 bytes, copied to `$3EB4-$3EC7` as every battle starts, `C2/2437`, and back as it ends, `C2/49D7`; they are enemy script variables 4-23 and the event scripts' "battle bits" `B7`/`B8`/`B9`):
+
+| Bytes | Vanilla use | WC |
+|---|---|---|
+| `$1DC9-$1DCD` (variables 4-8) | none: no engine reference, script or event bit | the custom final bosses' variables (`final-boss`) |
+| `$1DCE-$1DCF` | `$3EB9`, 16 bit: enabled formation interchanges (`C2/30E8`); M-TekArmor's script (variable 9), one script on variable 10 | |
+| `$1DD0-$1DD5` | event bits `$38-$4D`, party annihilated, Doom Gaze and his HP, the Cursed Shield's count | same |
+| `$1DD6-$1DDB` | none | boss and dragon defeated bits |
+| `$1DDC` | none | none |
+
+So Hans was right that being in the copied block is not being used: `$1DC9-$1DCD` and `$1DDC` are free in vanilla and on `main`. All twenty are reserved all the same.
+
+**A third collision, found while checking the ranges that were kept:** `data/espers_asm.py` `equipable_mod` (in every seed) stores the character the skills menu shows at `$1CF8` (8 bit) and reads it 16 bit, so `$1CF9` is its high byte. Shops 5 and 6 were on those two: opening the esper list overwrote shop 5's bits, and anything bought in shop 6 made the esper equip check index garbage. The SwdTech range now starts at `$1CFA`. The other two ranges (`$1E1D-$1E3F`, `$1FF7-$1FFD`) have no reference in the C0 to C3 disassemblies or in WC (the `$1FF9,X` hits in bank C2 are battle RAM, X from 8).
