@@ -45,6 +45,14 @@ PARTY_OF = 0x1850           # per character: low three bits = the party they are
 RECRUITED, AVAILABLE = 0x1edc, 0x1ede   # words, one bit per character
 CHARACTERS_AVAILABLE_WORD = 2
 DRAFT_PICKS = 3
+ESPERS_FOUND_WORD = 3
+ESPER_PICKS = 3
+ESPER_PEDESTALS = [(17, 5), (18, 5), (19, 5), (20, 5), (26, 5), (27, 5), (28, 5), (29, 5)]   # event/boss_rush.py
+UPPER_FLOOR_Y = 6           # the row the pedestals are looked at from
+LEARNED_SPELLS = 0x1a6e     # a byte per spell, 54 per character: $ff = learned
+SPELL_COUNT = 54
+# skills known: (first byte, bytes), a bit per skill; the names are the spoiler log's, cut to their stem
+SKILLS_KNOWN = {"SwdTech" : (0x1cf7, 1), "Blitz" : (0x1d28, 1), "Lor" : (0x1d29, 3), "Rag" : (0x1d2c, 32), "Danc" : (0x1d4c, 1)}
 FORMATION = 0x11e0
 SCALE_LEVELS = 0x3ecc       # level, hp/mp, exp/gp scale levels of the battle (constants/battle_addresses.py)
 LEVEL = 0x3b18              # per entity, two bytes apart
@@ -71,6 +79,28 @@ def planned_packs(log_path):
         names = [re.sub(r" \[\d\]$", "", name) for name in match.group(1).strip().split(", ")]
         chunks.append([FINAL_KEFKA_PACK if name == "Kefka (Final)" else name_pack[name] for name in names])
     return chunks
+
+def planned_roster(log_path):
+    """(starting spells {character : [spell ids]}, skills granted after each chunk [{name : count}])"""
+    from constants.spells import spell_id
+    from constants.entities import id_character     # (data.characters would parse the command line)
+    names_by_default = [id_character[character] for character in range(14)]
+    spells, skills = {}, []
+    in_spells = False
+    for line in open(log_path):
+        match = re.match(r"After chunk \d+\s+\S+; (.*)", line)
+        if match:
+            skills.append({name.rstrip("es").rstrip("e") : int(count) for count, name in
+                           (grant.split() for grant in match.group(1).split(", "))})
+        elif line.startswith("Starting spells"):
+            in_spells = True
+        elif in_spells and line.startswith("    "):
+            name, names = line[4:40].strip(), line[40:].strip()
+            if name in names_by_default:
+                spells[names_by_default.index(name)] = [spell_id[spell] for spell in names.split(", ")]
+        elif in_spells:
+            in_spells = False
+    return spells, skills
 
 def pack_formations(rom, pack):
     start = PACK2_START + (pack - 0x100) * 4
@@ -142,6 +172,126 @@ class Run:
         print(f"drafted characters {party}")
         self.shot("drafted")
 
+    def espers(self):
+        return self.h.event_word(ESPERS_FOUND_WORD)
+
+    def skills_known(self):
+        return {name : sum(bin(self.core.read_u8(start + offset)).count("1") for offset in range(size))
+                for name, (start, size) in SKILLS_KNOWN.items()}
+
+    def check_starting_spells(self, spells):
+        for character, learned in spells.items():
+            for spell in learned:
+                value = self.core.read_u8(LEARNED_SPELLS + character * SPELL_COUNT + spell)
+                assert value == 0xff, f"character {character} does not start with spell {spell} (learned byte {value:#x})"
+        print(f"starting spells learned: {sum(len(learned) for learned in spells.values())} over {len(spells)} characters")
+
+    def walk_to(self, x, y):
+        """Walk in a straight line along x, then along y (the caller knows the way is clear)."""
+        for axis, target, back, forth in ((0, x, "LEFT", "RIGHT"), (1, y, "UP", "DOWN")):
+            for _ in range(600):
+                here = self.h.party_xy[axis]
+                if here == target:
+                    break
+                self.h.hold(back if here > target else forth, frames = 4)
+                self.h.run(16)      # let the step finish, or the next one overshoots
+            self.h.run(20)
+        assert self.h.party_xy == (x, y), f"party at {self.h.party_xy}, not at {(x, y)}"
+
+    def talk(self, quiet = 45):
+        """Press A, then keep pressing while dialogs are up; done once none has been for `quiet` frames."""
+        self.h.press("A", hold = 4, wait = 20)
+        closed = 0
+        for _ in range(3600):
+            if self.h.dialog_open:
+                closed = 0
+                self.h.press("A", hold = 4, wait = 20)
+            else:
+                closed += 1
+                self.h.run(1)
+                if closed >= quiet:
+                    return
+        raise AssertionError("a dialog would not close")
+
+    def draft_espers(self, picks = (0, 3, 7)):
+        """Take the magicite on the given pedestals; check the promoter sends the party to them first."""
+        self.walk_to_promoter()
+        self.talk()
+        assert not self.in_battle() and self.chunk() == 0, "the promoter started a chunk before the esper draft"
+
+        before = self.espers()
+        for number, pick in enumerate(picks, 1):
+            x, _ = ESPER_PEDESTALS[pick]
+            self.walk_to(x, UPPER_FLOOR_Y)
+            self.h.hold("UP", frames = 8)       # face the pedestal
+            self.h.run(10)
+            if number == 1:
+                self.h.press("A", hold = 4, wait = 90)
+                self.shot("esper_card")
+                self.h.press("A", hold = 4, wait = 90)
+                self.shot("esper_choice")
+                self.h.press("DOWN", hold = 4, wait = 20)
+                self.talk()                     # "No": nothing is taken
+                assert self.espers() == before, "declining a magicite took it"
+            self.talk()                         # the card, "Yes", "received", and after the last pick the promoter's word
+            assert self.espers() == before + number, f"esper {number} was not taken"
+        self.h.run(60)
+        self.shot("espers_drafted")
+        # every pedestal is gone: nothing more to take
+        for x, _ in ESPER_PEDESTALS[1:3]:
+            self.walk_to(x, UPPER_FLOOR_Y)
+            self.h.hold("UP", frames = 8)
+            self.talk()
+            self.walk_to(x, UPPER_FLOOR_Y)      # (with no pedestal in the way, "facing it" was a step)
+        assert self.espers() == before + ESPER_PICKS, "a fourth esper could be taken"
+        self.walk_to(*PROMOTER_FRONT)
+        print(f"drafted {ESPER_PICKS} espers")
+
+    def collect_awards(self, number, skills = None, known_before = None):
+        """After a chunk: dialogs until the party menu opens, fill the party's fourth place, back in the hall."""
+        roster_before = bin(self.core.read_u16(RECRUITED) & 0x3fff).count("1")
+        espers_before = self.espers()
+        frames = 0
+        while self.h.program != "menu":
+            assert frames < 60 * 60, f"awards {number}: the party menu never opened"
+            self.h.press("A", hold = 4, wait = 20)
+            frames += 24
+        self.h.run(180)
+        self.shot(f"awards{number}_lineup")
+        if len(self.party()) < 4:
+            # the newcomer is first on the bench: pick them up, carry them down to the party's free place
+            self.keys("A,DOWN,DOWN,DOWN,RIGHT,A")
+        for _ in range(5):
+            self.keys("START")
+            self.h.run(60)
+            self.keys("A")
+            self.h.run(120)
+            if self.h.program != "menu":
+                break
+        assert self.h.program == "field", f"awards {number}: still in the {self.h.program}"
+        self.h.run(300)
+
+        recruited = self.core.read_u16(RECRUITED) & 0x3fff
+        roster = bin(recruited).count("1")
+        assert roster == roster_before + 1, f"awards {number}: roster went from {roster_before} to {roster}"
+        assert self.core.read_u16(AVAILABLE) & 0x3fff == recruited
+        assert self.h.event_word(CHARACTERS_AVAILABLE_WORD) == roster
+        assert self.espers() == espers_before + 1, f"awards {number}: espers {espers_before} -> {self.espers()}"
+        assert self.h.map_id == COLISEUM
+        assert len(self.party()) == 4, f"awards {number}: party {self.party()}"
+        if skills is not None:
+            known = self.skills_known()
+            capacity = {name : 8 * size for name, (_, size) in SKILLS_KNOWN.items()}
+            for name, count in skills.items():
+                # (swdtechs and blitzes also come with levels: at least the grant, unless all are known)
+                assert known[name] >= min(known_before[name] + count, capacity[name] - 1), \
+                       f"awards {number}: {name} known {known_before[name]} -> {known[name]}, granted {count}"
+            print(f"  skills known {known_before} -> {known}")
+        levels = {character : self.core.read_u8(0x1608 + 37 * character)
+                  for character in range(14) if recruited >> character & 1}
+        print(f"  awards: roster {roster} (levels {levels}), espers {self.espers()}, party {self.party()}")
+        return levels
+
     def fell_monsters(self):
         # some bosses outlast 1 hp and a mashed A button (Wrexsoul's SoulSavers revive for as long
         # as he stands, and Fight never picks him): hand every monster a death to be applied
@@ -155,6 +305,8 @@ class Run:
                 break
             self.h.hold("UP", frames = 4)
         self.h.run(30)
+        self.h.hold("UP", frames = 8)   # he is in the way: this only turns the party to face him
+        self.h.run(10)
         assert self.h.party_xy == PROMOTER_FRONT, f"party at {self.h.party_xy}, not in front of the promoter"
 
     def mash(self, until, timeout):
@@ -194,18 +346,22 @@ def main():
     plan = planned_packs(os.path.splitext(rom_path)[0] + ".txt")
     assert plan, "no Boss Rush section in the spoiler log: build the seed with -brush -sl"
     levels = planned_levels(os.path.splitext(rom_path)[0] + ".txt")
+    starting_spells, skills = planned_roster(os.path.splitext(rom_path)[0] + ".txt")
 
     run = Run(rom_path, shots)
     run.h.boot_to_game_start()
     run.h.run(600)
     assert run.h.map_id == COLISEUM, f"the game starts on map {run.h.map_id:#x}, not in the coliseum"
+    run.check_starting_spells(starting_spells)
     run.draft()
+    run.draft_espers()
     run.walk_to_promoter()
 
     for index, packs in enumerate(plan):
         final = index == len(plan) - 1
         print(f"chunk {index + 1}{' (final)' if final else ''}")
         met_before = len(run.battles)
+        known_before = run.skills_known()
         if final:
             # the last battle leads into the ending: wait for the third battle to end
             done = lambda: len(run.battles) == met_before + len(packs) and not run.in_battle()
@@ -230,6 +386,9 @@ def main():
             print(f"  scale level {levels[index]}; monster levels",
                   [monsters for _, monsters in run.scales[met_before:]])
         run.shot(f"chunk{index + 1}")
+        if not final:
+            run.collect_awards(index + 1, skills[index], known_before)
+            run.walk_to_promoter()
 
     # the ending's first scene plays where the final battle was fought
     run.h.run(1200)

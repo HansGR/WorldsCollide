@@ -78,6 +78,67 @@ class TestScaling(unittest.TestCase):
         self.assertEqual(chunk_levels(7, 30, 30), [30] * 7)
         self.assertEqual(chunk_levels(5, 40, 10), [40, 30, 20, 10, 10])
 
+class TestRoster(unittest.TestCase):
+    def make(self, seed = 0, chunks = 7):
+        from boss_rush.roster import roster
+        return roster(random.Random(seed), chunks, list(range(14)), list(range(27)), list(range(100, 130)),
+                      spell_learners = list(range(12)))
+
+    def test_esper_draft(self):
+        from boss_rush.roster import ESPER_CANDIDATES
+        for seed in range(50):
+            result = self.make(seed)
+            self.assertEqual(len(result.esper_candidates), ESPER_CANDIDATES)
+            # one esper after each chunk but the last, none of them offered in the draft, none twice
+            self.assertEqual(len(result.espers), 6)
+            self.assertEqual(len(set(result.espers) | set(result.esper_candidates)), 6 + ESPER_CANDIDATES)
+
+    def test_esper_pool_leaves_out_what_is_not_given(self):
+        from boss_rush.roster import roster
+        espers = [esper for esper in range(27) if esper not in (3, 4)]
+        for seed in range(50):
+            result = roster(random.Random(seed), 9, list(range(14)), espers, [1, 2, 3])
+            self.assertFalse({3, 4} & (set(result.espers) | set(result.esper_candidates)))
+            self.assertEqual(len(result.espers), 8)
+
+    def test_recruit_order_is_everyone_once(self):
+        self.assertEqual(sorted(self.make(3).recruits), list(range(14)))
+
+    def test_starting_spells(self):
+        from boss_rush.roster import STARTING_SPELLS
+        counts = set()
+        for seed in range(50):
+            spells = self.make(seed).starting_spells
+            self.assertEqual(sorted(spells), list(range(12)))       # gogo and umaro learn none
+            for learned in spells.values():
+                self.assertEqual(len(learned), len(set(learned)))
+                self.assertTrue(all(100 <= spell < 130 for spell in learned))
+                counts.add(len(learned))
+        self.assertEqual(counts, set(range(STARTING_SPELLS[0], STARTING_SPELLS[1] + 1)))
+
+    def test_skill_grants(self):
+        from boss_rush.roster import skill_grants, SKILL_TOTALS, top_skill_bits
+        for awards in range(budget.MIN_CHUNKS - 1, budget.MAX_CHUNKS):
+            grants = skill_grants(awards)
+            self.assertEqual(len(grants), awards)
+            for skill, total in SKILL_TOTALS.items():
+                counts = [grant[skill] for grant in grants]
+                self.assertEqual(sum(counts), total)
+                self.assertLessEqual(max(counts) - min(counts), 1)  # as even as whole numbers allow
+        grants = skill_grants(6)
+        self.assertEqual([grant["lores"] for grant in grants], [3] * 6)
+        self.assertEqual([grant["swdtechs"] for grant in grants], [0, 0, 1, 0, 0, 1])
+        # the two techniques levels do not reach, the lower first
+        self.assertEqual([top_skill_bits(grants, "swdtechs", index) for index in range(6)],
+                         [[], [], [6], [], [], [7]])
+
+    def test_log(self):
+        result = self.make()
+        lines = result.log_lines([f"C{index}" for index in range(14)], [f"E{index}" for index in range(27)],
+                                 {spell : f"S{spell}" for spell in range(100, 130)})
+        self.assertEqual(sum(line.startswith("After chunk") for line in lines), 6)
+        self.assertTrue(any("1 SwdTech," in line for line in lines))    # singular
+
 class TestFights(unittest.TestCase):
     def test_codes(self):
         from boss_rush.fights import fight_codes, NOT_IN_CHUNK, FIRST_FIGHT, MIDDLE_FIGHT, LAST_FIGHT

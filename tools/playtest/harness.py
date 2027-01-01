@@ -34,6 +34,10 @@ import data.event_bit as event_bit
 EVENT_WORD_BASE = 0x1fc2
 
 
+DIALOG_WINDOW = 0x00ba  # field: nonzero while a dialog window is open
+DIALOG_CHOICE = 0x056e  # field: the choice selected; +1: the highest choice number of the dialog
+NMI_JUMP = 0x1500       # jml to the interrupt handler of the running program (field, menu, battle, world)
+
 def _event_word_address(word_id):
     return EVENT_WORD_BASE + word_id * 2
 
@@ -150,6 +154,26 @@ class Harness:
         return (self.core.wram[GP_ADDR]
                 | (self.core.wram[GP_ADDR + 1] << 8)
                 | (self.core.wram[GP_ADDR + 2] << 16))
+
+    @property
+    def dialog_open(self):
+        """True while a dialog window is on the field screen."""
+        return self.core.read_u8(DIALOG_WINDOW) != 0
+
+    @property
+    def dialog_choice(self):
+        """(the choice the cursor is on, the last choice there is), both from 0, in the dialog showing choices."""
+        return self.core.read_u8(DIALOG_CHOICE), self.core.read_u8(DIALOG_CHOICE + 1)
+
+    @property
+    def program(self):
+        """Which part of the game is running: "field", "menu", "battle" or "world".
+
+        The game keeps a jump to the current interrupt handler in RAM at $1500;
+        the handler's bank says whose it is.
+        """
+        return {0xc0 : "field", 0xc3 : "menu", 0xc1 : "battle", 0xee : "world"}.get(
+            self.core.read_u8(NMI_JUMP + 3), "other")
 
     @property
     def map_id(self):

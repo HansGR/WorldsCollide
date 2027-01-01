@@ -191,18 +191,39 @@ four characters, so the script counts the party afterwards and reopens the menu
 lose their recruited and available bits again and stay in the recruit order
 (§3.9). The candidates are the seed's starting party (`-sc1..4`, so a seed can fix
 some of them) filled up to five at random. Because the draft empties the party,
-the hall is loaded again after every visit to the menu. Starting spells (2-5
-each, capped at the Cure 2 / Fire 2 tier) are rolled by the planner and written
-through `settings/initial_spells.py`. Later recruits can use the same screen
-("one of these two").
+the hall is loaded again after every visit to the menu. Later recruits can use
+the same screen ("one of these two").
 
-**Esper draft (3 of 8): cards** (decided). Eight magicite pedestals, each with a
-seed-built card (spells × learn rate, level-up bonus). `AddEsper` only on pick. The
-five left over are removed from the seed's esper pool. The design asks for a
-"vendor-like menu"; the shop menu keys name, price and purchase on item ids (read),
-so a real esper shop is a custom menu. Cards are far cheaper.
+**Starting spells** (built and verified). Every character who can learn magic
+(all but Gogo and Umaro) starts with 2-5 spells on top of their natural magic,
+drawn from WC's spell tiers up to the one that holds Cure 2 and Fire 2
+(`data/esper_spell_tiers.py`, tiers 0, 1, 3, 4, 5; spells removed with `-rls` are
+left out). The opening script writes them with one field call before the draft, so
+the draft's status sheets already show them. That tier table is WC's, not the
+design's: it puts a few strong spells (Haste2, Rflect, Bserk, and depending on the
+table Doom or Meteor) level with Fire 2. If that is too generous, the answer is an
+own list in `boss_rush/roster.py`.
 
-Dialog cost: 8 cards, some two pages; `DialogBranch` allows up to 6 choices.
+**Esper draft (3 of 8): magicite on show** (built and verified). Eight magicite
+shards stand along the back wall of the upper floor, four to each side of the
+promoter. Talking to one shows its card (name, spells × learn rate, level-up bonus)
+and on the next page asks "Take X?". `AddEsper` runs only on "Yes"; after the third
+pick the other five vanish, and they are in no later award. The promoter starts no
+chunk before three are taken. Starting espers (`-stesp`) are given as usual and are
+offered neither here nor later. The design asks for a "vendor-like menu"; the shop
+menu keys name, price and purchase on item ids (read), so a real esper shop is a
+custom menu. Cards are far cheaper.
+
+Dialog cost: 8 cards of two pages. Dialogs come from a pool of 75 free ids
+(`data/dialog_id.py` `FREE_RANGE`); the mode uses 39 of them at seven chunks and
+46 at nine today (counted at build), so
+services and affix announcements will need more. The unreachable world's dialogs
+are the obvious supply (reclaim them with `-brush` only).
+
+All Boss Rush dialog goes through one helper (`BossRush._dialog`) that wraps text
+to the window by font width and keeps a question and its choices together on the
+last page. The game wraps by itself too, but counts no lines, and a choice pushed
+off the page cannot be selected.
 
 ### 3.4 Preparation area
 
@@ -440,18 +461,42 @@ Planned as a follow-up.
 
 ### 3.9 Between chunks
 
-- **Character:** the planner fixes an order over all non-starting characters, the
-  two undrafted candidates included; the script recruits the first not yet
-  recruited. `RecruitCharacter` with `-sal` gives the party average.
-- **Esper:** next in a seed-fixed order from the 19 not offered in the draft.
-- **Skills:** WC's objective results already implement "learn N" for SwdTechs,
-  Blitzes, Lores, Rages and Dances as field calls (`objectives/results/*`,
-  `field.LongCall`). The planner schedules a grant per chunk.
+Built and verified (the first four items): after the promoter's word for a won
+chunk, in this order -
+
+- **Skills:** the planner (`boss_rush/roster.py`) spreads fixed totals evenly over
+  the awards: 18 Lores, 150 Rages and 6 Dances at random (WC's objective results,
+  called with `field.LongCall`), and the top two SwdTechs and Blitzes by name.
+  SwdTechs and Blitzes still come with levels; the last two of each are learned at
+  levels a run does not reach (44 and 70; 42 and Duncan), so those are what the
+  awards unlock - "learn the next one" would be wasted whenever the specialist
+  joins late, at a level that teaches the same techniques anyway. Skills are
+  granted whether or not their user is on the roster yet. The totals are numbers
+  to tune (`SKILL_TOTALS`). The design also lists "Mtek abilities": nothing is
+  done for those yet (Q16).
+- **Level sync:** every character on the roster but not in the party is raised to
+  the average level of the roster (the game's own routine: never lowers, gives no
+  esper bonuses, teaches what the level teaches). Their HP and MP are left as they
+  were - the game's routine fills them, even when the level does not change, which
+  would make the bench a free inn. The trainer by the right counter switches the
+  sync off and on.
+- **Character:** the planner fixes an order over all characters; the script recruits
+  the first not yet on the roster (so the two left out of the draft come back in
+  their turn). `RecruitCharacter` with `-sal` gives the roster's average.
+- **Esper:** next in a seed-fixed order from those not offered in the draft.
+- **Lineup:** the party menu opens, so the newcomer can go straight into the
+  party. The manager by the left counter opens it again at any time.
 - **Bonus XP / GP / magic points "if necessary":** the planner knows each scheduled
-  boss's rewards, so a lean chunk can be topped up to a floor.
+  boss's rewards, so a lean chunk can be topped up to a floor. (Not built.)
 - **Drops and steals:** setters exist (`set_common_drop` …); the planner assigns
-  each boss a drop from a chunk-appropriate tier.
-- **Flavor line** after each third boss, one per boss.
+  each boss a drop from a chunk-appropriate tier. (Not built.)
+- **Flavor line** after each third boss, one per boss. (Not built.)
+
+Counts at standard length (7 chunks): 3 + 6 = 9 characters and 3 + 6 = 9 espers,
+as the design asks; 5 chunks give 7 of each, 9 chunks 11.
+
+The spoiler log lists the draft's eight espers, the recruit order, each chunk's
+esper and skills, and everybody's starting spells.
 
 ### 3.10 Economy and simulation
 
@@ -484,7 +529,7 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 | 2 ✔ | Planner: pool, points, budgets, schedule, spoiler | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
 | 3 ✔ | Carry-over hook (everything carries; the fallen stay down and in the party); per-boss battle setup (Cranes pincer; Chadarnook and SrBehemoth fixes); boss audit | every pool boss passes its arena scenario; statuses seen to carry in the emulator |
 | 2b ✔ | Chunk-indexed scaling (§3.7), replacing the borrowed characters + espers scaling | boss levels 15 → 40 across the normal chunks at 5, 7 and 9 chunks |
-| 4 (begun) | Drafts (characters ✔; espers by card; starting spells), +1 character and +1 esper per chunk, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
+| 4 ✔ | Esper draft (magicite on show), starting spells, +1 character and +1 esper per chunk, skill grants, level sync with its trainer, lineup manager | roster and espers grow 3 → 9 over a 7-chunk seed (`boss_rush_run.py`); trainer and manager checked (`boss_rush_staff.py`) |
 | 5a | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1) | the level 15 → 16 and spell-percentage checks hold in the emulator |
 | 5b | Vendors, inn, bookie, trainer, prize vault; economy table; simulator | simulator meets the level and GP targets |
 | 6 | Treasure room (layout tooling, 50 chests, 15 limit) | room plays; replaces the stopgap |
@@ -500,8 +545,8 @@ background, then advances the chunk counter (event word 1). The last chunk is
 provisional — two hard bosses, then final Kefka alone (a spare event pack pointed at
 formation 514) fought in the real final room, from where the script joins the
 game's ending. A game over, with no saves, starts the run again (decided: that is
-the defeat). Not there yet: starting
-spells and the esper draft, and every service.
+the defeat). Phase 4 added the esper draft, starting spells and the awards
+between chunks (§3.3, §3.9). Not there yet: every service that costs money.
 
 ## 5. Testing
 
@@ -553,14 +598,21 @@ Defaults taken unless you say otherwise:
 - **Q8.** The normal world is built and left unreachable for now (§1).
 - **Q9.** Affixes are announced in the field before each fight at first.
 - **Q10.** "Snow Muffler" (item 162) has no Y/N in the addendum; treated as Y.
-- **Q11.** MagiMaster keeps Ultima; Wrexsoul keeps Zinger; Phunbaba 3 is out
-  (in with `-srp3`).
+- **Q11.** Decided: the preset adds `-mmnu` (MagiMaster casts no Ultima) and
+  `-wnz` (Wrexsoul hides in nobody). Phunbaba 3 is out (in with `-srp3`).
 - **Q12.** The Phantom Train alternative theme is out of scope.
 
 New, from building phase 1:
 
 - **Q15.** Bought or won XP goes to every party member in full, with esper
   level-up bonuses and without Exp. Egg doubling (§3.4.1) — a default, say if not.
+- **Q16. "Mtek abilities"** in the design's list of skills to unlock: which
+  command is meant? Magitek has no unlock state in the game; if it is Tools (bought
+  items) they belong to the vendors of phase 5b.
+- **Q17. Defaults taken in phase 4**, all cheap to change: the bench's level sync
+  does not heal (§3.9); skills are granted whether or not their user has joined;
+  starting spells come from WC's spell tiers (§3.3); every award ends in the
+  lineup menu.
 - **Q13. Difficulty points** (`boss_rush/bosses.py`) are my first guess from the
   design's examples: 12 easy, 26 moderate (all eight dragons among them), 10 hard.
   Please correct any you disagree with; it is one table.

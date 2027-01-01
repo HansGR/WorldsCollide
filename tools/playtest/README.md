@@ -11,18 +11,24 @@ ROM, drive it with scripted inputs, and assert on live WRAM.
 
 ## Boss Rush run (`boss_rush_run.py`)
 
-Plays a `-brush` seed from the first frame to the ending: drafts three of
-the five candidates in the party menu (and checks that only those three stay
-recruited), then fights every chunk with a cheating party (monsters pinned
+Plays a `-brush` seed from the first frame to the ending: checks the starting
+spells in the spoiler log are learned, drafts three of the five candidates in
+the party menu (and checks that only those three stay recruited), checks the
+promoter starts nothing before the esper draft, looks at one magicite's card,
+declines it, takes three and checks a fourth cannot be had; then fights every
+chunk with a cheating party (monsters pinned
 to 1 HP, party to full HP) and checks every battle met against the schedule
 in the seed's spoiler log:
 
 ```sh
-python3 wc.py -i <vanilla.smc> -o seed.smc -brush -sl -wnz
+python3 wc.py -i <vanilla.smc> -o seed.smc -brush -sl
 python3 tools/playtest/boss_rush_run.py seed.smc [shot_dir]
 ```
 
-About 35 s for the default 21 battles. It tests the mode's plumbing (right
+After every chunk but the last it collects the awards: one more character (put
+in the party's fourth place while there is one), one more esper, the skills the
+log promises, everybody available who is recruited. About 90 s for the default
+21 battles. It tests the mode's plumbing (right
 bosses in the right order, chunk counter, way into the ending), not its
 balance. The party is also kept under Life 3 (Doom, MagiMaster's parting
 Ultima), and a battle longer than 45 s has its monsters handed a death
@@ -35,18 +41,32 @@ reports it as a failure.
 
 Checks `battle/chunk_carryover.py` in play: statuses handed out in the first
 fight of a chunk (and a spent esper) are there at the start of the second
-and third, a character flagged as blown out of the party is still in it
+and third - as far as the characters still had them when the fight before
+ended: a boss may dispel, and a death takes every status along, the dead
+staying dead -, a character flagged as blown out of the party is still in it
 afterwards, and the first fight of the next chunk starts clean.
 
 ```sh
 python3 tools/playtest/boss_rush_carry.py seed.smc
 ```
 
+## Boss Rush hall staff (`boss_rush_staff.py`)
+
+Plays four chunks and checks the two people behind the counters: with the
+trainer told to leave the reserves be, a benched character set back to level 5
+stays there; with the trainer back at work the next awards raise them to about
+the roster's average without filling their HP and MP; the manager opens the
+lineup menu and hands the same party back. About 2 minutes.
+
+```sh
+python3 tools/playtest/boss_rush_staff.py seed.smc
+```
+
 ## Boss Rush pool audit (`boss_rush_audit.py`)
 
 Builds nine-chunk seeds and plays each to the ending until every boss of the
 pool has been fought in the arena, then prints a table (boss, points, times
-fought, ok / FAILED / not met). About 40 s a seed; nine seeds covered all 48.
+fought, ok / FAILED / not met). About 2.5 minutes a seed (draft and awards included); seven to nine seeds cover all 48.
 
 ```sh
 python3 tools/playtest/boss_rush_audit.py vanilla.smc /tmp/audit
