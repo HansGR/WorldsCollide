@@ -186,7 +186,7 @@ AssertionError
 - **Planner tests need no ROM**: `python3 -m unittest tests.test_boss_rush_plan tests.test_presets`.
 - **Full run in the emulator** (needs `pip install stable-retro` and a ROM, see `tools/playtest/README.md`):
   ```bash
-  python3 wc.py -i <ROM> -o /tmp/seed.smc -brush -sl -wnz
+  python3 wc.py -i <ROM> -o /tmp/seed.smc -brush -sl
   python3 tools/playtest/boss_rush_run.py /tmp/seed.smc
   ```
   Expected last line: `OK: 21 battles in 7 chunks, as planned`.

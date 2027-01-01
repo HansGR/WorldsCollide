@@ -26,6 +26,9 @@ def parse(parser):
     level_scaling.add_argument("-lsbd", "--level-scaling-bosses-dragons", default = None, type = float,
                                metavar = ("VALUE"), choices = [x / 10.0 for x in range(5, 105, 5)],
                                help = "Enemies and bosses gain %(metavar)s levels for each boss and dragon defeated")
+    level_scaling.add_argument("-lsbr", "--level-scaling-boss-rush", default = None, type = int,
+                               metavar = ("LEVEL"), choices = range(3, 100),
+                               help = "Boss Rush: boss levels are %(metavar)s in the first chunk, rising evenly to the max scale level in the last chunk before the final one")
 
     hp_mp_scaling = scaling.add_mutually_exclusive_group()
     hp_mp_scaling.add_argument("-hma", "--hp-mp-scaling-average", default = None, type = float,
@@ -49,6 +52,9 @@ def parse(parser):
     hp_mp_scaling.add_argument("-hmbd", "--hp-mp-scaling-bosses-dragons", default = None, type = float,
                                metavar = ("VALUE"), choices = [x / 10.0 for x in range(5, 105, 5)],
                                help = "Enemy and boss hp/mp scales %(metavar)s * each boss and dragon defeated")
+    hp_mp_scaling.add_argument("-hmbr", "--hp-mp-scaling-boss-rush", default = None, type = int,
+                               metavar = ("LEVEL"), choices = range(3, 100),
+                               help = "Boss Rush: boss hp/mp scale by a level that is %(metavar)s in the first chunk, rising evenly to the max scale level in the last chunk before the final one")
 
     xp_gp_scaling = scaling.add_mutually_exclusive_group()
     xp_gp_scaling.add_argument("-xga", "--xp-gp-scaling-average", default = None, type = float,
@@ -72,6 +78,9 @@ def parse(parser):
     xp_gp_scaling.add_argument("-xgbd", "--xp-gp-scaling-bosses-dragons", default = None, type = float,
                                metavar = ("VALUE"), choices = [x / 10.0 for x in range(5, 105, 5)],
                                help = "Enemy and boss exp/gp scales %(metavar)s * for each boss and dragon defeated")
+    xp_gp_scaling.add_argument("-xgbr", "--xp-gp-scaling-boss-rush", default = None, type = int,
+                               metavar = ("LEVEL"), choices = range(3, 100),
+                               help = "Boss Rush: boss exp/gp scale by a level that is %(metavar)s in the first chunk, rising evenly to the max scale level in the last chunk before the final one")
 
     ability_scaling = scaling.add_mutually_exclusive_group()
     ability_scaling.add_argument("-ase", "--ability-scaling-element", default = None, type = float,
@@ -104,6 +113,8 @@ def process(args):
         args.level_scaling_factor = args.level_scaling_bosses_dragons
     elif args.level_scaling_time:
         args.level_scaling_factor = args.level_scaling_time
+    elif args.level_scaling_boss_rush:
+        args.level_scaling_factor = args.level_scaling_boss_rush  # not a factor: the first chunk's level
     else:
         args.level_scaling = False
         args.level_scaling_factor = None
@@ -123,6 +134,8 @@ def process(args):
         args.hp_mp_scaling_factor = args.hp_mp_scaling_bosses_dragons
     elif args.hp_mp_scaling_time:
         args.hp_mp_scaling_factor = args.hp_mp_scaling_time
+    elif args.hp_mp_scaling_boss_rush:
+        args.hp_mp_scaling_factor = args.hp_mp_scaling_boss_rush  # not a factor: the first chunk's level
     else:
         args.hp_mp_scaling = False
         args.hp_mp_scaling_factor = None
@@ -142,6 +155,8 @@ def process(args):
         args.xp_gp_scaling_factor = args.xp_gp_scaling_bosses_dragons
     elif args.xp_gp_scaling_time:
         args.xp_gp_scaling_factor = args.xp_gp_scaling_time
+    elif args.xp_gp_scaling_boss_rush:
+        args.xp_gp_scaling_factor = args.xp_gp_scaling_boss_rush  # not a factor: the first chunk's level
     else:
         args.xp_gp_scaling = False
         args.xp_gp_scaling_factor = None
@@ -172,6 +187,8 @@ def flags(args):
         flags += f" -lsbd {args.level_scaling_factor:g}"
     elif args.level_scaling_time:
         flags += f" -lst {args.level_scaling_factor:g}"
+    elif args.level_scaling_boss_rush:
+        flags += f" -lsbr {args.level_scaling_factor}"
 
     if args.hp_mp_scaling_average:
         flags += f" -hma {args.hp_mp_scaling_factor:g}"
@@ -187,6 +204,8 @@ def flags(args):
         flags += f" -hmbd {args.hp_mp_scaling_factor:g}"
     elif args.hp_mp_scaling_time:
         flags += f" -hmt {args.hp_mp_scaling_factor:g}"
+    elif args.hp_mp_scaling_boss_rush:
+        flags += f" -hmbr {args.hp_mp_scaling_factor}"
 
     if args.xp_gp_scaling_average:
         flags += f" -xga {args.xp_gp_scaling_factor:g}"
@@ -202,6 +221,8 @@ def flags(args):
         flags += f" -xgbd {args.xp_gp_scaling_factor:g}"
     elif args.xp_gp_scaling_time:
         flags += f" -xgt {args.xp_gp_scaling_factor:g}"
+    elif args.xp_gp_scaling_boss_rush:
+        flags += f" -xgbr {args.xp_gp_scaling_factor}"
 
     if args.ability_scaling_element:
         flags += f" -ase {args.ability_scaling_factor:g}"
@@ -236,9 +257,13 @@ def options(args):
         level_scaling = "Bosses + Dragons"
     elif args.level_scaling_time:
         level_scaling = "Time"
+    elif args.level_scaling_boss_rush:
+        level_scaling = "Boss Rush Chunk"
 
     result.append(("Level Scaling", level_scaling, "level_scaling"))
-    if args.level_scaling_factor is not None:
+    if args.level_scaling_boss_rush:
+        result.append(("Level Scaling First Chunk", args.level_scaling_factor, "level_scaling_factor"))
+    elif args.level_scaling_factor is not None:
         result.append(("Level Scaling Factor", f"{args.level_scaling_factor:g}", "level_scaling_factor"))
 
     hp_mp_scaling = "None"
@@ -256,9 +281,13 @@ def options(args):
         hp_mp_scaling = "Bosses + Dragons"
     elif args.hp_mp_scaling_time:
         hp_mp_scaling = "Time"
+    elif args.hp_mp_scaling_boss_rush:
+        hp_mp_scaling = "Boss Rush Chunk"
 
     result.append(("HP/MP Scaling", hp_mp_scaling, "hp_mp_scaling"))
-    if args.hp_mp_scaling_factor is not None:
+    if args.hp_mp_scaling_boss_rush:
+        result.append(("HP/MP Scaling First Chunk", args.hp_mp_scaling_factor, "hp_mp_scaling_factor"))
+    elif args.hp_mp_scaling_factor is not None:
         result.append(("HP/MP Scaling Factor", f"{args.hp_mp_scaling_factor:g}", "hp_mp_scaling_factor"))
 
     xp_gp_scaling = "None"
@@ -276,9 +305,13 @@ def options(args):
         xp_gp_scaling = "Bosses + Dragons"
     elif args.xp_gp_scaling_time:
         xp_gp_scaling = "Time"
+    elif args.xp_gp_scaling_boss_rush:
+        xp_gp_scaling = "Boss Rush Chunk"
 
     result.append(("Exp/GP Scaling", xp_gp_scaling, "xp_gp_scaling"))
-    if args.xp_gp_scaling_factor is not None:
+    if args.xp_gp_scaling_boss_rush:
+        result.append(("Exp/GP Scaling First Chunk", args.xp_gp_scaling_factor, "xp_gp_scaling_factor"))
+    elif args.xp_gp_scaling_factor is not None:
         result.append(("Exp/GP Scaling Factor", f"{args.xp_gp_scaling_factor:g}", "xp_gp_scaling_factor"))
 
     ability_scaling = "None"
@@ -309,6 +342,8 @@ def menu(args):
             value = value.replace("Characters + Espers + Dragons", "C + E + D")
             value = value.replace("Characters + Espers", "C + E")
             value = value.replace("Bosses + Dragons", "B + D")
+            value = value.replace("Boss Rush Chunk", "Chunk")
+            key = key.replace(" First Chunk", " First")
             entries[index] = (key, value, unique_name)
         except AttributeError:
             pass # value is not a string (e.g. a submenu), leave entry unchanged

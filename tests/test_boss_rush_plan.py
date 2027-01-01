@@ -58,6 +58,26 @@ class TestBudget(unittest.TestCase):
             for composition in budget.compositions(total):
                 self.assertEqual(sum(composition), total)
 
+class TestScaling(unittest.TestCase):
+    def test_design_table(self):
+        from boss_rush.scaling import chunk_levels
+        self.assertEqual(chunk_levels(7, 15, 40), [15, 20, 25, 30, 35, 40, 40])
+
+    def test_other_lengths_span_the_same_range(self):
+        from boss_rush.scaling import chunk_levels
+        self.assertEqual(chunk_levels(5, 15, 40), [15, 23, 32, 40, 40])     # 23.3, 31.7
+        self.assertEqual(chunk_levels(9, 15, 40), [15, 19, 22, 26, 29, 33, 36, 40, 40])
+        for chunks in range(budget.MIN_CHUNKS, budget.MAX_CHUNKS + 1):
+            levels = chunk_levels(chunks, 15, 40)
+            self.assertEqual(len(levels), chunks)
+            self.assertEqual((levels[0], levels[-2], levels[-1]), (15, 40, 40))
+            self.assertEqual(levels, sorted(levels))
+
+    def test_flat_and_falling(self):
+        from boss_rush.scaling import chunk_levels
+        self.assertEqual(chunk_levels(7, 30, 30), [30] * 7)
+        self.assertEqual(chunk_levels(5, 40, 10), [40, 30, 20, 10, 10])
+
 class TestFights(unittest.TestCase):
     def test_codes(self):
         from boss_rush.fights import fight_codes, NOT_IN_CHUNK, FIRST_FIGHT, MIDDLE_FIGHT, LAST_FIGHT

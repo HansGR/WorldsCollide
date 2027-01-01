@@ -14,6 +14,7 @@ class ScalingFunctions():
         self.checks_mod()
         self.time_mod()
         self.bosses_dragons_mod()
+        self.tabulated = {}     # first chunk level -> function giving the scale level itself, no factor
 
         if args.level_scaling_average:
             self.level = self.party_average_level
@@ -29,6 +30,8 @@ class ScalingFunctions():
             self.level = self.bosses_dragons
         elif args.level_scaling_time:
             self.level = self.time
+        elif args.level_scaling_boss_rush:
+            self.level = self.chunk_mod(args.level_scaling_boss_rush)
         else:
             self.level = None
 
@@ -46,6 +49,8 @@ class ScalingFunctions():
             self.hp_mp = self.bosses_dragons
         elif args.hp_mp_scaling_time:
             self.hp_mp = self.time
+        elif args.hp_mp_scaling_boss_rush:
+            self.hp_mp = self.chunk_mod(args.hp_mp_scaling_boss_rush)
         else:
             self.hp_mp = None
 
@@ -63,6 +68,8 @@ class ScalingFunctions():
             self.xp_gp = self.bosses_dragons
         elif args.xp_gp_scaling_time:
             self.xp_gp = self.time
+        elif args.xp_gp_scaling_boss_rush:
+            self.xp_gp = self.chunk_mod(args.xp_gp_scaling_boss_rush)
         else:
             self.xp_gp = None
 
@@ -244,6 +251,40 @@ class ScalingFunctions():
         ]
         space = Write(Bank.C2, src, "scaling function bosses")
         self.bosses_dragons = space.start_address
+
+    def chunk_mod(self, first_level):
+        # boss rush: the scale level is looked up by the number of chunks won
+        # output: 16 bit a = level of the current chunk (boss_rush/scaling.py)
+        if first_level in self.tabulated:
+            return self.tabulated[first_level]
+
+        import data.event_word as event_word
+        from boss_rush.scaling import chunk_levels
+        from memory.space import START_ADDRESS_SNES
+
+        levels = chunk_levels(args.boss_rush_chunks, first_level, args.max_scale_level)
+        space = Write(Bank.F0, levels, f"boss rush chunk levels from {first_level}")
+        levels_table = space.start_address + START_ADDRESS_SNES
+
+        src = [
+            asm.PHP(),
+            asm.AXY16(),
+
+            asm.LDA(event_word.address(event_word.BOSS_RUSH_CHUNK), asm.ABS),   # a = chunks won
+            asm.CMP(len(levels), asm.IMM16),
+            asm.BLT("LOOKUP"),
+            asm.LDA(len(levels) - 1, asm.IMM16),    # past the end (never, in play): the last level
+            "LOOKUP",
+            asm.TAX(),
+            asm.LDA(levels_table, asm.LNG_X),
+            asm.AND(0x00ff, asm.IMM16),             # a = level of this chunk
+
+            asm.PLP(),
+            asm.RTS(),
+        ]
+        space = Write(Bank.C2, src, f"scaling function boss rush chunk from {first_level}")
+        self.tabulated[first_level] = space.start_address
+        return space.start_address
 
     def time_mod(self):
         # output: 16 bit a = game time in minutes

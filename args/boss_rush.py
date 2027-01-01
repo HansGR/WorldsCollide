@@ -8,16 +8,20 @@ FLAG = "-brush"
 #
 # Provisional entries, until their Boss Rush replacements exist:
 #   -sc1..3     the starting party (to be replaced by the character draft)
-#   -lsce etc.  characters + espers scaling (to be replaced by per-chunk scaling)
+FIRST_CHUNK_LEVEL = 15
+LAST_CHUNK_LEVEL = 40
 DEFAULT_FLAGS = [
     ["-open"],
     ["-sc1", "random"], ["-sc2", "random"], ["-sc3", "random"],
-    ["-stl", "15"],
+    ["-stl", str(FIRST_CHUNK_LEVEL)],
     ["-sal"],
-    ["-lsce", "2.5"], ["-hmce", "2.5"], ["-xgce", "2.5"],
-    ["-msl", "40"],
+    # boss level, hp/mp and exp/gp by chunk: from the first chunk's level to -msl
+    ["-lsbr", str(FIRST_CHUNK_LEVEL)], ["-hmbr", str(FIRST_CHUNK_LEVEL)], ["-xgbr", str(FIRST_CHUNK_LEVEL)],
+    ["-msl", str(LAST_CHUNK_LEVEL)],
     ["-sed"],           # dragons are ordinary bosses here: scale them
     ["-dgne"],          # a boss that flees is no boss
+    ["-mmnu"],          # a parting Ultima would end the whole chunk, not one fight
+    ["-wnz"],           # nor does anyone hide inside the party
     ["-be"],
     ["-nosaves"],
     ["-ssf4"],
@@ -52,6 +56,12 @@ def preset(parser, argv):
 def process(args):
     args.boss_rush_difficulty = args.boss_rush
     args.boss_rush = args.boss_rush is not None
+
+    if not args.boss_rush:
+        for flag, value in (("-lsbr", args.level_scaling_boss_rush), ("-hmbr", args.hp_mp_scaling_boss_rush),
+                            ("-xgbr", args.xp_gp_scaling_boss_rush)):
+            if value is not None:
+                args.parser.error(f"{flag} scales by Boss Rush chunk: it needs {FLAG}")
 
 def flags(args):
     flags = ""

@@ -26,8 +26,9 @@ About 35 s for the default 21 battles. It tests the mode's plumbing (right
 bosses in the right order, chunk counter, way into the ending), not its
 balance. The party is also kept under Life 3 (Doom, MagiMaster's parting
 Ultima), and a battle longer than 45 s has its monsters handed a death
-(Wrexsoul's SoulSavers). `-wnz` is needed because nothing in the cheat finds
-a Wrexsoul hiding in a character. A game over, with no saves, starts the game again; the script
+(Wrexsoul's SoulSavers). Nothing in the cheat would find a Wrexsoul hiding in a
+character; the mode's preset switches that off (`-wnz`). The script also checks the level each
+chunk's bosses are scaled to against the seed's flags. A game over, with no saves, starts the game again; the script
 reports it as a failure.
 
 ## Boss Rush carry-over (`boss_rush_carry.py`)

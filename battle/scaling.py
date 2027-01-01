@@ -32,7 +32,9 @@ class _Scaling():
                 asm.A16(),
                 asm.JSR(scaling_function, asm.ABS),
             ]
-            if scaling_function == self.scaling_functions.time:
+            if scaling_function in self.scaling_functions.tabulated.values():
+                pass    # the function gives the level itself
+            elif scaling_function == self.scaling_functions.time:
                 # divide by factor
                 src += [
                     asm.ASL(),

@@ -10,6 +10,7 @@ Layers:
     bosses.py   the pool: every boss pack with its difficulty points
     budget.py   per-chunk difficulty budgets and compositions
     fights.py   where a fight stands in its chunk (what carries between battles)
+    scaling.py  boss level by chunk
     plan.py     BossRushOptions -> BossRushPlan (the one entry point: plan())
 """
 from boss_rush.plan import BossRushOptions, BossRushPlan, Chunk, Fight, PlanError, plan, draft_candidates

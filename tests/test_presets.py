@@ -66,7 +66,8 @@ class TestBossRushDefaults(unittest.TestCase):
         # the whole argument parser, without touching sys.argv or a rom
         # (in a subprocess: importing the args package parses the command line)
         flags = parse_flags("-brush").stdout
-        for default in ("-open", "-stl 15", "-nosaves", "-dgne", "-brush"):
+        for default in ("-open", "-stl 15", "-nosaves", "-dgne", "-brush", "-mmnu", "-wnz",
+                        "-lsbr 15", "-hmbr 15", "-xgbr 15", "-msl 40"):
             self.assertIn(default, flags)
 
     def test_overrides_and_removals_round_trip(self):

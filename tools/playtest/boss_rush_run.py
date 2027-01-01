@@ -9,13 +9,13 @@ ending), not its balance.
 
 The party is also kept under Life 3, since full HP is no help against Doom
 or a parting Ultima, and a battle that outlasts 45 seconds has every monster
-handed a death (Wrexsoul's SoulSavers).  One boss still beats the cheat:
-Wrexsoul hiding in a character, so build test seeds with -wnz.
+handed a death (Wrexsoul's SoulSavers).  One boss would still beat the cheat:
+Wrexsoul hiding in a character, which the mode's preset switches off (-wnz).
 
-The formations met are checked against the seed's spoiler log, so build the
-seed with -sl:
+The formations met, and the level each chunk's bosses are scaled to, are
+checked against the seed's spoiler log, so build the seed with -sl:
 
-    python3 wc.py -i vanilla.smc -o seed.smc -brush -sl -wnz
+    python3 wc.py -i vanilla.smc -o seed.smc -brush -sl
     python3 tools/playtest/boss_rush_run.py seed.smc [shot_dir]
 """
 import os
@@ -46,6 +46,20 @@ RECRUITED, AVAILABLE = 0x1edc, 0x1ede   # words, one bit per character
 CHARACTERS_AVAILABLE_WORD = 2
 DRAFT_PICKS = 3
 FORMATION = 0x11e0
+SCALE_LEVELS = 0x3ecc       # level, hp/mp, exp/gp scale levels of the battle (constants/battle_addresses.py)
+LEVEL = 0x3b18              # per entity, two bytes apart
+SCALES_READ_AT = 240        # frames into a battle, by when its scale levels are set
+
+def planned_levels(log_path):
+    """The scale level of each chunk, from the flags in the spoiler log; None unless all three scale by chunk."""
+    from boss_rush.scaling import chunk_levels
+    flags = next(line for line in open(log_path) if line.startswith("Flags")).split()
+    def value(flag, default = None):
+        return int(flags[flags.index(flag) + 1]) if flag in flags else default
+    first = {value(flag) for flag in ("-lsbr", "-hmbr", "-xgbr")}
+    if len(first) != 1 or None in first:
+        return None
+    return chunk_levels(value("-brc", 7), first.pop(), value("-msl", 99))
 
 def planned_packs(log_path):
     """[[pack, pack, pack], ...] per chunk, from the spoiler log's Boss Rush section."""
@@ -69,6 +83,7 @@ class Run:
         self.rom = open(rom_path, "rb").read()
         self.shots = shots
         self.battles = []       # formation of every battle met, in order
+        self.scales = []        # ((level, hp/mp, exp/gp scale level), [monster levels]) of each
 
     def in_battle(self):
         return any(self.core.read_u8(ACTORS + slot) != 0xff for slot in (0, 2, 4, 6))
@@ -155,10 +170,17 @@ class Run:
                 self.battles.append(self.core.read_u16(FORMATION))
                 print(f"  battle {len(self.battles)}: formation {self.battles[-1]}")
                 battle_frames = 0
+            if was_in_battle and not now_in_battle and len(self.scales) < len(self.battles):
+                self.scales.append((None, []))      # over before its scale levels were read
             was_in_battle = now_in_battle
             if now_in_battle:
                 self.pin_hp()
                 battle_frames += 8
+                if len(self.scales) < len(self.battles) and battle_frames >= SCALES_READ_AT:
+                    scales = tuple(self.core.read_u8(SCALE_LEVELS + i) for i in range(3))
+                    levels = [self.core.read_u8(LEVEL + 2 * slot) for slot in range(4, 10)
+                              if 0 < self.core.read_u16(MAX_HP + 2 * slot) < 0xffff]
+                    self.scales.append((scales, levels))
                 if battle_frames > LONG_BATTLE:
                     self.fell_monsters()
             assert self.h.map_id != GAME_OVER_MAP, f"game over in battle {len(self.battles)}"
@@ -171,6 +193,7 @@ def main():
     shots = sys.argv[2] if len(sys.argv) > 2 else None
     plan = planned_packs(os.path.splitext(rom_path)[0] + ".txt")
     assert plan, "no Boss Rush section in the spoiler log: build the seed with -brush -sl"
+    levels = planned_levels(os.path.splitext(rom_path)[0] + ".txt")
 
     run = Run(rom_path, shots)
     run.h.boot_to_game_start()
@@ -195,6 +218,17 @@ def main():
         for formation, pack in zip(met, packs):
             assert formation in pack_formations(run.rom, pack), \
                    f"chunk {index + 1}: met formation {formation}, expected pack {pack} {pack_formations(run.rom, pack)}"
+        if levels is not None:
+            # the level distortion (-1 to +2) is added to each monster after the scale level is set
+            for number, ((scales, monsters), pack) in enumerate(zip(run.scales[met_before:], packs), 1):
+                if pack == FINAL_KEFKA_PACK or scales is None:
+                    continue    # final battles are not scaled
+                assert scales == (levels[index],) * 3, \
+                       f"chunk {index + 1} fight {number}: scale levels {scales}, expected {levels[index]}"
+                assert all(levels[index] - 1 <= level <= levels[index] + 2 for level in monsters), \
+                       f"chunk {index + 1} fight {number}: monster levels {monsters} around {levels[index]}"
+            print(f"  scale level {levels[index]}; monster levels",
+                  [monsters for _, monsters in run.scales[met_before:]])
         run.shot(f"chunk{index + 1}")
 
     # the ending's first scene plays where the final battle was fought

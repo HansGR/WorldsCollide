@@ -350,8 +350,8 @@ about 50 in the pool.
 | SrBehemoth | the second one arrives as a back attack | same: forced front ✔ (battle type read in the emulator: 1 before, 0 after) |
 | Vargas, Ultros 3 | formation event scripts | already disabled by WC |
 | Ghost Train | Suplex bit | harmless |
-| MagiMaster | Ultima on death can end a chunk | open: keep (classic) or add `-mmnu` to the preset |
-| Wrexsoul | possession / Zinger | open: add `-wnz` to the preset? (the test seeds use it) |
+| MagiMaster | Ultima on death can end a chunk | preset adds `-mmnu` ✔ (decided) |
+| Wrexsoul | possession / Zinger | preset adds `-wnz` ✔ (decided) |
 | any boss | Overcast, Condemned, Dischord carried into the next fight | carried, by decision (§3.5) |
 
 **Audit, done** (`tools/playtest/boss_rush_audit.py`): nine 9-chunk seeds played to
@@ -389,14 +389,28 @@ The design's table follows from characters + espers at 2.5:
 (3 + 3) × 2.5 = 15 at the start, +2 per chunk × 2.5 = +5 levels, (8 + 8) × 2.5 = 40
 before chunk 6.
 
-**Proposal: a chunk-indexed scaling source** — the level is read from a seed-built
-table indexed by the chunk counter. At 7 chunks it reproduces the table exactly
-(15, 20, 25, 30, 35, 40, unscaled). It also (a) lets 5- and 9-chunk runs still span
-15 → 40, which a single 0.5-step factor cannot, and (b) is unaffected by anything
-that changes character or esper counts. It is one more branch in the existing
-scale computation. Literal `-lsce 2.5 -msl 40` remains possible if preferred.
+**Built: a chunk-indexed scaling source** (`-lsbr`, `-hmbr`, `-xgbr LEVEL`, in the
+scaling flag groups, so each excludes the other sources of its kind). The scale
+level is read from a seed-built table indexed by the chunk counter
+(`boss_rush/scaling.py`): LEVEL in the first chunk, rising evenly to the max scale
+level (`-msl`) in the last chunk before the final one, and staying there.
 
-The final chunk stays unscaled by default, as today.
+    level(chunk) = first + (last − first) × chunk / (chunks − 2), rounded half up
+
+| Chunks | Levels (preset: 15 → 40) |
+|---|---|
+| 5 | 15, 23, 32, 40, final 40 |
+| 7 | 15, 20, 25, 30, 35, 40, final 40 (the design's table) |
+| 9 | 15, 19, 22, 26, 29, 33, 36, 40, final 40 |
+
+Check, 5 chunks, second chunk: 15 + 25 × 1/3 = 23.3 → 23. Unlike a per-count
+factor it spans the same range at any length and does not move when characters or
+espers are handed out. The random −1…+2 per monster still applies on top.
+Read in the emulator over whole runs at 5 and 7 chunks
+(`tools/playtest/boss_rush_run.py` asserts it per fight).
+
+The final chunk's two pool bosses fight at the last level; Kefka is not scaled
+(level 71), as in the normal game, unless `-sfb`.
 
 ### 3.8 Affixes
 
@@ -467,9 +481,9 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 |---|---|---|
 | 0 ✔ | ROM available; playtest harness and reference data brought over from `door_rando_ruin_rewrite` (tools only); check the `-sli` overlap on a seed | harness boots a `main` seed |
 | 1 ✔ | `-brush` flag + preset; start in the Coliseum; promoter runs the planned chunks of three bosses; Kefka; ending | `tools/playtest/boss_rush_run.py` plays a seed start to finish (21 battles, then the ending) |
-| 2 (half) | Planner: pool, points, budgets, schedule ✔, spoiler ✔; chunk-indexed scaling still to do | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
+| 2 ✔ | Planner: pool, points, budgets, schedule, spoiler | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
 | 3 ✔ | Carry-over hook (everything carries; the fallen stay down and in the party); per-boss battle setup (Cranes pincer; Chadarnook and SrBehemoth fixes); boss audit | every pool boss passes its arena scenario; statuses seen to carry in the emulator |
-| 2b | Chunk-indexed scaling (§3.7), replacing the borrowed characters + espers scaling | boss levels 15 → 40 across the normal chunks at 5, 7 and 9 chunks |
+| 2b ✔ | Chunk-indexed scaling (§3.7), replacing the borrowed characters + espers scaling | boss levels 15 → 40 across the normal chunks at 5, 7 and 9 chunks |
 | 4 (begun) | Drafts (characters ✔; espers by card; starting spells), +1 character and +1 esper per chunk, skill grants, level sync | roster grows 3 → 9 over a 7-chunk seed |
 | 5a | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1) | the level 15 → 16 and spell-percentage checks hold in the emulator |
 | 5b | Vendors, inn, bookie, trainer, prize vault; economy table; simulator | simulator meets the level and GP targets |
@@ -487,8 +501,7 @@ provisional — two hard bosses, then final Kefka alone (a spare event pack poin
 formation 514) fought in the real final room, from where the script joins the
 game's ending. A game over, with no saves, starts the run again (decided: that is
 the defeat). Not there yet: starting
-spells and the esper draft, every service, and Boss Rush's own scaling (the preset
-borrows characters + espers scaling at 2.5 for now).
+spells and the esper draft, and every service.
 
 ## 5. Testing
 
