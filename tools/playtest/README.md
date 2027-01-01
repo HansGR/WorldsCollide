@@ -22,7 +22,7 @@ in the seed's spoiler log:
 
 ```sh
 python3 wc.py -i <vanilla.smc> -o seed.smc -rush -sl
-python3 tools/playtest/boss_rush_run.py seed.smc [shot_dir]
+python3 tools/playtest/boss_rush_run.py seed.smc [shot_dir]   # also checks Marshal's company against the log, if he is scheduled
 ```
 
 After every chunk but the last it collects the awards: one more character (put

@@ -23,6 +23,7 @@ class BossRushOptions:
     difficulty: str = NORMAL_MODE
     dragons: bool = True                    # dragons join the pool
     phunbaba3: bool = False                 # Phunbaba 3 (BabaBreath) joins the pool
+    marshal_lobos: bool = False             # Marshal keeps his Lobos (-bmkl)
 
 @dataclass
 class Fight:
@@ -51,6 +52,7 @@ class BossRushPlan:
     options: BossRushOptions
     chunks: list = field(default_factory = list)
     candidates: list = field(default_factory = list)    # character ids offered in the opening draft
+    marshal_company: str = None             # the monster Marshal brings two of; his points follow from it
 
     @property
     def fights(self):
@@ -70,6 +72,8 @@ class BossRushPlan:
             names = ", ".join(f"{fight.name} [{fight.points}]" if fight.points else fight.name
                               for fight in chunk.fights)
             lines.append(f"{title:<40} {names}")
+        if any(fight.name == bosses.MARSHAL for fight in self.fights):
+            lines.append(f"{'Marshal brings':<40} {self.marshal_company} x2")
         return lines
 
 def _fight(boss):
@@ -137,8 +141,16 @@ def plan(rng, options = None):
 
     limits = budget.budgets(options.chunks)
 
+    # Marshal's company first: it decides which third of the pool he is in (one monster in
+    # eleven each, as WC rolls it: 4 in 11 easy, 4 in 11 moderate, 3 in 11 hard)
+    if options.marshal_lobos:
+        marshal_company = bosses.MARSHAL_LOBOS
+    else:
+        marshal_company = rng.choice([name for names in bosses.MARSHAL_COMPANY.values() for name in names])
+
     remaining = {points : [] for points in (bosses.EASY, bosses.MODERATE, bosses.HARD)}
-    for boss in bosses.pool(dragons = options.dragons, phunbaba3 = options.phunbaba3):
+    for boss in bosses.pool(dragons = options.dragons, phunbaba3 = options.phunbaba3,
+                            marshal_company = marshal_company):
         remaining[boss.points].append(boss)
 
     # the final gauntlet opens with two hard bosses: hold them back from the normal chunks
@@ -146,7 +158,7 @@ def plan(rng, options = None):
     for boss in reserved:
         remaining[bosses.HARD].remove(boss)
 
-    result = BossRushPlan(options)
+    result = BossRushPlan(options, marshal_company = marshal_company)
     for index, chunk_limits in enumerate(limits):
         result.chunks.append(_draw_chunk(rng, index + 1, chunk_limits, remaining))
 

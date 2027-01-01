@@ -130,8 +130,11 @@ class EnemyFormations():
             rage_id["Retainer"]
         ]
         random_minion = random.choice(possible_minions)
-        self.formations[bosses.name_formation["Marshal"]].enemy_ids[0] = random_minion
-        self.formations[bosses.name_formation["Marshal"]].enemy_ids[1] = random_minion
+        self.set_marshal_minion(random_minion)
+
+    def set_marshal_minion(self, minion):
+        self.formations[bosses.name_formation["Marshal"]].enemy_ids[0] = minion
+        self.formations[bosses.name_formation["Marshal"]].enemy_ids[1] = minion
 
 
     def add_chupon(self):

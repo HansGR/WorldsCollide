@@ -410,6 +410,24 @@ also apply in this mode.
 seeded from the design's examples, "when in doubt 2". I will draft the full table
 for review rather than guess silently.
 
+**Marshal is rated by his company.** WC replaces his two Lobos with two of one
+monster out of eleven (`data/enemy_formations.py`; `-bmkl` keeps the Lobos), and
+the fight is as hard as they are. The planner rolls that monster itself, one in
+eleven each as WC does, before anything else, and rates Marshal by it; the event
+then sets the formation to match, and the spoiler log says who he brings. The
+eleven are cut in thirds by their level in the ordinary game - the one number the
+ROM offers that tracks how late, and so how nasty, a monster is (their HP, attack
+and magic are scaled to the chunk either way; their scripts are not):
+
+| Marshal is | with two of (level in the ordinary game) | chance |
+|---|---|---|
+| easy (1) | Red Wolf (32), PlutoArmor (39), Barb-e (39), Sky Cap (40); or the Lobos under `-bmkl` | 4/11 |
+| moderate (2) | Tap Dancer (43), Covert (44), Ogor (44), Dueller (53) | 4/11 |
+| hard (3) | Fortis (54), Tyranosaur (57), Retainer (59) | 3/11 |
+
+That order is a proxy, not a judgement of each fight: it is `MARSHAL_COMPANY` in
+`boss_rush/bosses.py`, three tuples to move names between.
+
 **Schedule.** For each non-final chunk: draw a total inside the chunk's range, draw
 a composition with that total, draw bosses of those ratings without replacement,
 shuffle the order. For the default 7 chunks the ranges are the design's table
@@ -711,5 +729,6 @@ New, from building phase 1:
   the vault's equipment starts at tier 3; vendors 19-24 stand backstage (§3.2);
   the preset gains `-sli`, `-ssf4` and `-npi`.
 - **Q13.** Decided: the difficulty points in `boss_rush/bosses.py` stand, with
-  Ultros/Chupon moved to easy and Hidon to hard: 13 easy, 24 moderate (all eight
-  dragons among them), 11 hard.
+  Ultros/Chupon moved to easy and Hidon to hard, and Marshal in whichever third
+  his company puts him (§3.6): 13 easy, 23 moderate (all eight dragons among
+  them), 11 hard, plus Marshal.

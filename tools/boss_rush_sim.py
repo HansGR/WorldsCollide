@@ -13,7 +13,8 @@ and reports, next to the design's targets:
 - what the vault offers, and how often each boss is met.
 
 The players are simple: nobody sells anything, nobody wears an Exp. Egg, every boss
-pays what boss_rush.economy expects of it.
+pays what boss_rush.economy expects of it (Marshal with the company of the one seed
+whose tables were built, whatever a simulated run rolls for him).
 """
 import contextlib
 import io

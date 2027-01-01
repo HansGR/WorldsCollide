@@ -104,9 +104,15 @@ class BossRush(Event):
         import random
         options = BossRushOptions(chunks = self.args.boss_rush_chunks,
                                   difficulty = self.args.boss_rush_difficulty,
-                                  phunbaba3 = self.args.shuffle_random_phunbaba3)
+                                  phunbaba3 = self.args.shuffle_random_phunbaba3,
+                                  marshal_lobos = self.args.boss_marshal_keep_lobos)
         self.options = options
         self.plan = boss_rush.plan(random, options)
+
+        # Marshal's company is the plan's: his place in the difficulty budget goes by it
+        if self.plan.marshal_company != boss_rush.bosses.MARSHAL_LOBOS:
+            from constants.rages import rage_id     # (an enemy's id is its rage's)
+            self.enemies.formations.set_marshal_minion(rage_id[self.plan.marshal_company])
 
         # the seed's starting party (-sc1..4) is always among the draft's candidates
         start_party = [reward.id for reward in self.events["Start"].rewards

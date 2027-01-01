@@ -30,6 +30,57 @@ class TestPool(unittest.TestCase):
         self.assertIn("Red Dragon", names())
         self.assertNotIn("Red Dragon", names(dragons = False))
 
+class TestMarshal(unittest.TestCase):
+    COMPANIES = [name for names in bosses.MARSHAL_COMPANY.values() for name in names]
+
+    def test_company_is_the_randomizers_list_in_thirds(self):
+        # (read from the source: importing data.enemy_formations needs a rom)
+        import os, re
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "enemy_formations.py")
+        source = open(path).read()
+        body = source[source.index("def randomize_marshal_minion") : source.index("def set_marshal_minion")]
+        randomized = re.findall(r'rage_id\["(.*?)"\]', body)
+        self.assertEqual(len(randomized), 11)
+        self.assertEqual(sorted(self.COMPANIES), sorted(randomized))
+        self.assertEqual([len(bosses.MARSHAL_COMPANY[points]) for points in (bosses.EASY, bosses.MODERATE, bosses.HARD)],
+                         [4, 4, 3])
+
+    def test_points_follow_the_company(self):
+        self.assertEqual(bosses.marshal_points("Red Wolf"), bosses.EASY)
+        self.assertEqual(bosses.marshal_points("Covert"), bosses.MODERATE)
+        self.assertEqual(bosses.marshal_points("Tyranosaur"), bosses.HARD)
+        self.assertEqual(bosses.marshal_points(bosses.MARSHAL_LOBOS), bosses.EASY)
+        rated = {boss.name : boss.points for boss in bosses.pool(marshal_company = "Retainer")}
+        self.assertEqual(rated[bosses.MARSHAL], bosses.HARD)
+        self.assertEqual(len(rated), len(bosses.pool()))
+
+    def test_plans(self):
+        thirds = {bosses.EASY : 0, bosses.MODERATE : 0, bosses.HARD : 0}
+        met = 0
+        seeds = 2200
+        for seed in range(seeds):
+            planned = plan(random.Random(seed))
+            self.assertIn(planned.marshal_company, self.COMPANIES)
+            thirds[bosses.marshal_points(planned.marshal_company)] += 1
+            fights = [fight for fight in planned.fights if fight.name == bosses.MARSHAL]
+            self.assertLessEqual(len(fights), 1)
+            for fight in fights:
+                met += 1
+                self.assertEqual(fight.points, bosses.marshal_points(planned.marshal_company))
+            self.assertEqual(any("Marshal brings" in line for line in planned.log_lines()), bool(fights))
+        # one monster in eleven each: 4, 4 and 3 elevenths
+        for points, share in ((bosses.EASY, 4 / 11), (bosses.MODERATE, 4 / 11), (bosses.HARD, 3 / 11)):
+            self.assertAlmostEqual(thirds[points] / seeds, share, delta = 0.04)
+        self.assertGreater(met, seeds / 5)
+
+    def test_lobos_kept(self):
+        for seed in range(200):
+            planned = plan(random.Random(seed), BossRushOptions(marshal_lobos = True))
+            self.assertEqual(planned.marshal_company, bosses.MARSHAL_LOBOS)
+            for fight in planned.fights:
+                if fight.name == bosses.MARSHAL:
+                    self.assertEqual(fight.points, bosses.EASY)
+
 class TestBudget(unittest.TestCase):
     def test_default_run_is_the_design_table(self):
         self.assertEqual(budget.budgets(7), budget.DESIGN_BUDGETS)
@@ -220,7 +271,7 @@ class TestPlan(unittest.TestCase):
 
     def test_log_has_a_line_per_chunk(self):
         result = plan(random.Random(0))
-        lines = result.log_lines()
+        lines = [line for line in result.log_lines() if line.startswith("Chunk ")]
         self.assertEqual(len(lines), len(result.chunks))
         self.assertIn("(final)", lines[-1])
 

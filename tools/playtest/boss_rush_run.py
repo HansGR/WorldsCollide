@@ -89,6 +89,17 @@ def planned_packs(log_path):
         chunks.append([FINAL_KEFKA_PACK if name == "Kefka (Final)" else name_pack[name] for name in names])
     return chunks
 
+MARSHAL_FORMATION = 4       # data.bosses.name_formation["Marshal"]
+FORMATION_ENEMIES, FORMATION_SIZE = 0xf6200, 15     # per formation: mold, slots, six enemy ids ...
+
+def planned_marshal(log_path):
+    """The monster Marshal brings two of, if the log schedules him."""
+    for line in open(log_path):
+        match = re.match(r"Marshal brings\s+(.*) x2", line)
+        if match:
+            return match.group(1)
+    return None
+
 def planned_roster(log_path):
     """(starting spells {character : [spell ids]}, skills granted after each chunk [{name : count}])"""
     from constants.spells import spell_id
@@ -453,6 +464,13 @@ def main():
     starting_spells, skills = planned_roster(os.path.splitext(rom_path)[0] + ".txt")
 
     run = Run(rom_path, shots)
+    company = planned_marshal(os.path.splitext(rom_path)[0] + ".txt")
+    if company is not None:
+        from constants.rages import rage_id     # (an enemy's id is its rage's)
+        start = FORMATION_ENEMIES + FORMATION_SIZE * MARSHAL_FORMATION + 2
+        assert list(run.rom[start : start + 2]) == [rage_id[company]] * 2, \
+               f"Marshal's company is {list(run.rom[start : start + 2])}, planned {company} ({rage_id[company]})"
+        print(f"Marshal brings {company} x2, as planned")
     run.h.boot_to_game_start()
     run.h.run(600)
     assert run.h.map_id == COLISEUM, f"the game starts on map {run.h.map_id:#x}, not in the coliseum"
