@@ -24,7 +24,9 @@ DEFAULT_FLAGS = [
     ["-wnz"],           # nor does anyone hide inside the party
     ["-be"],
     ["-nosaves"],
-    ["-ssf4"],
+    ["-ssf4"],          # vendors buy at a quarter
+    ["-sli"],           # and sell what they have once
+    ["-npi"],           # everything has its price
 ]
 
 def name():

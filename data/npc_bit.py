@@ -155,6 +155,9 @@ POLTRGEIST_STATUE_KEFKA_TOWER = 0x6b2
 BOSS_RUSH_ESPER_PEDESTAL = 0x6d0    # first of 8: the magicite offered in the opening draft
 BOSS_RUSH_LEVEL_SYNC_OFF = 0x6d8    # not an npc's: set when the reserves are not to be levelled up
 BOSS_RUSH_MAGITEK_UPGRADE = 0x6d9   # the advanced magitek abilities are unlocked (battle/magitek_upgrade.py)
+BOSS_RUSH_VENDORS = 0x6da           # first of 8: the vendors who arrive after the first chunk won, the second ...
+BOSS_RUSH_PRIZE_WAITING = 0x6e2     # not an npc's: the vault holds a prize not yet chosen
+BOSS_RUSH_SCOUTED = 0x6e3           # not an npc's: the bookie has been paid for the next chunk
 
 def byte(npc_bit):
     return npc_bit // 8

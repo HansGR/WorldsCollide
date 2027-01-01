@@ -23,7 +23,44 @@ class BossRush(Event):
     # the upper floor, left and right of the promoter; the party looks at them from the row below
     ESPER_PEDESTALS = [(17, 5), (18, 5), (19, 5), (20, 5), (26, 5), (27, 5), (28, 5), (29, 5)]
     MANAGER_X, MANAGER_Y = 20, 11   # changes the lineup
-    TRAINER_X, TRAINER_Y = 26, 11   # keeps the reserves level with the roster
+
+    # the coliseum's back room, on a copy of its map: a map shows 32 npcs at most, and the
+    # hall's own (promoter, manager, magicite, vendors) come close to that
+    BACKSTAGE = 0x19e
+    HALL_DOOR = (28, 2)             # in the hall, to the back room
+    HALL_DOOR_FRONT = (28, 4)
+    BACKSTAGE_DOOR = (48, 21)       # in the back room, to the hall
+    BACKSTAGE_X, BACKSTAGE_Y = 48, 20
+    INNKEEPER = (52, 16)            # behind the counter
+    INN_FRONT = (52, 18)
+    BOOKIE = (44, 17)
+    VAULT_KEEPER = (46, 16)
+    TRAINER = (55, 18)              # sells lessons, and keeps the reserves level with the roster
+
+    # where the vendors stand, in the order they arrive: (x, y, facing).  The game draws 24 sprites
+    # on a map, the party's four among them: the hall has room for its promoter, its manager and
+    # 18 vendors, and whoever arrives after that sets up backstage
+    HALL_STALLS = [
+        (18, 10, direction.DOWN), (19, 10, direction.DOWN),     # behind the counters
+        (27, 10, direction.DOWN), (28, 10, direction.DOWN),
+        (17, 13, direction.RIGHT), (29, 13, direction.LEFT),    # by the walls
+        (17, 7, direction.RIGHT), (29, 7, direction.LEFT),
+        (21, 13, direction.RIGHT), (25, 13, direction.LEFT),    # the arrivals: at the foot of the stairs,
+        (21, 7, direction.RIGHT), (25, 7, direction.LEFT),      # at their head,
+        (17, 5, direction.DOWN), (29, 5, direction.DOWN),       # and where the magicite stood
+        (19, 5, direction.DOWN), (27, 5, direction.DOWN),       # (not in front of the doors)
+        (20, 5, direction.DOWN), (26, 5, direction.DOWN),
+    ]
+    BACKSTAGE_STALLS = [
+        (49, 16, direction.DOWN), (45, 16, direction.DOWN), (47, 16, direction.DOWN),
+        (44, 18, direction.RIGHT), (47, 8, direction.RIGHT), (47, 10, direction.RIGHT),    # (the last: among the beds)
+    ]
+    EMPTIED_TOWN = 0x155            # Thamasa after the fire: 30 npcs
+    VENDOR_LOOKS = [(19, 1), (24, 1), (23, 0), (27, 1), (20, 0), (38, 0), (14, 1), (37, 0),    # (sprite, palette)
+                    (39, 1), (52, 1), (19, 0), (62, 4), (36, 3), (30, 1), (37, 1), (24, 0)]
+
+    # dialogs of scenes no boss rush reaches (the opera and the deal with its gambler): the mode's own to use
+    SPARE_DIALOGS = range(1157, 1300)
 
     ARENA_BACKGROUND = 0x1c         # the battle background of the coliseum's own matches
 
@@ -45,7 +82,15 @@ class BossRush(Event):
                 field.SetEventWord(event_word.BOSS_RUSH_FIGHT, 0),
                 field.ClearEventBit(npc_bit.BOSS_RUSH_LEVEL_SYNC_OFF),
                 field.ClearEventBit(npc_bit.BOSS_RUSH_MAGITEK_UPGRADE),
+                field.ClearEventBit(npc_bit.BOSS_RUSH_PRIZE_WAITING),
+                field.ClearEventBit(npc_bit.BOSS_RUSH_SCOUTED),
+                field.SetEventWord(event_word.BOSS_RUSH_SPARRING, 0),
+                field.SetEventWord(event_word.BOSS_RUSH_STUDY, 0),
             )
+            for arrival in range(8):
+                space.write(
+                    field.ClearEventBit(npc_bit.BOSS_RUSH_VENDORS + arrival),
+                )
             for index in range(ESPER_CANDIDATES):
                 space.write(
                     field.SetEventBit(npc_bit.BOSS_RUSH_ESPER_PEDESTAL + index),
@@ -60,6 +105,7 @@ class BossRush(Event):
         options = BossRushOptions(chunks = self.args.boss_rush_chunks,
                                   difficulty = self.args.boss_rush_difficulty,
                                   phunbaba3 = self.args.shuffle_random_phunbaba3)
+        self.options = options
         self.plan = boss_rush.plan(random, options)
 
         # the seed's starting party (-sc1..4) is always among the draft's candidates
@@ -70,12 +116,22 @@ class BossRush(Event):
 
         self.roster = self.roster_plan(random)
 
+        self.dialogs.release_dialogs(self.SPARE_DIALOGS)
+
         self.packs_mod()
+        self.economy = self.economy_plan(random)    # (after the packs: it reads what the fights pay)
         self.hall_mod()
+        self.backstage_mod()
+        self.prices_mod()
         self.starting_spells_mod()
         self.esper_draft_mod()
         self.lineup_mod()
         self.level_sync_mod()
+        self.vendors_mod()
+        self.trainer_mod()
+        self.inn_mod()
+        self.bookie_mod()
+        self.vault_mod()
         self.awards_mod()
         self.promoter_mod()
         self.opening_mod()
@@ -91,6 +147,65 @@ class BossRush(Event):
         characters = list(range(self.characters.CHARACTER_COUNT))
         return boss_rush.roster(rng, self.args.boss_rush_chunks, characters, espers, spells,
                                 spell_learners = characters[:-2])   # gogo and umaro learn none
+
+    def economy_plan(self, rng):
+        from boss_rush import economy
+        return economy.economy(rng, self.plan, **self.economy_tables())
+
+    def economy_tables(self):
+        """What the economy's planner needs of this seed (tools/boss_rush_sim.py rolls many runs on them)."""
+        from boss_rush import economy, vendors
+        from boss_rush.scaling import chunk_levels
+        from args.boss_rush import FIRST_CHUNK_LEVEL
+        from constants.items import id_name
+        from data import level_cap
+        from data.item import Item
+        from data.shop_item_tiers import tiers
+
+        # the game's table: entry i is the experience from level i + 1 to i + 2, divided by 8
+        experience = economy.Experience({
+            level : 8 * self.rom.get_short(level_cap.EXP_TABLE_START + 2 * (level - 1))
+            for level in range(1, level_cap.EXP_TABLE_COUNT + 1)})
+
+        first_level = self.args.level_scaling_boss_rush or FIRST_CHUNK_LEVEL
+        levels = chunk_levels(self.args.boss_rush_chunks, first_level, self.args.max_scale_level)
+
+        kinds = {
+            Item.WEAPON : vendors.WEAPON, Item.SHIELD : vendors.SHIELD, Item.HELMET : vendors.HELMET,
+            Item.ARMOR : vendors.ARMOR, Item.RELIC : vendors.RELIC, Item.TOOL : vendors.TOOL, Item.ITEM : vendors.ITEM,
+        }
+        tier_of = {item : tier for kind_tiers in tiers if kind_tiers
+                   for tier, items in enumerate(kind_tiers) for item in items}
+        excluded = set(self.shops.excluded_items())
+        catalog = [vendors.Ware(item.id, id_name[item.id], kinds[item.type], tier_of.get(item.id, 0), item.price)
+                   for item in self.items.items if item.id not in excluded and item.id in id_name]
+
+        magic_points_start = 0x1fb400   # a byte for each of the first 512 formations
+        scaled = bool(self.args.xp_gp_scaling_boss_rush)
+        def pay(fight, level):
+            # what a fight is expected to pay at a monster level: an estimate, from the monsters
+            # it opens with (a few bosses bring more; some are not scaled at all)
+            if fight.pack is None or fight.name == FINAL_KEFKA:
+                return economy.Rewards()
+            formation_id = self.enemies.packs.packs[fight.pack].formations[0]
+            formation = self.enemies.formations.formations[formation_id]
+            totals = []
+            for stat, multiplier in (("exp", self.args.xp_mult), ("gold", self.args.gp_mult)):
+                total = 0
+                for enemy_id in formation.enemies():
+                    enemy = self.enemies.enemies[enemy_id]
+                    value = getattr(enemy, stat)
+                    if scaled and enemy.level:
+                        value = min(value // enemy.level * level, 2 ** 16 - 1)
+                    total += min(value * multiplier, 2 ** 16 - 1)
+                totals.append(int(total))
+            magic_points = 0
+            if formation_id < 512:
+                magic_points = min(self.rom.get_byte(magic_points_start + formation_id) * self.args.mp_mult, 255)
+            return economy.Rewards(totals[0], totals[1], magic_points)
+
+        return {"levels" : levels, "start_level" : self.args.start_level, "experience" : experience,
+                "pay" : pay, "catalog" : catalog}
 
     DIALOG_WIDTH = 219      # pixels of text a dialog window holds on a line
     DIALOG_LINES = 4
@@ -168,6 +283,7 @@ class BossRush(Event):
                 field.RecruitCharacter(candidate),  # recruited for now, so the menu shows them complete
             ]
         src += [
+            field.AddGP(self.economy.starting_gp),
             field.AddCharacterToParty(host, 1),
             field.SetParty(1),
             field.RefreshEntities(),
@@ -398,6 +514,236 @@ class BossRush(Event):
         space = Write(Bank.C0, src, "boss rush level the bench")
         self.level_bench = space.start_address + START_ADDRESS_SNES
 
+    def backstage_mod(self):
+        # the back room is the same room on another map: its door in the hall leads there and back
+        from data.map_event import MapEvent
+        self.maps.properties[self.BACKSTAGE].data = list(self.maps.properties[self.COLISEUM].data)
+        self.maps.properties[self.BACKSTAGE].name_index = self.maps.properties[self.COLISEUM].name_index
+        self.maps.properties[self.BACKSTAGE].song = self.maps.properties[self.COLISEUM].song
+
+        self.maps.delete_short_exit(self.COLISEUM, *self.HALL_DOOR)
+        doors = (
+            (self.COLISEUM, self.HALL_DOOR, self.BACKSTAGE, direction.UP, (self.BACKSTAGE_X, self.BACKSTAGE_Y)),
+            (self.BACKSTAGE, self.BACKSTAGE_DOOR, self.COLISEUM, direction.DOWN, self.HALL_DOOR_FRONT),
+        )
+        for map_id, door, destination, facing, arrival in doors:
+            src = [
+                field.FadeLoadMap(destination, facing, default_music = True,
+                                  x = arrival[0], y = arrival[1], fade_in = True),
+                field.Return(),
+            ]
+            space = Write(Bank.CC, src, f"boss rush door {map_id:#x} to {destination:#x}")
+
+            event = MapEvent()
+            event.x, event.y = door
+            event.event_address = space.start_address - EVENT_CODE_START
+            self.maps.add_event(map_id, event)
+
+    def _staff(self, map_id, position, facing, look, src, name):
+        # somebody of the tournament's staff, and what they do when spoken to
+        space = Write(Bank.CC, src, f"boss rush {name}")
+        staff = NPC()
+        staff.x, staff.y = position
+        staff.direction = facing
+        staff.sprite, staff.palette = look
+        staff.set_event_address(space.start_address)
+        return staff, self.maps.append_npc(map_id, staff)
+
+    SCOUTING, SPARRING, STUDY, INN = range(4)   # the rows of the price table
+
+    def prices_mod(self):
+        # what the staff charge rises chunk by chunk: the prices are a table in the rom, a row for
+        # each service and a column for each chunk, read with the chunk counter by two routines:
+        #   price: the number a dialog shows for "<GP>"
+        #   pay: take the price from the party's gp, or set NOT_ENOUGH_GP and take nothing
+        # (argument of both: the offset of the service's row)
+        from memory.space import START_ADDRESS_SNES
+        chunks = len(self.economy.chunks)
+        services = ("scouting", "sparring", "study", "inn")
+        table = []
+        for service in services:
+            for chunk in self.economy.chunks:
+                table += getattr(chunk.prices, service).to_bytes(3, "little")
+        space = Write(Bank.F0, table, "boss rush prices")
+        price_table = space.start_address_snes
+        self.price_row = lambda service: service * chunks * 3
+
+        space = Write(Bank.C0, [
+            asm.JSR(0x02e5, asm.ABS),       # $22-$25 to decimal digits, for the dialog's number
+            asm.RTL(),
+        ], "boss rush number to digits")
+        to_digits = space.start_address + START_ADDRESS_SNES
+
+        chunk_counter = event_word.address(event_word.BOSS_RUSH_CHUNK)
+        gp = 0x1860                         # 3 bytes
+        number = 0x22                       # 4 bytes of scratch the digits are taken from
+        not_enough = 1 << event_bit.bit(event_bit.NOT_ENOUGH_GP)
+        not_enough_address = event_bit.address(event_bit.NOT_ENOUGH_GP)
+
+        def price_to_x():
+            # x = row + 3 * chunks won
+            return [
+                asm.PHP(),
+                asm.A8(),
+                asm.XY16(),
+                asm.LDA(chunk_counter, asm.ABS),
+                asm.ASL(),
+                asm.CLC(),
+                asm.ADC(chunk_counter, asm.ABS),
+                asm.CLC(),
+                asm.ADC(field.LongCall.ARG_ADDRESS, asm.DIR),
+                asm.A16(),
+                asm.AND(0x00ff, asm.IMM16),
+                asm.TAX(),
+            ]
+
+        src = price_to_x() + [
+            asm.LDA(price_table, asm.LNG_X),
+            asm.STA(number, asm.DIR),
+            asm.LDA(price_table + 2, asm.LNG_X),
+            asm.AND(0x00ff, asm.IMM16),
+            asm.STA(number + 2, asm.DIR),
+            asm.A8(),
+            asm.JSL(to_digits),
+            asm.PLP(),
+            asm.RTL(),
+        ]
+        space = Write(Bank.F0, src, "boss rush price")
+        self.price = space.start_address_snes
+
+        src = price_to_x() + [
+            asm.A8(),
+            asm.LDA(gp + 2, asm.ABS),
+            asm.CMP(price_table + 2, asm.LNG_X),
+            asm.BLT("SHORT"),
+            asm.BNE("PAY"),
+            asm.A16(),
+            asm.LDA(gp, asm.ABS),
+            asm.CMP(price_table, asm.LNG_X),
+            asm.BLT("SHORT"),
+
+            "PAY",
+            asm.A16(),
+            asm.LDA(gp, asm.ABS),
+            asm.SEC(),
+            asm.SBC(price_table, asm.LNG_X),
+            asm.STA(gp, asm.ABS),
+            asm.A8(),
+            asm.LDA(gp + 2, asm.ABS),
+            asm.SBC(price_table + 2, asm.LNG_X),
+            asm.STA(gp + 2, asm.ABS),
+            asm.LDA(not_enough, asm.IMM8),
+            asm.TRB(not_enough_address, asm.ABS),
+            asm.PLP(),
+            asm.RTL(),
+
+            "SHORT",
+            asm.A8(),
+            asm.LDA(not_enough, asm.IMM8),
+            asm.TSB(not_enough_address, asm.ABS),
+            asm.PLP(),
+            asm.RTL(),
+        ]
+        space = Write(Bank.F0, src, "boss rush pay")
+        self.pay = space.start_address_snes
+
+        # the item a dialog names for "<item>" (argument: the item)
+        src = [
+            asm.LDA(field.LongCall.ARG_ADDRESS, asm.DIR),
+            asm.STA(0x0583, asm.ABS),
+            asm.RTL(),
+        ]
+        space = Write(Bank.F0, src, "boss rush dialog item")
+        self.dialog_item = space.start_address_snes
+
+    def _pay_src(self, service, no_gp):
+        # charge the service's price of the moment; on to no_gp if the party cannot pay it
+        return [
+            field.LongCall(self.pay, self.price_row(service)),
+            field.BranchIfEventBitSet(event_bit.NOT_ENOUGH_GP, no_gp),
+        ]
+
+    def _no_gp_src(self, no_gp):
+        import data.dialog_id as dialog_id
+        return [
+            no_gp,
+            field.ClearEventBit(event_bit.NOT_ENOUGH_GP),
+            field.Dialog(dialog_id.NOT_ENOUGH_GP),
+            field.Return(),
+        ]
+
+    def _by_chunk_src(self, label, src_of, first = 0):
+        # run the script of the chunks won so far: src_of(chunks won) for first, first + 1 ...
+        chunks = range(first, len(self.economy.chunks))
+        src = []
+        for won in chunks[:-1]:
+            src += [
+                field.BranchIfEventWordLess(event_word.BOSS_RUSH_CHUNK, won + 1, f"{label}_{won}"),
+            ]
+        for won in reversed(chunks):    # (the last falls through)
+            src += [
+                f"{label}_{won}",
+                src_of(won),
+                field.Return(),
+            ]
+        return src
+
+    def vendors_mod(self):
+        from data.shop import Shop
+        from boss_rush import vendors
+        shop_type = {
+            vendors.WEAPONS : Shop.WEAPON, vendors.ARMORS : Shop.ARMOR, vendors.RELICS : Shop.RELIC,
+            vendors.ITEMS : Shop.ITEM, vendors.MIXED : Shop.VENDOR,
+        }
+        # with limited inventory (-sli) a shop's stock is kept in save ram: the shops given one
+        limited = getattr(self.shops, "limited_shop_sram", {})
+        shops = [shop for shop in self.shops.shops if not limited or shop.id in limited]
+        shops.sort(key = lambda shop: limited.get(shop.id, shop.id))
+
+        stalls = [(self.COLISEUM, stall) for stall in self.HALL_STALLS]
+        stalls += [(self.BACKSTAGE, stall) for stall in self.BACKSTAGE_STALLS]
+
+        self.vendor_shops = []
+        for index, vendor in enumerate(self.economy.vendors):
+            shop = shops[index]
+            shop.clear()
+            shop.type = shop_type[vendor.kind]
+            shop.price_modifier = Shop.NORMAL_PRICES
+            for ware, count in vendor.stock:
+                shop.append(ware.id)
+            if limited:
+                counts = [count for ware, count in vendor.stock]
+                self.shops.pack_sizes[shop.id] = counts + [0] * (Shop.ITEM_CAPACITY - len(counts))
+            self.vendor_shops.append(shop.id)
+
+            map_id, (x, y, facing) = stalls[index]
+            src = [
+                field.InvokeShop(shop.id),
+                field.Return(),
+            ]
+            look = self.VENDOR_LOOKS[index % len(self.VENDOR_LOOKS)]
+            stall, stall_id = self._staff(map_id, (x, y), facing, look, src, f"vendor {index + 1}")
+            if vendor.opens > 0:
+                # not there before the chunk they arrive after is won
+                arrival = npc_bit.BOSS_RUSH_VENDORS + vendor.opens - 1
+                stall.event_byte = npc_bit.event_byte(arrival)
+                stall.event_bit = npc_bit.event_bit(arrival)
+
+    def trainer_mod(self):
+        # lessons for the party in the ring, so many to a run; and the say over the reserves
+        from boss_rush import economy
+
+        menu_dialog = self._dialog(
+            "TRAINER: Sparring is experience for your side in the ring, study is magic points.",
+            choices = ("Sparring", "Study", "About the reserves", "Not now"))
+        sparring_dialog = self._dialog(
+            "TRAINER: A bout with me is a level's worth to anybody your next opponents' size. <GP> GP.",
+            choices = ("Yes", "No"))
+        study_dialog = self._dialog(
+            f"TRAINER: An evening with the books: {economy.STUDY_MAGIC_POINTS} magic points each. <GP> GP.",
+            choices = ("Yes", "No"))
+        done_dialog = self._dialog("TRAINER: Good work. You will feel it in the ring.")
+        taught_dialog = self._dialog("TRAINER: I have taught you all I can of that.")
         on_dialog = self._dialog(
             "TRAINER: Every round I train your reserves up to the roster's average level.",
             choices = ("Keep at it", "Leave them be"))
@@ -405,64 +751,44 @@ class BossRush(Event):
             "TRAINER: Your reserves are on their own, as you asked.",
             choices = ("Good", "Train them again"))
 
-        # lessons for the party in the ring (prices: boss_rush/services.py, placeholders)
-        from boss_rush.services import LESSON_PRICE, STUDY_MAGIC_POINTS, lesson_experience
-        from boss_rush.scaling import chunk_levels
-        from args.boss_rush import FIRST_CHUNK_LEVEL
-        from data import level_cap
-        import data.dialog_id as dialog_id
-
-        def experience_to_next_level(level):
-            # the game's table: entry i is the experience from level i + 1 to i + 2, divided by 8
-            level = min(level, level_cap.EXP_TABLE_COUNT)
-            return 8 * self.rom.get_short(level_cap.EXP_TABLE_START + 2 * (level - 1))
-        first_level = self.args.level_scaling_boss_rush or FIRST_CHUNK_LEVEL
-        levels = chunk_levels(self.args.boss_rush_chunks, first_level, self.args.max_scale_level)
-        self.lesson_experience = lesson_experience(levels, experience_to_next_level)
-
-        menu_dialog = self._dialog(
-            f"TRAINER: A lesson is {LESSON_PRICE} GP. Sparring is experience for all of you, "
-            f"study is magic points.",
-            choices = ("Sparring", "Study", "About the reserves", "Not now"))
-        done_dialog = self._dialog("TRAINER: Good work. You will feel it in the ring.")
-
+        def sparring_src(won):
+            return [
+                field.GrantExperience(self.economy.chunks[won].sparring_experience),
+                field.Branch("DONE"),
+            ]
         src = [
             field.DialogBranch(menu_dialog, dest1 = "SPAR", dest2 = "STUDY", dest3 = "RESERVES", dest4 = field.RETURN),
 
             "SPAR",
-            field.RemoveGP(LESSON_PRICE),
-            field.BranchIfEventBitSet(event_bit.NOT_ENOUGH_GP, "NO_GP"),
-        ]
-        for won, amount in enumerate(self.lesson_experience[:-1]):
-            src += [
-                field.BranchIfEventWordLess(event_word.BOSS_RUSH_CHUNK, won + 1, f"SPAR_{won}"),
-            ]
-        src += [
-            f"SPAR_{len(self.lesson_experience) - 1}",
-            field.GrantExperience(self.lesson_experience[-1]),
-            field.Branch("DONE"),
-        ]
-        for won, amount in enumerate(self.lesson_experience[:-1]):
-            src += [
-                f"SPAR_{won}",
-                field.GrantExperience(amount),
-                field.Branch("DONE"),
-            ]
-        src += [
+            field.BranchIfEventWordLess(event_word.BOSS_RUSH_SPARRING, economy.SPARRING_LESSONS, "SPAR_OFFER"),
+            field.Dialog(taught_dialog),
+            field.Return(),
+            "SPAR_OFFER",
+            field.LongCall(self.price, self.price_row(self.SPARRING)),
+            field.DialogBranch(sparring_dialog, dest1 = "SPAR_PAY", dest2 = field.RETURN),
+            "SPAR_PAY",
+            self._pay_src(self.SPARRING, "NO_GP"),
+            field.IncrementEventWord(event_word.BOSS_RUSH_SPARRING),
+            self._by_chunk_src("SPAR", sparring_src),
+
             "STUDY",
-            field.RemoveGP(LESSON_PRICE),
-            field.BranchIfEventBitSet(event_bit.NOT_ENOUGH_GP, "NO_GP"),
-            field.GrantMagicPoints(STUDY_MAGIC_POINTS),
+            field.BranchIfEventWordLess(event_word.BOSS_RUSH_STUDY, economy.STUDY_LESSONS, "STUDY_OFFER"),
+            field.Dialog(taught_dialog),
+            field.Return(),
+            "STUDY_OFFER",
+            field.LongCall(self.price, self.price_row(self.STUDY)),
+            field.DialogBranch(study_dialog, dest1 = "STUDY_PAY", dest2 = field.RETURN),
+            "STUDY_PAY",
+            self._pay_src(self.STUDY, "NO_GP"),
+            field.IncrementEventWord(event_word.BOSS_RUSH_STUDY),
+            field.GrantMagicPoints(economy.STUDY_MAGIC_POINTS),
 
             "DONE",
             field.PlaySoundEffect(141),
             field.Dialog(done_dialog),
             field.Return(),
 
-            "NO_GP",
-            field.ClearEventBit(event_bit.NOT_ENOUGH_GP),
-            field.Dialog(dialog_id.NOT_ENOUGH_GP),
-            field.Return(),
+            self._no_gp_src("NO_GP"),
 
             "RESERVES",
             field.BranchIfEventBitSet(npc_bit.BOSS_RUSH_LEVEL_SYNC_OFF, "IS_OFF"),
@@ -476,15 +802,122 @@ class BossRush(Event):
             field.ClearEventBit(npc_bit.BOSS_RUSH_LEVEL_SYNC_OFF),
             field.Return(),
         ]
-        space = Write(Bank.CC, src, "boss rush trainer")
+        self._staff(self.BACKSTAGE, self.TRAINER, direction.DOWN, (59, 1), src, "trainer")
 
-        trainer = NPC()
-        trainer.x, trainer.y = self.TRAINER_X, self.TRAINER_Y
-        trainer.direction = direction.DOWN
-        trainer.sprite = 59
-        trainer.palette = 1
-        trainer.set_event_address(space.start_address)
-        self.maps.append_npc(self.COLISEUM, trainer)
+    def inn_mod(self):
+        # a night for the whole roster, whoever is in the party
+        inn_dialog = self._dialog(
+            "INNKEEPER: <GP> GP, and your whole roster sleeps like champions.",
+            choices = ("Stay the night", "No"))
+        src = [
+            field.LongCall(self.price, self.price_row(self.INN)),
+            field.DialogBranch(inn_dialog, dest1 = "STAY", dest2 = field.RETURN),
+            "STAY",
+            self._pay_src(self.INN, "NO_GP"),
+            field.FadeOutScreen(),
+            field.WaitForFade(),
+        ]
+        for character in range(self.characters.CHARACTER_COUNT):
+            src += [
+                field.RemoveStatusEffects(character, 0xffff & ~(field.Status.MAGITEK | field.Status.DOG_BLOCK)),
+                field.RestoreHp(character, 0x7f),   # all of it
+                field.RestoreMp(character, 0x7f),
+            ]
+        src += [
+            field.StartSong(0xb8),                  # nighty night, once
+            field.WaitForSong(),
+            field.LoadMap(self.BACKSTAGE, direction.UP, default_music = True,
+                          x = self.INN_FRONT[0], y = self.INN_FRONT[1], fade_in = True),
+            field.Return(),
+
+            self._no_gp_src("NO_GP"),
+        ]
+        self._staff(self.BACKSTAGE, self.INNKEEPER, direction.DOWN, (54, 1), src, "innkeeper")
+
+    def bookie_mod(self):
+        # the names of the next three, in the order they are fought, for a price; told again for nothing
+        offer_dialog = self._dialog(
+            "BOOKIE: Psst. The next three names on the card, in order. <GP> GP, and you never saw me.",
+            choices = ("Deal", "No"))
+
+        def card_src(won):
+            chunk = self.plan.chunks[won]
+            names = [fight.name for fight in chunk.fights]
+            title = "The final" if chunk.final else f"Round {chunk.number}"
+            card_dialog = self._dialog(
+                f"BOOKIE: {title}. First {names[0]}, then {', '.join(names[1:-1])}, and {names[-1]} to finish.")
+            return [
+                field.Dialog(card_dialog),
+            ]
+        src = [
+            field.BranchIfEventBitSet(npc_bit.BOSS_RUSH_SCOUTED, "CARD"),
+            field.LongCall(self.price, self.price_row(self.SCOUTING)),
+            field.DialogBranch(offer_dialog, dest1 = "DEAL", dest2 = field.RETURN),
+            "DEAL",
+            self._pay_src(self.SCOUTING, "NO_GP"),
+            field.SetEventBit(npc_bit.BOSS_RUSH_SCOUTED),
+            "CARD",
+            self._by_chunk_src("CARD", card_src),
+
+            self._no_gp_src("NO_GP"),
+        ]
+        self._staff(self.BACKSTAGE, self.BOOKIE, direction.RIGHT, (49, 3), src, "bookie")
+
+    def _prize_src(self, prize, item_dialog, done_dialog):
+        from boss_rush import economy
+        if prize.kind == economy.EQUIPMENT_PRIZE:
+            return [
+                field.AddItem(prize.ware.id, sound_effect = True),
+                field.LongCall(self.dialog_item, prize.ware.id),
+                field.Dialog(item_dialog),
+            ]
+        if prize.kind == economy.EXPERIENCE_PRIZE:
+            src = [field.GrantExperience(prize.amount)]
+        elif prize.kind == economy.GP_PRIZE:
+            src = [field.AddGP(prize.amount)]
+        elif prize.kind == economy.MAGIC_POINTS_PRIZE:
+            src = [field.GrantMagicPoints(prize.amount)]
+        else:
+            src = [field.AddItems(ware.id, count) for ware, count in prize.items]
+        return src + [
+            field.PlaySoundEffect(141),
+            field.Dialog(done_dialog),
+        ]
+
+    def vault_mod(self):
+        # one of three prizes after each chunk but the last; what is not chosen by the next chunk is gone
+        empty_dialog = self._dialog("VAULT KEEPER: The vault opens for winners. Win a round and come back.")
+        item_dialog = self.dialogs.allocate_dialog("<line><     >Received “<item>”!<end>")
+        done_dialog = self._dialog("VAULT KEEPER: Yours, fair and square.")
+
+        def offer_src(won):
+            prizes = self.economy.chunks[won - 1].prizes
+            text = "VAULT KEEPER: One of these is yours, winner."
+            for prize in prizes:
+                if prize.items:
+                    text += f"<line>Supplies: {prize.contents()}."
+                    break
+            offer_dialog = self._dialog(text, choices = [prize.text() for prize in prizes] + ["Not yet"])
+            labels = [f"PRIZE_{won}_{index}" for index in range(len(prizes))]
+            src = [
+                field.DialogBranch(offer_dialog, *labels, field.RETURN),
+            ]
+            for label, prize in zip(labels, prizes):
+                src += [
+                    label,
+                    field.ClearEventBit(npc_bit.BOSS_RUSH_PRIZE_WAITING),
+                    self._prize_src(prize, item_dialog, done_dialog),
+                    field.Return(),
+                ]
+            return src
+        src = [
+            field.BranchIfEventBitSet(npc_bit.BOSS_RUSH_PRIZE_WAITING, "OFFER"),
+            field.Dialog(empty_dialog),
+            field.Return(),
+            "OFFER",
+            self._by_chunk_src("OFFER", offer_src, first = 1),
+        ]
+        self._staff(self.BACKSTAGE, self.VAULT_KEEPER, direction.DOWN, (23, 0), src, "vault keeper")
 
     def _recruit_next_mod(self):
         # the first character of the seed's order who is not on the roster yet joins it
@@ -549,7 +982,15 @@ class BossRush(Event):
         self.awards = []
         for index, esper in enumerate(self.roster.espers):
             grants = {skill : count for skill, count in self.roster.skills[index].items() if count}
-            src = []
+            purse = self.economy.chunks[index].purse
+            src = [
+                field.AddGP(purse.gp),
+                field.GrantExperience(purse.experience),
+                field.GrantMagicPoints(purse.magic_points),
+                field.SetEventBit(npc_bit.BOSS_RUSH_PRIZE_WAITING),     # the vault has new offers,
+                field.ClearEventBit(npc_bit.BOSS_RUSH_SCOUTED),         # the bookie a new card,
+                field.SetEventBit(npc_bit.BOSS_RUSH_VENDORS + index),   # and new vendors set up shop
+            ]
             for skill, count in grants.items():
                 if skill == MAGITEK:
                     src += [
@@ -599,6 +1040,10 @@ class BossRush(Event):
         # empty the house: the tournament brings its own staff
         self.maps.clear_npcs(self.COLISEUM)
 
+        # the rom has room for a few npcs more than the game came with, not for the tournament's
+        # crowd: a town nobody can reach gives up its people
+        self.maps.clear_npcs(self.EMPTIED_TOWN)
+
         # nobody leaves before the final
         self.maps.delete_long_exit(self.COLISEUM, *self.HALL_EXIT)
 
@@ -620,8 +1065,12 @@ class BossRush(Event):
 
         fight = "FIGHT"
         src = [
+            field.BranchIfEventBitClear(npc_bit.BOSS_RUSH_PRIZE_WAITING, "ASK"),
+            field.Dialog(self.prize_waiting_dialog),
+            "ASK",
             field.DialogBranch(ask_dialog, dest1 = fight, dest2 = field.RETURN),
             fight,
+            field.ClearEventBit(npc_bit.BOSS_RUSH_PRIZE_WAITING),
         ]
 
         # each battle is told its place in the chunk, so the party's condition carries between them
@@ -646,9 +1095,11 @@ class BossRush(Event):
             ]
             return src
 
+        purse = self.economy.chunks[chunk.number - 1].purse
         won_dialog = self._dialog(
             f"PROMOTER: Round {chunk.number} is yours!<line>"
-            f"Catch your breath. The next is worse.")
+            f"The purse: {purse.gp} GP, {purse.experience} Exp. each and {purse.magic_points} magic points.<line>"
+            f"A prize waits in the vault backstage, and new vendors have come.")
         for fight, code in zip(chunk.fights, codes):
             src += [
                 field.SetEventWord(event_word.BOSS_RUSH_FIGHT, code),
@@ -667,6 +1118,8 @@ class BossRush(Event):
 
     def promoter_mod(self):
         # one script per chunk; the promoter runs the one the chunk counter points at
+        self.prize_waiting_dialog = self._dialog(
+            "PROMOTER: Your prize is still in the vault, backstage. Start the round and it is gone.")
         chunk_addresses = []
         for chunk in self.plan.chunks:
             space = Write(Bank.CC, self._chunk_src(chunk), f"boss rush chunk {chunk.number}")
@@ -709,4 +1162,5 @@ class BossRush(Event):
             spell_names = {spell : self.espers.spells.get_name(spell)
                            for spells in self.roster.starting_spells.values() for spell in spells}
             lines = self.plan.log_lines(names) + [""] + self.roster.log_lines(names, esper_names, spell_names)
+            lines += [""] + self.economy.log_lines()
             section("Boss Rush", lines, [])

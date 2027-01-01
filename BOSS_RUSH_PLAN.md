@@ -155,6 +155,25 @@ Doors between replicas are event tiles calling `LoadMap` (existing pattern:
 `event/mt_kolts.py`), since `Maps` has no add-exit API. Vendors and spectators appear
 by NPC bit as the chunk counter rises.
 
+**Built so far: one replica, Backstage (map `0x19E`)**, which nothing in the game or
+in WC used. The hall keeps the opening, the promoter, the manager and the vendors;
+the hall's right-hand door (28,2) is now an event tile that loads `0x19E` at
+(48,20), and the tile below that arrival point loads the hall again. The replica
+works as the table above hoped: same layout, its own people. Three limits found
+on the way, all checked in the emulator:
+
+- **24 sprites a map.** The engine keeps 24 object graphics slots (`$10F7`, filled
+  at C0/5592), the party's four included, so at most 20 NPCs are *drawn* however
+  many the map lists; the rest stand there invisible. The hall therefore holds the
+  promoter, the manager and 18 vendors (the 8 magicite pedestals are gone before
+  the 11th vendor comes); later arrivals set up backstage: 2 at 7 chunks, 6 at 9
+  (the last two among the inn's beds).
+- **The NPC table is nearly full.** `data/npcs.py` has room for a few dozen records
+  beyond vanilla's 2192; a 9-chunk tournament overflowed it. The mode clears the
+  30 NPCs of an unreachable map (`0x155`, Thamasa after the fire) to make room.
+- **The bottom rows are wall.** The hall's row 14 and the back room's rows 19-20
+  can be walked but are drawn as the wall's edge; nobody stands there.
+
 **Treasure room** — the one genuinely new map. Needed:
 
 1. `data/map_layout.py`: decompress a BG1 tilemap (pointer table `0x19CD90`, data
@@ -227,16 +246,31 @@ off the page cannot be selected.
 
 ### 3.4 Preparation area
 
-| Service | Design | Implementation |
+All built except the tents (`event/boss_rush.py`; the numbers are §3.10's):
+
+| Service | Where | How it works |
 |---|---|---|
-| Vendors | 8 at start (2 each: relics, weapons, armor, items), +2 mixed per chunk; limited stock; sell at ¼ | Shop records (128 in ROM, 86 named); vanilla shop opcode `0x9B` needs a thin wrapper (none on main). Stock via the `-sli` machinery with its save RAM re-pointed (§0) — see Q6 for packs vs units. Inventory from the planner using the Y/N list in the design's addendum. |
-| Inn | paid, price rises per chunk, ≤ 4 × Tent | The Coliseum already has a paid inn (price at `0xB7870`; `-nfh` rewrites it in `event/free_heals.py`). Price from a per-chunk table. Check: Tent 1200 GP → cap 4800 GP. |
-| Bookie | names and order of the next three bosses, not affixes; price rises | Seed-built text per chunk; `RemoveGP` + `NOT_ENOUGH_GP` branch (pattern in `event/airship.py`). Price = 15% of the previous chunk's expected GP, computed by the planner from the scheduled bosses. |
-| XP / magic-point trainer | GP for XP or magic points, limited stock per seed | Two new field commands written in ASM, `GrantExperience` and `GrantMagicPoints` (§3.4.1). The trainer is then an ordinary NPC: price check, `RemoveGP`, grant, stock counter. |
-| Prize vault | 1 of 3 after each non-final chunk; unclaimed offers lapse | Three pedestals or a keeper NPC with a seed-built choice dialog per chunk. Equipment named outright. XP / magic-point prizes use the same two commands (§3.4.1); GP is `AddGP`; restoratives are `AddItems`. |
-| Fight promoter | starts the chunk; warns if the prize is unclaimed | plain event script |
-| Level sync | benched characters raised to the party average after each chunk, never lowered, no esper bonuses; NPC can switch it off | `field.AverageLevel` exists (`instruction/c0.py` `average_level`); wrap it in "only if higher", loop over recruited non-party characters. |
-| Tents | usable in the prep area | `-nosaves` keeps Tent use on save points (read); the prep maps need the same "save point" condition without offering Save (test). |
+| Vendors | hall (overflow backstage) | 8 from the start (2 each: weapons, armor, relics, items), 2 mixed after every chunk won: 20 at 7 chunks. Each is a shop record rewritten from the planner's stock (`boss_rush/vendors.py`) and opened with the vanilla shop command (`field.InvokeShop`, `0x9B`); arrivals are NPCs shown by a bit the award sets. Stock is limited through `-sli` (in the preset): each shelf slot is one lot, bought whole, once, and gone from the shelf after. `-ssf4` makes them buy at a quarter; `-npi` gives everything a price. The design's "N" list is `vendors.NEVER_SOLD`. |
+| Inn | backstage, behind the counter | Restores HP, MP and status of **all 14 characters**, party or bench (the game's inn heals the party only); price from the table. The vanilla sleep scene is not used (it can start Shadow's dreams). |
+| Bookie | backstage | Names the next three bosses in order, for the table's price; paid once per chunk (a bit the next award clears), then repeats the card for nothing. |
+| Trainer | backstage | Sparring (XP) and study (magic points) through §3.4.1's commands, priced by the table, 8 and 12 lessons in a run (two event words count them); also the switch for the bench's level sync (§3.9). |
+| Prize vault | backstage, the keeper | After each non-final chunk a dialog offers that chunk's three prizes by name plus "Not yet". Equipment is `AddItem` with the game's "Received" line, XP and magic points the two commands, GP `AddGP`, restoratives `AddItems`. A bit says a prize is waiting: the award sets it, taking a prize or starting the next chunk clears it. |
+| Fight promoter | hall | Pays the purse with the chunk's award, says what it was, and warns once more before a chunk starts with a prize unclaimed. |
+| Level sync | backstage, the trainer | §3.9. |
+| Tents | — | Not built: `-nosaves` keeps Tent use on save points; the prep maps need that condition without offering Save. |
+
+**Prices that change by chunk, one dialog.** What the staff charge is a ROM table of
+3-byte prices, a row per service and a column per chunk. Two small routines read
+it with the chunk counter: one puts the price where a dialog's `<GP>` token prints
+from (through the game's own binary-to-decimal routine at C0/02E5), the other takes
+it from the party's GP or sets `NOT_ENOUGH_GP`. So "3750 GP" and "10000 GP" are the
+same dialog, and a 24-bit price needs no chain of `RemoveGP` commands.
+
+**Dialogs.** A 9-chunk seed allocates 74 dialogs, one short of WC's free pool of 75.
+Under `-rush` the mode therefore adds the opera's and Setzer's negotiation dialogs
+(1157-1299, scenes the mode cannot reach) to the pool
+(`Dialogs.release_dialogs`); they are only drawn on when the pool runs out.
+Checked: nothing later in the build writes to a slot the mode allocated.
 
 Prize vault arithmetic, as a check on the proposed weights (three independent
 slots; equipment 40%): P(no equipment offered) = 0.6³ = 21.6%; P(all three are
@@ -299,11 +333,10 @@ with the stepping taken out).
 One trap worth recording: C2/606D rotates `$F8` as a 16-bit word, so `$F9` is not
 free while it runs. The party loop's counter lives in `$F3`.
 
-**Who uses them today: the trainer.** So that the commands can be reached and
-tested in play, the trainer sells two lessons (`boss_rush/services.py`):
-sparring = the XP one level costs at the current chunk's boss level (2056 in the
-first chunk of a default seed, 13 440 at level 40), study = 10 magic points. Both
-cost a flat 1000 GP, which is a placeholder: prices wait for the economy (§3.10).
+**Who uses them: the trainer, the purses and the vault** (§3.4, §3.10). A
+sparring lesson is the XP one level costs at the coming chunk's boss level (2056
+before the first chunk of a default seed, 13 440 at level 40); a study lesson is
+10 magic points.
 
 Both commands are party-wide and deterministic, so the planner can price them and
 the economy simulator can model them exactly.
@@ -515,8 +548,9 @@ chunk, in this order -
 - **Esper:** next in a seed-fixed order from those not offered in the draft.
 - **Lineup:** the party menu opens, so the newcomer can go straight into the
   party. The manager by the left counter opens it again at any time.
-- **Bonus XP / GP / magic points "if necessary":** the planner knows each scheduled
-  boss's rewards, so a lean chunk can be topped up to a floor. (Not built.)
+- **The purse** (first of all, with the promoter's word): XP, GP and magic points
+  that top the chunk's bosses up to the chunk's worth (§3.10). It also opens the
+  vault's new offers, retires the bookie's card and brings the next two vendors.
 - **Drops and steals:** setters exist (`set_common_drop` …); the planner assigns
   each boss a drop from a chunk-appropriate tier. (Not built.)
 - **Flavor line** after each third boss, one per boss. (Not built.)
@@ -529,25 +563,53 @@ esper and skills, and everybody's starting spells.
 
 ### 3.10 Economy and simulation
 
-All tunables live in `boss_rush/economy.py`: starting GP, per-chunk GP floor,
-vendor price modifiers and stock, inn and scouting price curves, training price and
-stock, prize sizes. `tools/boss_rush_sim.py` rolls plans in bulk and reports
-distributions: GP earned and spendable per chunk, party level reached with and
-without buying XP (from the ROM's experience table), how often each boss, affix and
-prize appears. The design's targets (levels 42-46 typical, ~50 when chasing XP,
-45-90 minutes) become assertions the simulator can check before anyone plays.
-What it cannot tell us is whether a schedule is *winnable* or fun; that needs play.
+Built: `boss_rush/economy.py` and `boss_rush/vendors.py` (ROM-free; every number a
+player can feel is a constant at the top of one of them), and
+`tools/boss_rush_sim.py`.
 
-### 3.11 Ending, logs, saves
+**Why a purse.** Measured on a `-rush` seed: scaled to level L, a boss pays about
+100-230 × L experience in total (`-be`), next to no GP (most pay 0) and 0-10 magic
+points. Left alone that is a tenth of the XP the design's levels need and no
+economy at all. So each non-final chunk has a *worth* in the three currencies, and
+the promoter's purse is `max(worth − what its bosses are expected to pay, half the
+worth)`: a seed of stingy bosses is as rich as one of generous ones, and what is
+won above the worth is luck.
 
-- After the last fight, reuse the ending path in `event/kefka_tower.py` (it creates
-  every character so the ending scenes work with any roster).
-- Spoiler section: schedule with points and affixes, draft offers, recruit and
-  esper order, vault offers, vendors, treasure room.
-- Default no saves. "Practice" adds a save NPC backstage between chunks.
-- `agents.md` / `llms.md` ask to be updated when patterns change; both will be.
+| Quantity | Value at 7 chunks | Constant |
+|---|---|---|
+| Starting GP | 20 000 | `STARTING_GP` |
+| GP worth of a chunk | 15 000 rising evenly to 40 000 (165 000 in all) | `PURSE_GP` |
+| XP worth of a chunk | what takes a party member from one entry level to the next: 15, 19.5, 24 … 42 | `FINAL_LEVEL` |
+| Magic points worth | 50 a chunk | `MAGIC_POINTS` |
+| Inn | 700 rising to 4 800 (4 Tents) before the final | `INN_TENTS` |
+| Scouting | 15% of the last purse: 2 250 → 6 000 | `SCOUTING_SHARE` |
+| Sparring | 25% of the last purse: 3 750 → 10 000; 8 in a run | `SPARRING_SHARE`, `SPARRING_LESSONS` |
+| Study | 10% of the last purse: 1 500 → 4 000; 12 in a run | `STUDY_SHARE`, `STUDY_LESSONS` |
+| Vault | equipment 40 / XP 20 / GP 20 / magic points 15 / restoratives 5, three independent rolls, no duplicate protection (the design's table); XP = 2 levels' worth at the next bosses' level, GP = half the chunk's worth, 40 magic points; equipment from tier 3 up | `PRIZE_*` |
+| Vendor shelves | 8 wares each; tier weights slide from `FIRST_TIERS` (mostly tiers 1-3) to `LAST_TIERS` (mostly 3-5) with the chunk a vendor arrives after; consumables in lots of 1-6, thrown weapons 3-20 | `vendors.py` |
 
----
+These are first guesses, made to hit the design's level targets and to keep every
+purchase a choice; the simulator is the way to move them.
+
+**The simulator** builds one seed's tables the way `wc.py` does (nothing is
+written), rolls the planners for N runs and plays each by three ways of spending.
+300 runs at the default length:
+
+| | Design's target | Simulated (mean; 5%-95%) |
+|---|---|---|
+| Level entering the final, ignoring XP | ≈ 42 | 42.0 (42.0-42.0) |
+| … most players (3 late bouts, a random vault pick) | 42-46 | 45.8 (44.4-47.5) |
+| … chasing XP (all 8 bouts, every XP prize) | ≈ 50, at most +10 | 51.0 (49.2-52.8), +9.0 |
+| GP in a run | — | 185 000 (+ up to 40 000 from the vault) |
+| Staff's whole menu (inn and bookie every time, all lessons) | — | 144 200, 78% of it |
+| Everything the vendors carry | — | 2.3 million, 12.5 × the run's GP |
+| New lots one purse can buy | — | about 75% at every stage |
+
+It also reports vault and boss frequencies, and exits non-zero when a target is
+missed, so it can gate a change of constants. What it cannot tell us is whether a
+schedule is *winnable* or fun; that needs play. Its players are simple: nobody
+sells loot, nobody wears an Exp. Egg (which doubles bought and won XP), and a
+boss's pay is estimated from the formation it opens with.
 
 ## 4. Order of work
 
@@ -560,7 +622,7 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 | 2b ✔ | Chunk-indexed scaling (§3.7), replacing the borrowed characters + espers scaling | boss levels 15 → 40 across the normal chunks at 5, 7 and 9 chunks |
 | 4 ✔ | Esper draft (magicite on show), starting spells, +1 character and +1 esper per chunk, skill grants, level sync with its trainer, lineup manager | roster and espers grow 3 → 9 over a 7-chunk seed (`boss_rush_run.py`); trainer and manager checked (`boss_rush_staff.py`) |
 | 5a ✔ | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1); the trainer sells them at a placeholder price | the level 15 → 16 and spell-percentage checks hold in the emulator (`boss_rush_lessons.py`) |
-| 5b | Vendors, inn, bookie, prize vault; economy table (the trainer's prices with it); simulator | simulator meets the level and GP targets |
+| 5b ✔ | Vendors, inn, bookie, prize vault, purses; economy table (the trainer's prices and stock with it); the Backstage map; simulator | simulator meets the design's level targets (§3.10); every service checked in the emulator (`boss_rush_services.py`) |
 | 6 | Treasure room (layout tooling, 50 chests, 15 limit) | room plays; replaces the stopgap |
 | 7 | Affixes | each affix verified on one boss; announcements correct |
 | 8 | Standalone T1-T3; final chunk from the final-boss roster | final chunk draws three final bosses |
@@ -575,7 +637,8 @@ provisional — two hard bosses, then final Kefka alone (a spare event pack poin
 formation 514) fought in the real final room, from where the script joins the
 game's ending. A game over, with no saves, starts the run again (decided: that is
 the defeat). Phase 4 added the esper draft, starting spells and the awards
-between chunks (§3.3, §3.9). Not there yet: every service that costs money.
+between chunks (§3.3, §3.9); phase 5 the economy and everybody who takes money
+(§3.4, §3.10).
 
 ## 5. Testing
 
@@ -622,7 +685,8 @@ Defaults taken unless you say otherwise:
 
 - **Q6.** Vendor stock uses `-sli`'s existing model — each slot is one pack, bought
   whole, once — rather than per-unit counts (which need a new buy-menu design and
-  ~160 bytes of save RAM instead of 20).
+  ~160 bytes of save RAM instead of 20). Built that way; the vendors' tracking
+  bytes are the first 24 of `-sli`'s first region (`$1CF8`-`$1D0F`).
 - **Q7.** Chunk-indexed scaling (§3.7) instead of literal characters + espers.
 - **Q8.** The normal world is built and left unreachable for now (§1).
 - **Q9.** Affixes are announced in the field before each fight at first.
@@ -642,6 +706,10 @@ New, from building phase 1:
   does not heal (§3.9); skills are granted whether or not their user has joined;
   starting spells come from WC's spell tiers (§3.3); every award ends in the
   lineup menu.
-- **Q13. Difficulty points** (`boss_rush/bosses.py`) are my first guess from the
-  design's examples: 12 easy, 26 moderate (all eight dragons among them), 10 hard.
-  Please correct any you disagree with; it is one table.
+- **Q18. Defaults taken in phase 5b**, all constants (§3.10): the economy's numbers;
+  lesson stock of 8 sparring and 12 study per run; the inn rests the bench too;
+  the vault's equipment starts at tier 3; vendors 19-24 stand backstage (§3.2);
+  the preset gains `-sli`, `-ssf4` and `-npi`.
+- **Q13.** Decided: the difficulty points in `boss_rush/bosses.py` stand, with
+  Ultros/Chupon moved to easy and Hidon to hard: 13 easy, 24 moderate (all eight
+  dragons among them), 11 hard.

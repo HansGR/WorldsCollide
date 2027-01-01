@@ -50,9 +50,10 @@ afterwards, and the first fight of the next chunk starts clean.
 python3 tools/playtest/boss_rush_carry.py seed.smc
 ```
 
-## Boss Rush hall staff (`boss_rush_staff.py`)
+## Boss Rush staff (`boss_rush_staff.py`)
 
-Plays four chunks and checks the two people behind the counters: with the
+Plays four chunks and checks the trainer (backstage) and the manager (in the
+hall): with the
 trainer told to leave the reserves be ("About the reserves" in his menu), a benched character set back to level 5
 stays there; with the trainer back at work the next awards raise them to about
 the roster's average without filling their HP and MP; the manager opens the
@@ -68,7 +69,7 @@ Checks the field commands `GrantExperience` and `GrantMagicPoints` through the
 trainer's lessons, against the seed's own tables: exactly one level's XP gives
 exactly one level and one point less does not, an Exp. Egg doubles, the level
 brings the esper's bonus, nobody outside the party gains, no gold means no
-lesson, the XP cap holds (also under `-lc`), esper and equipment spells progress
+lesson, nor does a trainer who has given all of a run's lessons, the XP cap holds (also under `-lc`), esper and equipment spells progress
 by learn rate x points and are learned at 100, and the party can still win a
 chunk afterwards. The last part patches a copy of the seed, in a temporary
 folder, to grant 26 magic points at once (more than the battle's 8-bit
@@ -77,6 +78,31 @@ arithmetic takes in one go). About 3 minutes.
 ```sh
 python3 tools/playtest/boss_rush_lessons.py seed.smc
 ```
+
+## Boss Rush services (`boss_rush_services.py`)
+
+Plays three chunks and compares what the money does with the seed's spoiler
+log: the starting GP; a vendor's lots at the log's prices, each sold once; the
+inn (price, HP, MP and status of the whole roster, a fallen reserve included;
+nothing without the gold); the bookie (paid once a round); the vault (nothing
+before a round is won, one of three prizes after, a prize left behind gone when
+the next round starts); each round's purse in GP and experience; vendors absent
+before their round is won. Last, with every arrival bit set by hand, it walks
+up to every stall of the hall and the back room and opens its shop - the check
+that nobody stands where they cannot be reached or drawn. It assumes the
+preset's limited stock (`-sli`). About 4 minutes;
+worth running on a `-brc 9` seed as well (24 vendors, 6 of them backstage).
+
+```sh
+python3 tools/playtest/boss_rush_services.py seed.smc [shot_dir]
+```
+
+The helpers the scenarios share: `Run.to_backstage()` / `to_hall()` /
+`walk_to_promoter()` / `upstairs()` / `downstairs()` know the hall's clear
+rows (`boss_rush_run.py`), `Staff.face(tile, facing)` walks to a tile of
+either room, `Staff.answer(choices...)` talks and chooses, `Staff.finish()`
+pages through what is left without starting a new conversation, and
+`planned_economy(log)` parses the log's economy section.
 
 ## Boss Rush pool audit (`boss_rush_audit.py`)
 

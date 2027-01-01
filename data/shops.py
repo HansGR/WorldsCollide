@@ -203,7 +203,8 @@ class Shops():
                 dried_meat_shops.append(random_shop)
 
 
-    def remove_excluded_items(self):
+    def excluded_items(self):
+        # what no shop may sell this seed
         exclude = self.items.get_excluded()
         if self.args.shops_no_breakable_rods:
             for rod in self.items.BREAKABLE_RODS:
@@ -217,7 +218,10 @@ class Shops():
             exclude.append(self.items.get_id("Exp. Egg"))
         if self.args.shops_no_illuminas:
             exclude.append(self.items.get_id("Illumina"))
+        return exclude
 
+    def remove_excluded_items(self):
+        exclude = self.excluded_items()
         for shop in self.shops:
             for item in exclude:
                 if shop.contains(item):

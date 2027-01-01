@@ -1,4 +1,4 @@
-"""Check the Boss Rush hall's staff: the trainer's level sync switch and the manager's lineup menu.
+"""Check the Boss Rush staff: the trainer's level sync switch (backstage) and the manager's lineup menu.
 
 Plays four chunks of a seed with the cheating party of boss_rush_run.py.  A
 character on the bench is set back to level 5 by hand, twice:
@@ -21,9 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from tools.playtest import boss_rush_run as rush
 from tools.playtest import harness
 
-MANAGER_FRONT = (20, 12)        # event/boss_rush.py: the staff stand one row up
-TRAINER_FRONT = (26, 12)
-HALL_ROW = 12                   # a row of the lower hall that is clear from wall to wall
+MANAGER_FRONT = (20, 12)        # event/boss_rush.py: the manager stands one row up, in the counter's notch
+TRAINER_FRONT = (54, 18)        # backstage: the trainer stands one column to the right
 LEVEL_SYNC_OFF = 0x6d8          # data.npc_bit.BOSS_RUSH_LEVEL_SYNC_OFF
 LEVEL = 0x1608                  # per character, 37 bytes apart
 HP, MP = 0x1609, 0x160d         # current, per character, 37 bytes apart
@@ -42,11 +41,25 @@ class Staff(rush.Run):
     def bench(self):
         return [character for character in self.roster() if character not in self.party()]
 
-    def face(self, front):
-        self.walk_to(self.h.party_xy[0], HALL_ROW)
+    def face(self, front, facing = "UP"):
+        """Stand on a tile of the hall or of the back room (whichever the party is in), turned to whoever is there."""
+        if self.h.map_id == rush.BACKSTAGE:
+            row = rush.BACKSTAGE_ROW
+            self.walk_to(self.h.party_xy[0], row)
+        elif front[1] > rush.HEAD_ROW:
+            row = rush.LOWER_ROW
+            self.downstairs()
+        else:
+            row = rush.UPPER_ROW
+            self.upstairs()
+        self.walk_to(front[0], row)
         self.walk_to(*front)
-        self.h.hold("UP", frames = 8)
+        self.h.hold(facing, frames = 8)
         self.h.run(10)
+
+    def face_trainer(self):
+        self.to_backstage()
+        self.face(TRAINER_FRONT, "RIGHT")
 
     def choose(self, choice):
         """Page through the dialog that is up until its choices show, then pick one (from 0)."""
@@ -74,6 +87,20 @@ class Staff(rush.Run):
         for choice in choices:
             self.choose(choice)
 
+    def finish(self, quiet = 45):
+        """Page through the dialogs that are up, and those that follow, without starting a conversation."""
+        closed = 0
+        for _ in range(3600):
+            if self.h.dialog_open:
+                closed = 0
+                self.h.press("A", hold = 4, wait = 20)
+            else:
+                closed += 1
+                self.h.run(1)
+            if closed > quiet:
+                return
+        raise AssertionError("the dialogs never ended")
+
     def fight_chunk(self, number):
         assert self.mash(lambda: self.chunk() == number and not self.in_battle(), timeout = 60 * 60 * 20), \
                f"chunk {number} did not finish"
@@ -93,27 +120,27 @@ def main():
     reserve = run.bench()[0]
 
     # the trainer is told to stop
-    run.face(TRAINER_FRONT)
+    run.face_trainer()
     run.answer(ABOUT_THE_RESERVES, 1)
-    run.talk()
+    run.finish()
     assert run.h.event_bit(LEVEL_SYNC_OFF), "the trainer did not switch the level sync off"
     run.core.write_u8(LEVEL + 37 * reserve, SET_BACK_TO)
     run.core.write_u16(HP + 37 * reserve, TIRED_HP)
     run.core.write_u16(MP + 37 * reserve, TIRED_MP)
-    run.walk_to(rush.PROMOTER_FRONT[0], HALL_ROW)
     run.walk_to_promoter()
     run.fight_chunk(3)
     assert run.level(reserve) == SET_BACK_TO, f"sync off, but the reserve went to level {run.level(reserve)}"
     print(f"level sync off: the reserve stayed at level {SET_BACK_TO}")
 
     # ... and to start again (the second choice of the other dialog)
-    run.face(TRAINER_FRONT)
+    run.face_trainer()
     run.answer(ABOUT_THE_RESERVES, 1)
-    run.talk()
+    run.finish()
     assert not run.h.event_bit(LEVEL_SYNC_OFF), "the trainer did not switch the level sync back on"
 
     # the manager: the lineup menu opens, and leaving it as it is changes nothing
     party = run.party()
+    run.to_hall()
     run.face(MANAGER_FRONT)
     run.answer(0)
     assert run.core.run_until(lambda core: run.h.program == "menu", timeout = 600) is not None
@@ -128,7 +155,6 @@ def main():
 
     party_levels = [run.level(character) for character in run.party()]
     benched = len(run.bench())
-    run.walk_to(rush.PROMOTER_FRONT[0], HALL_ROW)
     run.walk_to_promoter()
     run.fight_chunk(4)
     level = run.level(reserve)

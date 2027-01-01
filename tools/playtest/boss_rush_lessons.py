@@ -8,6 +8,7 @@ hand, and compares the result with what the seed's own tables say:
   doubles the amount; the level brings the esper's bonus and more max HP;
   nobody outside the party gains anything; the price is taken;
 - without the gold nothing is given and nothing is taken;
+- the trainer has only so many lessons to give in a run;
 - the experience cap holds, and a character carried to it is level 99;
 - study: the spells of the equipped esper and of equipment progress by
   learn rate x magic points, and are learned at 100;
@@ -25,6 +26,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from tools.playtest import boss_rush_run as rush
 from tools.playtest import boss_rush_staff as staff
+from tools.playtest import harness
 
 # rom tables
 EXP_TABLE, EXP_ENTRIES = 0x2d8220, 98           # experience from level i + 1 to i + 2, divided by 8
@@ -42,17 +44,23 @@ GP = 0x1860                                     # 3 bytes
 
 NO_ESPER = 0xff
 EXP_EGG = 228
-LESSON_PRICE = 1000                             # boss_rush.services
-STUDY_MAGIC_POINTS = 10
+STUDY_MAGIC_POINTS = 10                         # boss_rush.economy
+SPARRING_LESSONS = 8                            # all there are in a run
+SPARRING_WORD = 5                               # data.event_word.BOSS_RUSH_SPARRING
+YES = 0
+SOUND_EFFECT = 0xf4                             # field command; 141 is played after a lesson
 FIRST_CHUNK_LEVEL = 15                          # args.boss_rush
 BIG_STUDY = 26                                  # x a learn rate of 10 = 260: 4 in 8 bits
 
 class Lessons(staff.Staff):
-    def __init__(self, rom_path):
+    def __init__(self, rom_path, log_path = None):
         super().__init__(rom_path)
         self.to_next = [8 * int.from_bytes(self.rom[EXP_TABLE + 2 * index : EXP_TABLE + 2 * index + 2], "little")
                         for index in range(EXP_ENTRIES)]
         self.cap = int.from_bytes(self.rom[EXP_CAP : EXP_CAP + 3], "little")
+        first = rush.planned_economy(log_path or os.path.splitext(rom_path)[0] + ".txt")["rounds"][0]
+        self.price = {staff.SPARRING : first["sparring"], staff.STUDY : first["study"]}
+        self.sparring_experience = first["sparring experience"]
 
     # the seed's tables
     def total(self, level):
@@ -103,9 +111,9 @@ class Lessons(staff.Staff):
             self.core.write_u8(GP + index, value >> (8 * index) & 0xff)
 
     def lesson(self, which):
-        self.face(staff.TRAINER_FRONT)
-        self.answer(which)
-        self.talk()
+        self.face_trainer()
+        self.answer(which, YES)
+        self.finish()
 
     def open(self):
         self.h.boot_to_game_start()
@@ -124,6 +132,9 @@ def check_sparring(run):
     exact, short, egg = party[:3]
     level = FIRST_CHUNK_LEVEL
     amount = run.to_next[level - 1]
+    price = run.price[staff.SPARRING]
+    assert run.sparring_experience == amount, \
+           f"a bout before round 1 gives {run.sparring_experience}: a level at {level} is {amount}"
 
     # an esper whose level up bonus is a stat: bonus 9-16 = vigor, speed, stamina, mag.pwr, +1 (odd) or +2
     bonus_esper = next((esper for esper in range(ESPER_COUNT) if 9 <= run.esper(esper)[1] <= 16), None)
@@ -144,11 +155,11 @@ def check_sparring(run):
     max_hp_before = run.get(MAX_HP, exact, 2) & 0x3fff
     others = {character : (run.get(LEVEL, character), run.get(EXPERIENCE, character, 3))
               for character in range(14) if character not in party}
-    run.set_gp(3 * LESSON_PRICE)
+    run.set_gp(3 * price)
 
     run.lesson(staff.SPARRING)
 
-    assert run.gp() == 2 * LESSON_PRICE, f"gp {run.gp()} after a lesson"
+    assert run.gp() == 2 * price, f"gp {run.gp()} after a lesson of {price}"
     got = {character : (run.get(LEVEL, character), run.get(EXPERIENCE, character, 3)) for character in party}
     assert got[exact] == (level + 1, run.total(level + 1)), f"exactly enough for a level: {got[exact]}"
     assert got[short] == (level, run.total(level + 1) - 1), f"one point short of a level: {got[short]}"
@@ -169,17 +180,30 @@ def check_sparring(run):
                f"character {character} is not in the party and gained something"
 
     # no gold, no lesson
-    run.set_gp(LESSON_PRICE - 1)
+    run.set_gp(price - 1)
     run.lesson(staff.SPARRING)
-    assert run.gp() == LESSON_PRICE - 1, "gold was taken for a lesson not given"
+    assert run.gp() == price - 1, "gold was taken for a lesson not given"
     assert {character : (run.get(LEVEL, character), run.get(EXPERIENCE, character, 3)) for character in party} == got, \
            "a lesson was given for nothing"
     print("  no gold, no lesson")
 
+    # nor once the trainer has given them all
+    given = run.h.event_word(SPARRING_WORD)
+    assert given == 1, f"{given} sparring lessons counted after one"
+    run.core.write_u16(harness.EVENT_WORD_BASE + 2 * SPARRING_WORD, SPARRING_LESSONS)
+    run.set_gp(price)
+    run.face_trainer()
+    run.answer(staff.SPARRING)
+    run.finish()
+    assert run.gp() == price, "gold was taken by a trainer with nothing left to teach"
+    assert {character : (run.get(LEVEL, character), run.get(EXPERIENCE, character, 3)) for character in party} == got
+    run.core.write_u16(harness.EVENT_WORD_BASE + 2 * SPARRING_WORD, given)
+    print(f"  and no more than {SPARRING_LESSONS} lessons")
+
 def check_cap(run):
     character = run.party()[0]
     run.put(EXPERIENCE, character, run.cap - 100, 3)
-    run.set_gp(LESSON_PRICE)
+    run.set_gp(run.price[staff.SPARRING])
     run.lesson(staff.SPARRING)
     experience, level = run.get(EXPERIENCE, character, 3), run.get(LEVEL, character)
     max_hp = run.get(MAX_HP, character, 2) & 0x3fff
@@ -218,7 +242,7 @@ def check_study(run):
     untaught = {(character, spell) : run.spell(character, spell)
                 for character in range(12) for spell in range(SPELL_COUNT)
                 if (character, spell) not in [(who, what) for who, _, what in taught]}
-    run.set_gp(2 * LESSON_PRICE)
+    run.set_gp(2 * run.price[staff.STUDY])
 
     expected = {(character, spell) : (KNOWN if (character, spell) == known else 0) for character, _, spell in taught}
     for lessons in (1, 2):
@@ -238,20 +262,19 @@ def check_study(run):
 def check_big_study(rom_path):
     """On a copy of the seed whose study lesson gives BIG_STUDY points."""
     rom = bytearray(open(rom_path, "rb").read())
-    price = LESSON_PRICE.to_bytes(2, "little")
-    places = [index for index in range(len(rom) - 1)
-              if rom[index] == 0x67 and rom[index + 1] == STUDY_MAGIC_POINTS
-              and bytes([0x85]) + price in rom[index - 12 : index]]
+    # (the only grant of so many points that is followed by the lesson's sound)
+    lesson = bytes([0x67, STUDY_MAGIC_POINTS, SOUND_EFFECT, 141])
+    places = [index for index in range(len(rom) - len(lesson)) if rom[index : index + len(lesson)] == lesson]
     assert len(places) == 1, f"the study lesson's command was found {len(places)} times in the rom"
     rom[places[0] + 1] = BIG_STUDY
 
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "big_study.smc")
         open(path, "wb").write(rom)
-        run = Lessons(path)
+        run = Lessons(path, os.path.splitext(rom_path)[0] + ".txt")
         run.open()
         taught = study_setup(run, want_rate = (10, 20))
-        run.set_gp(LESSON_PRICE)
+        run.set_gp(run.price[staff.STUDY])
         run.lesson(staff.STUDY)
         for character, rate, spell in taught:
             got, expected = run.spell(character, spell), progress(0, rate, BIG_STUDY)
@@ -270,7 +293,6 @@ def main():
     check_cap(run)
 
     # and the game goes on
-    run.walk_to(rush.PROMOTER_FRONT[0], staff.HALL_ROW)
     run.walk_to_promoter()
     assert run.mash(lambda: run.chunk() == 1 and not run.in_battle(), timeout = 60 * 60 * 20), \
            "the first chunk did not finish after the lessons"

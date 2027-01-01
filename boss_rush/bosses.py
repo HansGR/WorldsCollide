@@ -38,6 +38,7 @@ _NORMAL_POINTS = {
     "Ultros 1"       : EASY,
     "Ultros 2"       : EASY,
     "Ultros 3"       : EASY,
+    "Ultros/Chupon"  : EASY,
 
     "Marshal"        : MODERATE,
     "Ifrit/Shiva"    : MODERATE,
@@ -51,8 +52,6 @@ _NORMAL_POINTS = {
     "Dullahan"       : MODERATE,
     "Air Force"      : MODERATE,
     "Wrexsoul"       : MODERATE,
-    "Hidon"          : MODERATE,
-    "Ultros/Chupon"  : MODERATE,
     "Umaro"          : MODERATE,
     "Tritoch"        : MODERATE,
     "Phunbaba 3"     : MODERATE,
@@ -68,6 +67,7 @@ _NORMAL_POINTS = {
     "Inferno"        : HARD,
     "Guardian"       : HARD,
     "MagiMaster"     : HARD,
+    "Hidon"          : HARD,
 }
 
 _STATUES = ("Doom", "Goddess", "Poltrgeist")

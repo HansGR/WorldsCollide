@@ -971,6 +971,14 @@ class InvokeColiseumBattle(_Instruction):
     def __init__(self):
         super().__init__(0xaf)
 
+class InvokeShop(_Instruction):
+    def __init__(self, shop_id):
+        self.shop_id = shop_id
+        super().__init__(0x9b, shop_id)
+
+    def __str__(self):
+        return super().__str__(self.shop_id)
+
 class _EntityAct(_Instruction):
     def __init__(self, entity, wait_until_complete, *actions):
         import instruction.field.entity as field_entity

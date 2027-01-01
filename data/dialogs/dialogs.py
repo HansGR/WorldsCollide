@@ -135,6 +135,10 @@ class Dialogs():
         self.set_text(dialog_id, text)
         return dialog_id
 
+    def release_dialogs(self, ids):
+        """Add dialog slots to the free pool: those of scenes a mode can never reach."""
+        self.free_dialogs += [dialog_id for dialog_id in ids if dialog_id not in self.free_dialogs]
+
     def set_text(self, id, text):
         self.dialogs[id].text = text
 

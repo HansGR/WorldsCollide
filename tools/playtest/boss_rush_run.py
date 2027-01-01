@@ -30,6 +30,13 @@ COLISEUM = 0x19d
 FINAL_ROOM = 0x164          # the final battle is fought, and the ending begins, here
 GAME_OVER_MAP = 0x003
 PROMOTER_FRONT = (23, 6)
+BACKSTAGE = 0x19e           # the back room: the same map data, its own people (event/boss_rush.py)
+BACK_DOOR_FRONT = (28, 4)   # in the hall; the door is two steps up
+BACKSTAGE_DOOR = (48, 20)   # where the party comes in backstage; the way out is one step down
+STAIRS_X, AISLE_X = 23, 24  # hall: the column of the stairs, and a column clear from row 4 to row 7
+LOWER_ROW, HEAD_ROW, UPPER_ROW, BACK_ROW = 12, 7, 6, 4  # hall rows: below the counters (clear from wall to wall),
+                                                        # at the stairs' head, above it (clear too), by the doors
+BACKSTAGE_ROW = 18          # a row of the back room that is clear from wall to wall
 FINAL_KEFKA_PACK = 305
 CHUNK_WORD = 1              # data.event_word.BOSS_RUSH_CHUNK (that module writes to the rom on import)
 
@@ -106,6 +113,44 @@ def planned_roster(log_path):
         elif in_spells:
             in_spells = False
     return spells, skills
+
+def planned_economy(log_path):
+    """What the spoiler log says of the tournament's money:
+    {"gp" : starting gp,
+     "rounds" : [{"inn", "scouting", "sparring", "study" : prices, "sparring experience" : each,
+                  "purse" : (gp, experience each, magic points), "vault" : [prize text, ...]}],
+     "vendors" : [(round they arrive after, [(item name, count, price of the lot)])]}
+    (the last round, the final, has neither purse nor vault)."""
+    economy = {"gp" : None, "rounds" : [], "vendors" : []}
+    in_vendors = False
+    for line in open(log_path):
+        line = line.rstrip("\n")
+        match = re.match(r"Starting GP: (\d+)", line)
+        if match:
+            economy["gp"] = int(match.group(1))
+        match = re.match(r"Round \d+: inn (\d+), scouting (\d+), sparring (\d+) \((\d+) Exp. each\), study (\d+)", line)
+        if match:
+            inn, scouting, sparring, experience, study = (int(value) for value in match.groups())
+            economy["rounds"].append({"inn" : inn, "scouting" : scouting, "sparring" : sparring, "study" : study,
+                                      "sparring experience" : experience})
+        match = re.match(r"    Purse: (\d+) GP, (\d+) Exp., (\d+) magic points", line)
+        if match:
+            economy["rounds"][-1]["purse"] = tuple(int(value) for value in match.groups())
+        if line.startswith("    Vault: "):
+            economy["rounds"][-1]["vault"] = re.split(r" / (?![^(]*\))", line[len("    Vault: "):])
+        if line == "Vendors":
+            in_vendors = True
+        elif in_vendors:
+            match = re.match(r"    \w+ +\((start|after round (\d+))\): (.*)", line)
+            if not match:
+                in_vendors = False
+                continue
+            stock = []
+            for ware in match.group(3).split(", "):
+                name, count, price = re.match(r"(.*?)(?: x(\d+))? (\d+)$", ware).groups()
+                stock.append((name, int(count or 1), int(price)))
+            economy["vendors"].append((int(match.group(2) or 0), stock))
+    return economy
 
 def pack_formations(rom, pack):
     start = PACK2_START + (pack - 0x100) * 4
@@ -308,7 +353,57 @@ class Run:
             if 0 < self.core.read_u16(HP + 2 * slot) < 0xffff:
                 self.core.write_u8(STATUS_TO_SET + 2 * slot, self.core.read_u8(STATUS_TO_SET + 2 * slot) | WOUND)
 
+    def upstairs(self):
+        """From anywhere in the hall to the aisle of its upper floor (vendors stand in the other ways)."""
+        x, y = self.h.party_xy
+        if y > HEAD_ROW:
+            self.walk_to(x, LOWER_ROW)
+            self.walk_to(STAIRS_X, LOWER_ROW)
+            self.walk_to(STAIRS_X, UPPER_ROW)
+        elif y == BACK_ROW:
+            self.walk_to(AISLE_X, BACK_ROW)
+        self.walk_to(self.h.party_xy[0], UPPER_ROW)
+        self.walk_to(AISLE_X, UPPER_ROW)
+
+    def downstairs(self):
+        if self.h.party_xy[1] > HEAD_ROW:
+            self.walk_to(self.h.party_xy[0], LOWER_ROW)
+            return
+        self.upstairs()
+        self.walk_to(STAIRS_X, UPPER_ROW)
+        self.walk_to(STAIRS_X, LOWER_ROW)
+
+    def through_door(self, key, to_map):
+        for _ in range(6):
+            if self.h.map_id == to_map:
+                break
+            self.h.hold(key, frames = 5)
+            self.h.run(30)
+        assert self.h.map_id == to_map, f"the door did not lead to map {to_map:#x}"
+        self.h.run(200)
+
+    def to_backstage(self):
+        if self.h.map_id == BACKSTAGE:
+            return
+        self.upstairs()
+        self.walk_to(AISLE_X, BACK_ROW)
+        self.walk_to(*BACK_DOOR_FRONT)
+        self.through_door("UP", BACKSTAGE)
+        assert self.h.party_xy == BACKSTAGE_DOOR, f"backstage at {self.h.party_xy}"
+
+    def to_hall(self):
+        if self.h.map_id == COLISEUM:
+            return
+        self.walk_to(self.h.party_xy[0], BACKSTAGE_ROW)
+        self.walk_to(BACKSTAGE_DOOR[0], BACKSTAGE_ROW)
+        self.through_door("DOWN", COLISEUM)
+        assert self.h.party_xy == BACK_DOOR_FRONT, f"back in the hall at {self.h.party_xy}"
+
     def walk_to_promoter(self):
+        self.to_hall()
+        if self.h.party_xy[0] != PROMOTER_FRONT[0] or self.h.party_xy[1] < PROMOTER_FRONT[1]:
+            self.upstairs()
+            self.walk_to(*PROMOTER_FRONT)
         for _ in range(600):
             if self.h.party_xy[1] <= PROMOTER_FRONT[1]:
                 break

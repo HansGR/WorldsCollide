@@ -11,6 +11,9 @@ CORAL_FOUND = 7 # also used for cid's health
 BOSS_RUSH_CHUNK = NARSHE_CHECKPOINT
 # ... nor the banquet: which fight of a chunk is under way (battle/chunk_carryover.py)
 BOSS_RUSH_FIGHT = CHECKPOINT_BANQUET
+# ... nor cid or his beach: the trainer's lessons taken so far
+BOSS_RUSH_SPARRING = CID_HEALTH
+BOSS_RUSH_STUDY = CORAL_FOUND
 
 # $1ff8 is unused and close enough to other words to be used by event commands
 BOSSES_DEFEATED = 27 # custom
