@@ -15,7 +15,7 @@ Wrexsoul hiding in a character, which the mode's preset switches off (-wnz).
 The formations met, and the level each chunk's bosses are scaled to, are
 checked against the seed's spoiler log, so build the seed with -sl:
 
-    python3 wc.py -i vanilla.smc -o seed.smc -brush -sl
+    python3 wc.py -i vanilla.smc -o seed.smc -rush -sl
     python3 tools/playtest/boss_rush_run.py seed.smc [shot_dir]
 """
 import os
@@ -52,6 +52,8 @@ UPPER_FLOOR_Y = 6           # the row the pedestals are looked at from
 LEARNED_SPELLS = 0x1a6e     # a byte per spell, 54 per character: $ff = learned
 SPELL_COUNT = 54
 # skills known: (first byte, bytes), a bit per skill; the names are the spoiler log's, cut to their stem
+MAGITEK_TEXT = "MagiTek upgrade"        # boss_rush.roster.MAGITEK_TEXT
+MAGITEK_UPGRADE = 0x6d9                 # data.npc_bit.BOSS_RUSH_MAGITEK_UPGRADE
 SKILLS_KNOWN = {"SwdTech" : (0x1cf7, 1), "Blitz" : (0x1d28, 1), "Lor" : (0x1d29, 3), "Rag" : (0x1d2c, 32), "Danc" : (0x1d4c, 1)}
 FORMATION = 0x11e0
 SCALE_LEVELS = 0x3ecc       # level, hp/mp, exp/gp scale levels of the battle (constants/battle_addresses.py)
@@ -90,8 +92,11 @@ def planned_roster(log_path):
     for line in open(log_path):
         match = re.match(r"After chunk \d+\s+\S+; (.*)", line)
         if match:
+            grants = match.group(1).split(", ")
             skills.append({name.rstrip("es").rstrip("e") : int(count) for count, name in
-                           (grant.split() for grant in match.group(1).split(", "))})
+                           (grant.split() for grant in grants if grant[0].isdigit())})
+            if MAGITEK_TEXT in grants:
+                skills[-1][MAGITEK_TEXT] = 1
         elif line.startswith("Starting spells"):
             in_spells = True
         elif in_spells and line.startswith("    "):
@@ -176,8 +181,10 @@ class Run:
         return self.h.event_word(ESPERS_FOUND_WORD)
 
     def skills_known(self):
-        return {name : sum(bin(self.core.read_u8(start + offset)).count("1") for offset in range(size))
-                for name, (start, size) in SKILLS_KNOWN.items()}
+        known = {name : sum(bin(self.core.read_u8(start + offset)).count("1") for offset in range(size))
+                 for name, (start, size) in SKILLS_KNOWN.items()}
+        known[MAGITEK_TEXT] = int(self.h.event_bit(MAGITEK_UPGRADE))
+        return known
 
     def check_starting_spells(self, spells):
         for character, learned in spells.items():
@@ -282,6 +289,8 @@ class Run:
         if skills is not None:
             known = self.skills_known()
             capacity = {name : 8 * size for name, (_, size) in SKILLS_KNOWN.items()}
+            assert known[MAGITEK_TEXT] == known_before[MAGITEK_TEXT] + skills.pop(MAGITEK_TEXT, 0), \
+                   f"awards {number}: the magitek upgrade is {known[MAGITEK_TEXT]}"
             for name, count in skills.items():
                 # (swdtechs and blitzes also come with levels: at least the grant, unless all are known)
                 assert known[name] >= min(known_before[name] + count, capacity[name] - 1), \
@@ -344,7 +353,7 @@ def main():
     rom_path = sys.argv[1]
     shots = sys.argv[2] if len(sys.argv) > 2 else None
     plan = planned_packs(os.path.splitext(rom_path)[0] + ".txt")
-    assert plan, "no Boss Rush section in the spoiler log: build the seed with -brush -sl"
+    assert plan, "no Boss Rush section in the spoiler log: build the seed with -rush -sl"
     levels = planned_levels(os.path.splitext(rom_path)[0] + ".txt")
     starting_spells, skills = planned_roster(os.path.splitext(rom_path)[0] + ".txt")
 

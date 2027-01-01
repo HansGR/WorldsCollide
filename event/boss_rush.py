@@ -6,7 +6,7 @@ from boss_rush.plan import BossRushOptions, FINAL_KEFKA
 from boss_rush.roster import ESPER_CANDIDATES, ESPER_PICKS, skill_text
 
 class BossRush(Event):
-    """Boss Rush (-brush): the whole game is a tournament in the Coliseum.
+    """Boss Rush (-rush): the whole game is a tournament in the Coliseum.
 
     The run is planned by the boss_rush package (no rom involved); this event
     writes the plan into the game.  arena_mod() is called by Events after every
@@ -44,6 +44,7 @@ class BossRush(Event):
                 field.SetEventWord(event_word.BOSS_RUSH_CHUNK, 0),
                 field.SetEventWord(event_word.BOSS_RUSH_FIGHT, 0),
                 field.ClearEventBit(npc_bit.BOSS_RUSH_LEVEL_SYNC_OFF),
+                field.ClearEventBit(npc_bit.BOSS_RUSH_MAGITEK_UPGRADE),
             )
             for index in range(ESPER_CANDIDATES):
                 space.write(
@@ -403,7 +404,67 @@ class BossRush(Event):
         off_dialog = self._dialog(
             "TRAINER: Your reserves are on their own, as you asked.",
             choices = ("Good", "Train them again"))
+
+        # lessons for the party in the ring (prices: boss_rush/services.py, placeholders)
+        from boss_rush.services import LESSON_PRICE, STUDY_MAGIC_POINTS, lesson_experience
+        from boss_rush.scaling import chunk_levels
+        from args.boss_rush import FIRST_CHUNK_LEVEL
+        from data import level_cap
+        import data.dialog_id as dialog_id
+
+        def experience_to_next_level(level):
+            # the game's table: entry i is the experience from level i + 1 to i + 2, divided by 8
+            level = min(level, level_cap.EXP_TABLE_COUNT)
+            return 8 * self.rom.get_short(level_cap.EXP_TABLE_START + 2 * (level - 1))
+        first_level = self.args.level_scaling_boss_rush or FIRST_CHUNK_LEVEL
+        levels = chunk_levels(self.args.boss_rush_chunks, first_level, self.args.max_scale_level)
+        self.lesson_experience = lesson_experience(levels, experience_to_next_level)
+
+        menu_dialog = self._dialog(
+            f"TRAINER: A lesson is {LESSON_PRICE} GP. Sparring is experience for all of you, "
+            f"study is magic points.",
+            choices = ("Sparring", "Study", "About the reserves", "Not now"))
+        done_dialog = self._dialog("TRAINER: Good work. You will feel it in the ring.")
+
         src = [
+            field.DialogBranch(menu_dialog, dest1 = "SPAR", dest2 = "STUDY", dest3 = "RESERVES", dest4 = field.RETURN),
+
+            "SPAR",
+            field.RemoveGP(LESSON_PRICE),
+            field.BranchIfEventBitSet(event_bit.NOT_ENOUGH_GP, "NO_GP"),
+        ]
+        for won, amount in enumerate(self.lesson_experience[:-1]):
+            src += [
+                field.BranchIfEventWordLess(event_word.BOSS_RUSH_CHUNK, won + 1, f"SPAR_{won}"),
+            ]
+        src += [
+            f"SPAR_{len(self.lesson_experience) - 1}",
+            field.GrantExperience(self.lesson_experience[-1]),
+            field.Branch("DONE"),
+        ]
+        for won, amount in enumerate(self.lesson_experience[:-1]):
+            src += [
+                f"SPAR_{won}",
+                field.GrantExperience(amount),
+                field.Branch("DONE"),
+            ]
+        src += [
+            "STUDY",
+            field.RemoveGP(LESSON_PRICE),
+            field.BranchIfEventBitSet(event_bit.NOT_ENOUGH_GP, "NO_GP"),
+            field.GrantMagicPoints(STUDY_MAGIC_POINTS),
+
+            "DONE",
+            field.PlaySoundEffect(141),
+            field.Dialog(done_dialog),
+            field.Return(),
+
+            "NO_GP",
+            field.ClearEventBit(event_bit.NOT_ENOUGH_GP),
+            field.Dialog(dialog_id.NOT_ENOUGH_GP),
+            field.Return(),
+
+            "RESERVES",
             field.BranchIfEventBitSet(npc_bit.BOSS_RUSH_LEVEL_SYNC_OFF, "IS_OFF"),
             field.DialogBranch(on_dialog, dest1 = field.RETURN, dest2 = "TURN_OFF"),
             "TURN_OFF",
@@ -463,7 +524,10 @@ class BossRush(Event):
         from objectives.results.learn_lores import learn_random_lores
         from objectives.results.learn_rages import learn_random_rages
         from objectives.results.learn_dances import learn_random_dances
-        from boss_rush.roster import TOP_SKILLS, top_skill_bits
+        from boss_rush.roster import TOP_SKILLS, top_skill_bits, MAGITEK
+        from constants.commands import name_id
+        magitek_in_use = any(name_id["MagiTek"] in character.commands
+                             for character in self.characters.characters[:self.characters.CHARACTER_COUNT])
         learn = {
             "lores"    : START_ADDRESS_SNES + learn_random_lores,   # argument: how many
             "rages"    : START_ADDRESS_SNES + learn_random_rages,
@@ -487,11 +551,18 @@ class BossRush(Event):
             grants = {skill : count for skill, count in self.roster.skills[index].items() if count}
             src = []
             for skill, count in grants.items():
+                if skill == MAGITEK:
+                    src += [
+                        field.SetEventBit(npc_bit.BOSS_RUSH_MAGITEK_UPGRADE),
+                    ]
+                    continue
                 if skill in TOP_SKILLS:
                     count = sum(1 << bit for bit in top_skill_bits(self.roster.skills, skill, index))
                 src += [
                     field.LongCall(learn[skill], count),
                 ]
+            if not magitek_in_use:
+                grants.pop(MAGITEK, None)       # thrown all the same, but no news to anybody
             if grants:
                 key = tuple(grants.items())
                 if key not in skill_dialogs:

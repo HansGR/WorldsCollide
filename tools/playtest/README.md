@@ -11,7 +11,7 @@ ROM, drive it with scripted inputs, and assert on live WRAM.
 
 ## Boss Rush run (`boss_rush_run.py`)
 
-Plays a `-brush` seed from the first frame to the ending: checks the starting
+Plays a `-rush` seed from the first frame to the ending: checks the starting
 spells in the spoiler log are learned, drafts three of the five candidates in
 the party menu (and checks that only those three stay recruited), checks the
 promoter starts nothing before the esper draft, looks at one magicite's card,
@@ -21,7 +21,7 @@ to 1 HP, party to full HP) and checks every battle met against the schedule
 in the seed's spoiler log:
 
 ```sh
-python3 wc.py -i <vanilla.smc> -o seed.smc -brush -sl
+python3 wc.py -i <vanilla.smc> -o seed.smc -rush -sl
 python3 tools/playtest/boss_rush_run.py seed.smc [shot_dir]
 ```
 
@@ -53,13 +53,29 @@ python3 tools/playtest/boss_rush_carry.py seed.smc
 ## Boss Rush hall staff (`boss_rush_staff.py`)
 
 Plays four chunks and checks the two people behind the counters: with the
-trainer told to leave the reserves be, a benched character set back to level 5
+trainer told to leave the reserves be ("About the reserves" in his menu), a benched character set back to level 5
 stays there; with the trainer back at work the next awards raise them to about
 the roster's average without filling their HP and MP; the manager opens the
 lineup menu and hands the same party back. About 2 minutes.
 
 ```sh
 python3 tools/playtest/boss_rush_staff.py seed.smc
+```
+
+## Boss Rush lessons (`boss_rush_lessons.py`)
+
+Checks the field commands `GrantExperience` and `GrantMagicPoints` through the
+trainer's lessons, against the seed's own tables: exactly one level's XP gives
+exactly one level and one point less does not, an Exp. Egg doubles, the level
+brings the esper's bonus, nobody outside the party gains, no gold means no
+lesson, the XP cap holds (also under `-lc`), esper and equipment spells progress
+by learn rate x points and are learned at 100, and the party can still win a
+chunk afterwards. The last part patches a copy of the seed, in a temporary
+folder, to grant 26 magic points at once (more than the battle's 8-bit
+arithmetic takes in one go). About 3 minutes.
+
+```sh
+python3 tools/playtest/boss_rush_lessons.py seed.smc
 ```
 
 ## Boss Rush pool audit (`boss_rush_audit.py`)

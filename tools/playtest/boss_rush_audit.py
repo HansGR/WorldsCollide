@@ -22,7 +22,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, REPO)
 from boss_rush import bosses
 
-FLAGS = ["-brush", "-brc", "9", "-sl", "-wnz", "-srp3"]   # -srp3: Phunbaba 3 joins the pool
+FLAGS = ["-rush", "-brc", "9", "-sl", "-wnz", "-srp3"]   # -srp3: Phunbaba 3 joins the pool
 
 def schedule(log_path):
     """The seed's fights in order, by name."""

@@ -3,6 +3,7 @@ import instruction.asm as asm
 
 import data.event_bit as event_bit
 import objectives
+import args
 
 class _MagitekUpgrade:
     '''Set the Magitek menu in battle to match the Magitek Upgrade objective result.'''
@@ -84,6 +85,14 @@ class _MagitekUpgrade:
 
     def get_branch_if_objective_complete_src(self, branch_name):
         src = []
+        if args.boss_rush:
+            # there the upgrade is an award between chunks (event/boss_rush.py)
+            import data.npc_bit as npc_bit
+            src += [
+                asm.LDA(event_bit.address(npc_bit.BOSS_RUSH_MAGITEK_UPGRADE), asm.ABS),
+                asm.AND(2 ** event_bit.bit(npc_bit.BOSS_RUSH_MAGITEK_UPGRADE), asm.IMM8),
+                asm.BNE(branch_name),
+            ]
         if self.magitek_upgrade_name in objectives.results:
             for objective in objectives.results[self.magitek_upgrade_name]:
                 objective_event_bit = event_bit.objective(objective.id)

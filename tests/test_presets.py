@@ -65,14 +65,14 @@ class TestBossRushDefaults(unittest.TestCase):
     def test_every_default_is_a_real_flag(self):
         # the whole argument parser, without touching sys.argv or a rom
         # (in a subprocess: importing the args package parses the command line)
-        flags = parse_flags("-brush").stdout
-        for default in ("-open", "-stl 15", "-nosaves", "-dgne", "-brush", "-mmnu", "-wnz",
+        flags = parse_flags("-rush").stdout
+        for default in ("-open", "-stl 15", "-nosaves", "-dgne", "-rush", "-mmnu", "-wnz",
                         "-lsbr 15", "-hmbr 15", "-xgbr 15", "-msl 40"):
             self.assertIn(default, flags)
 
     def test_overrides_and_removals_round_trip(self):
-        flags = parse_flags("-brush", "hard", "-brc", "5", "-cg", "-stl", "20", "-no", "dgne").stdout.strip()
-        self.assertIn("-brush hard -brc 5 -no dgne", flags)
+        flags = parse_flags("-rush", "hard", "-brc", "5", "-cg", "-stl", "20", "-no", "dgne").stdout.strip()
+        self.assertIn("-rush hard -brc 5 -no dgne", flags)
         self.assertIn("-cg", flags)
         self.assertNotIn("-open", flags)
         self.assertIn("-stl 20", flags)
@@ -85,7 +85,7 @@ class TestBossRushDefaults(unittest.TestCase):
 
     def test_without_the_mode_flag_nothing_changes(self):
         self.assertEqual(parse_flags().stdout.strip(), parse_flags("-brc", "7").stdout.strip())
-        self.assertNotIn("-brush", parse_flags().stdout)
+        self.assertNotIn("-rush", parse_flags().stdout)
 
 if __name__ == "__main__":
     unittest.main()

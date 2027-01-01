@@ -1,9 +1,9 @@
 import boss_rush.budget as budget
 from boss_rush.plan import DIFFICULTIES, NORMAL_MODE
 
-FLAG = "-brush"
+FLAG = "-rush"
 
-# The flagset -brush stands for (see utils/flag_presets.py: any of these can be
+# The flagset -rush stands for (see utils/flag_presets.py: any of these can be
 # overridden by giving the flag, or dropped with `-no FLAG`).
 #
 # Provisional entries, until their Boss Rush replacements exist:

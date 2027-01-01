@@ -1,6 +1,6 @@
 """Presets: one flag that stands for a whole flagset.
 
-A mode flag (-brush) brings a table of default flags with it.  expand() adds
+A mode flag (-rush) brings a table of default flags with it.  expand() adds
 them to the command line before argparse sees it, so every flag group parses,
 validates and logs them exactly as if they had been typed.  A default is left
 out when the user

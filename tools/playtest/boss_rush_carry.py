@@ -8,7 +8,7 @@ party (BabaBreath).  Then:
 - nobody has left the party after the chunk,
 - the first fight of the next chunk starts clean.
 
-    python3 wc.py -i vanilla.smc -o seed.smc -brush -sl
+    python3 wc.py -i vanilla.smc -o seed.smc -rush -sl
     python3 tools/playtest/boss_rush_carry.py seed.smc
 """
 import os

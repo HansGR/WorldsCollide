@@ -12,6 +12,7 @@ Layers:
     fights.py   where a fight stands in its chunk (what carries between battles)
     scaling.py  boss level by chunk
     roster.py   esper draft, recruit order, starting spells, skills by chunk (roster())
+    services.py what the staff sell, and for how much (placeholders so far)
     plan.py     BossRushOptions -> BossRushPlan (the one entry point: plan())
 """
 from boss_rush.plan import BossRushOptions, BossRushPlan, Chunk, Fight, PlanError, plan, draft_candidates

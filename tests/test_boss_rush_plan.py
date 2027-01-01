@@ -125,7 +125,9 @@ class TestRoster(unittest.TestCase):
                 counts = [grant[skill] for grant in grants]
                 self.assertEqual(sum(counts), total)
                 self.assertLessEqual(max(counts) - min(counts), 1)  # as even as whole numbers allow
+            self.assertEqual(sum(grant["magitek"] for grant in grants), 1)
         grants = skill_grants(6)
+        self.assertEqual([grant["magitek"] for grant in grants], [0, 0, 1, 0, 0, 0])
         self.assertEqual([grant["lores"] for grant in grants], [3] * 6)
         self.assertEqual([grant["swdtechs"] for grant in grants], [0, 0, 1, 0, 0, 1])
         # the two techniques levels do not reach, the lower first

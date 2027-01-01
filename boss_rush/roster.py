@@ -44,8 +44,19 @@ def top_skill_bits(grants, skill, index):
 SKILL_NAMES = {"swdtechs" : ("SwdTech", "SwdTechs"), "blitzes" : ("Blitz", "Blitzes"), "lores" : ("Lore", "Lores"),
                "rages" : ("Rage", "Rages"), "dances" : ("Dance", "Dances")}
 
+# The MagiTek command's advanced abilities (Bio Blast, Confuser, X-fer, TekMissile) are one
+# switch in WC, the one its "Magitek Upgrade" objective result throws: a milestone, half way.
+MAGITEK = "magitek"
+MAGITEK_TEXT = "MagiTek upgrade"
+
+def magitek_award(grants):
+    """The award (from 0) that brings the MagiTek upgrade: the middle one, the earlier of two."""
+    return (grants - 1) // 2
+
 def skill_text(skill, count):
-    """'1 Blitz', '3 Lores'"""
+    """'1 Blitz', '3 Lores', 'MagiTek upgrade'"""
+    if skill == MAGITEK:
+        return MAGITEK_TEXT
     return f"{count} {SKILL_NAMES[skill][count != 1]}"
 
 @dataclass
@@ -99,6 +110,7 @@ def skill_grants(grants, totals = None):
     The running total after award i is total * i / grants, rounded down, so what
     does not divide comes late and the last award completes the total:
     18 over 6 awards is 3 each; 2 over 6 is one at the third and one at the sixth.
+    The MagiTek upgrade (no total: it is one switch) comes with the middle award.
     """
     totals = SKILL_TOTALS if totals is None else totals
     result = [{} for _ in range(grants)]
@@ -108,6 +120,8 @@ def skill_grants(grants, totals = None):
             due = total * (index + 1) // grants
             result[index][skill] = due - given
             given = due
+    for index in range(grants):
+        result[index][MAGITEK] = int(index == magitek_award(grants))
     return result
 
 def roster(rng, chunks, characters, espers, spells, spell_learners = None):

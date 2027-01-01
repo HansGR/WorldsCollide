@@ -7,7 +7,7 @@ CID_HEALTH = 5 # custom, originally cid_health shares coral_found event word
 DRAGONS_DEFEATED = 6 # track defeated instead of remaining
 CORAL_FOUND = 7 # also used for cid's health
 
-# boss rush (-brush) never visits narshe: its checkpoint word counts the combat chunks won
+# boss rush (-rush) never visits narshe: its checkpoint word counts the combat chunks won
 BOSS_RUSH_CHUNK = NARSHE_CHECKPOINT
 # ... nor the banquet: which fight of a chunk is under way (battle/chunk_carryover.py)
 BOSS_RUSH_FIGHT = CHECKPOINT_BANQUET

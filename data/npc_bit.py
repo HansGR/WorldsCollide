@@ -151,9 +151,10 @@ DOOM_STATUE_KEFKA_TOWER = 0x6b0
 GODDESS_STATUE_KEFKA_TOWER = 0x6b1
 POLTRGEIST_STATUE_KEFKA_TOWER = 0x6b2
 
-# boss rush (-brush): $6d0-$6ff belong to no npc of the game
+# boss rush (-rush): $6d0-$6ff belong to no npc of the game
 BOSS_RUSH_ESPER_PEDESTAL = 0x6d0    # first of 8: the magicite offered in the opening draft
 BOSS_RUSH_LEVEL_SYNC_OFF = 0x6d8    # not an npc's: set when the reserves are not to be levelled up
+BOSS_RUSH_MAGITEK_UPGRADE = 0x6d9   # the advanced magitek abilities are unlocked (battle/magitek_upgrade.py)
 
 def byte(npc_bit):
     return npc_bit // 8

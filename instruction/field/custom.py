@@ -534,3 +534,309 @@ class LongCall(_Instruction):
         LongCall.__init__ = (lambda self, function_address, arg = 0 :
                              super().__init__(opcode, function_address.to_bytes(3, "little"), arg))
         self.__init__(function_address, arg)
+
+class _Grant:
+    """What GrantExperience and GrantMagicPoints share.
+
+    Both do to every member of the current party what the end of a battle does, by calling
+    the battle's own routines in bank c2 (so whatever a seed changes about levelling or spell
+    learning holds here too).  Those routines expect a battle's registers (8 bit a, 16 bit x/y,
+    direct page 0: the field's as well) and only touch ram below $2000 on the paths taken
+    here, which the field's data bank reaches the same as the battle's.  Their messages go to
+    the battle screen, so every path to one is closed off: $f2 = 0 (no "gained a level"),
+    $f0 bits 6-7 set (no "new technique"/"new blitz"), and just-learned spells are marked as
+    known by mark_learned here instead of c2/6133.
+
+    Scratch: $f0-$f2 are saved and restored; $f3-$ff are the field's decompression scratch,
+    free between uses; $eb-$ef hold the command's own arguments.
+    """
+    CHARACTER_DATA = 0x1600         # 37 bytes per character
+    CHARACTER_SIZE = 37
+    LEVEL = 0x1608
+    EXPERIENCE = 0x1611             # 3 bytes
+    ESPER = 0x161e                  # $ff = none
+    EQUIPMENT = 0x161f              # weapon, shield, helmet, armor, relic, relic
+    EQUIPMENT_SLOTS = 6
+    RELICS = (0x1623, 0x1624)
+    PARTY_OF = 0x1850               # a byte per character: low three bits = the party they are in
+    CURRENT_PARTY = 0x1a6d
+    SPELLS = 0x1a6e                 # 54 bytes per character: percent learned, $80 just learned, $ff known
+    SPELL_COUNT = 54
+    SPELL_LEARNERS = 12             # gogo and umaro have no spell list
+    JUST_LEARNED, KNOWN = 0x80, 0xff
+    EXPERIENCE_CAP = 0xc26276       # the battle's own cap: 15,000,000, or what a level cap (-lc) makes of it
+    EXP_EGG = 228
+
+    character = 0xf3                # loop counter ($f6-$f9 are the level check's: c2/606d shifts $f8 as a word)
+    spells = 0xf4                   # address of the character's spell list (as c2/6283 leaves it)
+    messages = 0xf0
+    level_up_message = 0xf2
+    magic_points = 0xfb             # what a battle was worth (c2/604b reads it)
+    points_left = 0xfa
+
+    _c2 = {}
+    @classmethod
+    def c2(cls, name, address):
+        # the routines end in rts: give them a way back to another bank
+        if name not in cls._c2:
+            space = Write(Bank.C2, [asm.JSR(address, asm.ABS), asm.RTL()], f"grant: far {name}")
+            cls._c2[name] = space.start_address_snes
+        return cls._c2[name]
+
+    _mark_learned = None
+    @classmethod
+    def mark_learned(cls):
+        if cls._mark_learned is None:
+            src = [
+                asm.LDY(cls.SPELL_COUNT - 1, asm.IMM16),
+                "SPELL_LOOP",
+                asm.LDA(cls.spells, asm.DIR_16_Y),
+                asm.CMP(cls.JUST_LEARNED, asm.IMM8),
+                asm.BNE("NEXT_SPELL"),
+                asm.LDA(cls.KNOWN, asm.IMM8),
+                asm.STA(cls.spells, asm.DIR_16_Y),
+                "NEXT_SPELL",
+                asm.DEY(),
+                asm.BPL("SPELL_LOOP"),
+                asm.RTS(),
+            ]
+            cls._mark_learned = Write(Bank.F0, src, "grant: mark just learned spells as known").start_address
+        return cls._mark_learned
+
+    @classmethod
+    def for_party(cls, member, characters, name):
+        """A routine (rtl) that calls `member` (same bank, rts) for each of the first `characters`
+        characters who is in the current party, with x = character data offset (keep it),
+        $f4 = address of their spell list, 8 bit a, 16 bit x/y."""
+        src = [
+            asm.LDA(cls.messages, asm.DIR),
+            asm.PHA(),
+            asm.LDA(cls.messages + 1, asm.DIR),
+            asm.PHA(),
+            asm.LDA(cls.level_up_message, asm.DIR),
+            asm.PHA(),
+
+            asm.LDX(0x0000, asm.IMM16),
+            asm.A16(),
+            asm.LDA(cls.SPELLS, asm.IMM16),
+            asm.STA(cls.spells, asm.DIR),
+            asm.TDC(),
+            asm.A8(),
+            asm.STZ(cls.character, asm.DIR),
+
+            "CHARACTER_LOOP",
+            asm.TDC(),
+            asm.LDA(cls.character, asm.DIR),
+            asm.TAY(),
+            asm.LDA(cls.PARTY_OF, asm.ABS_Y),
+            asm.AND(0x07, asm.IMM8),
+            asm.CMP(cls.CURRENT_PARTY, asm.ABS),
+            asm.BNE("NEXT_CHARACTER"),
+            asm.JSR(member, asm.ABS),
+
+            "NEXT_CHARACTER",
+            asm.A16(),
+            asm.TXA(),
+            asm.CLC(),
+            asm.ADC(cls.CHARACTER_SIZE, asm.IMM16),
+            asm.TAX(),
+            asm.LDA(cls.spells, asm.DIR),
+            asm.CLC(),
+            asm.ADC(cls.SPELL_COUNT, asm.IMM16),
+            asm.STA(cls.spells, asm.DIR),
+            asm.TDC(),
+            asm.A8(),
+            asm.INC(cls.character, asm.DIR),
+            asm.LDA(cls.character, asm.DIR),
+            asm.CMP(characters, asm.IMM8),
+            asm.BLT("CHARACTER_LOOP"),
+
+            asm.PLA(),
+            asm.STA(cls.level_up_message, asm.DIR),
+            asm.PLA(),
+            asm.STA(cls.messages + 1, asm.DIR),
+            asm.PLA(),
+            asm.STA(cls.messages, asm.DIR),
+            asm.RTL(),
+        ]
+        return Write(Bank.F0, src, name).start_address_snes
+
+    @staticmethod
+    def command(opcode, size, routine, name):
+        src = [
+            asm.JSL(routine),
+            asm.TDC(),
+            asm.LDA(size, asm.IMM8),        # command size
+            asm.JMP(0x9b5c, asm.ABS),       # next command
+        ]
+        space = Write(Bank.C0, src, name)
+        _set_opcode_address(opcode, space.start_address)
+
+class GrantExperience(_Instruction):
+    """Every member of the current party gains `amount` experience, then the levels it is worth.
+
+    As after a battle: the amount is doubled by an Exp. Egg, each level brings its hp and mp,
+    the equipped esper's bonus, and the spells and techniques of that level.  Unlike a battle,
+    the amount is not divided, the fallen are not left out, and nothing is announced.
+    """
+    MAX = 2 ** 24 - 1
+    amount = 0xeb       # the command's argument, 3 bytes
+
+    def __init__(self, amount):
+        cap = _Grant.EXPERIENCE_CAP     # 3 bytes in the rom
+        src = [
+            asm.A16(),
+            asm.CLC(),
+            asm.LDA(_Grant.EXPERIENCE, asm.ABS_X),
+            asm.ADC(self.amount, asm.DIR),
+            asm.STA(_Grant.EXPERIENCE, asm.ABS_X),
+            asm.A8(),
+            asm.LDA(_Grant.EXPERIENCE + 2, asm.ABS_X),
+            asm.ADC(self.amount + 2, asm.DIR),
+            asm.STA(_Grant.EXPERIENCE + 2, asm.ABS_X),
+            asm.BCS("CAP"),                 # past 24 bits
+            asm.CMP(cap + 2, asm.LNG),
+            asm.BLT("DONE"),
+            asm.BNE("CAP"),
+            asm.A16(),
+            asm.LDA(_Grant.EXPERIENCE, asm.ABS_X),
+            asm.CMP(cap, asm.LNG),
+            asm.A8(),                       # (keeps the carry)
+            asm.BLT("DONE"),
+            "CAP",
+            asm.A16(),
+            asm.LDA(cap, asm.LNG),
+            asm.STA(_Grant.EXPERIENCE, asm.ABS_X),
+            asm.A8(),
+            asm.LDA(cap + 2, asm.LNG),
+            asm.STA(_Grant.EXPERIENCE + 2, asm.ABS_X),
+            "DONE",
+            asm.RTS(),
+        ]
+        add_experience = Write(Bank.F0, src, "grant experience: add, up to the cap").start_address
+
+        level_up = _Grant.c2("level up", 0x606d)    # levels up while the experience allows
+        src = [
+            asm.JSR(add_experience, asm.ABS),
+        ]
+        for slot, relic in enumerate(_Grant.RELICS):
+            src += [
+                asm.LDA(relic, asm.ABS_X),
+                asm.CMP(_Grant.EXP_EGG, asm.IMM8),
+                asm.BEQ("EXP_EGG"),
+            ]
+        src += [
+            asm.BRA("LEVEL_UP"),
+            "EXP_EGG",
+            asm.JSR(add_experience, asm.ABS),
+
+            "LEVEL_UP",
+            asm.STZ(_Grant.level_up_message, asm.DIR),
+            asm.LDA(0xc0, asm.IMM8),
+            asm.STA(_Grant.messages, asm.DIR),
+            asm.JSL(level_up),
+            asm.LDA(_Grant.character, asm.DIR),
+            asm.CMP(_Grant.SPELL_LEARNERS, asm.IMM8),
+            asm.BGE("RETURN"),
+            asm.JSR(_Grant.mark_learned(), asm.ABS),
+            "RETURN",
+            asm.RTS(),
+        ]
+        member = Write(Bank.F0, src, "grant experience: one character").start_address
+
+        import data.characters as characters
+        routine = _Grant.for_party(member, characters.Characters.CHARACTER_COUNT, "grant experience")
+
+        opcode = 0x66
+        _Grant.command(opcode, 4, routine, "custom grant_experience command")
+
+        GrantExperience.__init__ = (lambda self, amount :
+                                    super().__init__(opcode, amount.to_bytes(3, "little")))
+        self.__init__(amount)
+
+class GrantMagicPoints(_Instruction):
+    """Every member of the current party progresses on the spells their esper and equipment
+    teach, as after a battle worth `points` magic points.
+
+    A battle's arithmetic is 8 bit (learn rate x points has to stay below 256), so the points
+    are handed over as battles of at most 10.  Not counted: a battle towards uncursing the
+    Cursed Shield, and Morph time.
+    """
+    MAX = 2 ** 8 - 1
+    STEP = 10           # x the highest learn rate (20) = 200
+    points = 0xeb       # the command's argument
+
+    def __init__(self, points):
+        ITEM_DATA = 0xd85000        # 30 bytes per item: +3 learn rate, +4 spell taught
+        ITEM_SIZE = 30
+
+        progress = _Grant.c2("spell progress", 0x604b)  # a = learn rate (flags set by it), y = spell
+        esper = _Grant.c2("esper spell progress", 0x602a)   # a = esper, x = character data offset
+
+        src = [
+            asm.LDA(self.points, asm.DIR),
+            asm.STA(_Grant.points_left, asm.DIR),
+            asm.STZ(_Grant.messages + 1, asm.DIR),
+
+            "BATTLE_LOOP",
+            asm.LDA(_Grant.points_left, asm.DIR),
+            asm.BEQ("LEARNED"),
+            asm.CMP(self.STEP + 1, asm.IMM8),
+            asm.BLT("STEP"),
+            asm.LDA(self.STEP, asm.IMM8),
+            "STEP",
+            asm.STA(_Grant.magic_points, asm.DIR),
+            asm.LDA(_Grant.points_left, asm.DIR),
+            asm.SEC(),
+            asm.SBC(_Grant.magic_points, asm.DIR),
+            asm.STA(_Grant.points_left, asm.DIR),
+
+            # spells taught by equipment (c2/5fef without the cursed shield's count)
+            asm.PHX(),
+            asm.LDY(_Grant.EQUIPMENT_SLOTS, asm.IMM16),
+            "EQUIPMENT_LOOP",
+            asm.LDA(_Grant.EQUIPMENT, asm.ABS_X),
+            asm.CMP(0xff, asm.IMM8),
+            asm.BEQ("NEXT_EQUIPMENT"),
+            asm.PHX(),
+            asm.PHY(),
+            asm.STA(0x4202, asm.ABS),
+            asm.LDA(ITEM_SIZE, asm.IMM8),
+            asm.STA(0x4203, asm.ABS),
+            asm.NOP(),
+            asm.NOP(),
+            asm.NOP(),
+            asm.A16(),
+            asm.LDA(0x4216, asm.ABS),       # item * size of an item's data
+            asm.TAX(),
+            asm.TDC(),
+            asm.A8(),
+            asm.LDA(ITEM_DATA + 4, asm.LNG_X),
+            asm.TAY(),
+            asm.LDA(ITEM_DATA + 3, asm.LNG_X),
+            asm.JSL(progress),
+            asm.PLY(),
+            asm.PLX(),
+            "NEXT_EQUIPMENT",
+            asm.INX(),
+            asm.DEY(),
+            asm.BNE("EQUIPMENT_LOOP"),
+            asm.PLX(),
+
+            # spells taught by the esper
+            asm.LDA(_Grant.ESPER, asm.ABS_X),
+            asm.BMI("BATTLE_LOOP"),
+            asm.JSL(esper),
+            asm.BRA("BATTLE_LOOP"),
+
+            "LEARNED",
+            asm.JMP(_Grant.mark_learned(), asm.ABS),
+        ]
+        member = Write(Bank.F0, src, "grant magic points: one character").start_address
+        routine = _Grant.for_party(member, _Grant.SPELL_LEARNERS, "grant magic points")
+
+        opcode = 0x67
+        _Grant.command(opcode, 2, routine, "custom grant_magic_points command")
+
+        GrantMagicPoints.__init__ = lambda self, points : super().__init__(opcode, points)
+        self.__init__(points)

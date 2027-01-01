@@ -122,7 +122,7 @@ Per-chunk content is a seed-built script variant selected by the chunk counter
 
 ### 3.1 Flags and flagset
 
-- `-brush [easy|normal|hard]` (`-br…` is crowded: `-brl` is Bum Rush Last).
+- `-rush [easy|normal|hard]`.
   Sub-flags: chunk count 5-9 (default 7), affix chance override, affixes on the final
   chunk, saves between chunks, scouting free/paid/off.
 - `main` has **no preset mechanism**: groups emit their flag strings as they parse.
@@ -218,7 +218,7 @@ Dialog cost: 8 cards of two pages. Dialogs come from a pool of 75 free ids
 (`data/dialog_id.py` `FREE_RANGE`); the mode uses 39 of them at seven chunks and
 46 at nine today (counted at build), so
 services and affix announcements will need more. The unreachable world's dialogs
-are the obvious supply (reclaim them with `-brush` only).
+are the obvious supply (reclaim them with `-rush` only).
 
 All Boss Rush dialog goes through one helper (`BossRush._dialog`) that wraps text
 to the window by font width and keeps a question and its choices together on the
@@ -244,44 +244,69 @@ equipment) = 0.4³ = 6.4%; P(at least one of XP/GP/magic points) = 1 − 0.45³ 
 
 ### 3.4.1 Granting XP and magic points outside battle (new ASM)
 
-No field instruction adds XP, levels or magic points (read), so two are added.
-They take two of the custom opcode numbers Ruination uses, `0x66` and `0x67`
-(free on `main`). Custom opcodes are claimed when first used, and the two modes
-never run in one seed, so the numbers cannot collide after a merge.
+Built and verified (`instruction/field/custom.py`; `tools/playtest/boss_rush_lessons.py`).
+No field instruction adds XP, levels or magic points, so two were added. They take
+two of the custom opcode numbers Ruination uses, `0x66` and `0x67` (free on
+`main`). Custom opcodes are claimed when first used, and the two modes never run
+in one seed, so the numbers cannot collide after a merge.
 
-**`GrantExperience(amount)`** — every member of the active party gains `amount`
-XP (the full amount each; nothing is divided), then levels up as often as the new
-total allows.
+Both do to every member of the current party what the end of a battle does, by
+calling the battle's own routines in bank C2 through 4-byte `JSR … : RTL` stubs
+rather than copying them. Whatever a seed changes about levelling or learning
+(natural magic, learn rates, level caps) therefore holds here too. Those routines
+run as well from the field as from battle on the paths used: they expect 8-bit A,
+16-bit X/Y and direct page 0, which the field has too, and they touch RAM below
+`$2000` only, which both data banks reach. Their messages belong to the battle
+screen, so every path to one is closed (`$F2` = 0: no "gained a level"; `$F0`
+bits 6-7 set: no "new technique"), and spells marked "just learned" (`$80`) are
+set to known (`$FF`) by a small loop of our own.
 
-- XP is the 24-bit value at `$1611,X` in the character block, capped as the game
-  caps it.
-- Levelling reuses the game's own code rather than a copy: the threshold test of
-  C2/606D (`ED/821E`, stored ÷8) and, per level gained, C2/60C2, which adds the HP
-  and MP for the level and the equipped esper's level-up bonus. C2/60C2 ends in
-  `RTS`, so bank C2 gets a 4-byte `JSR $60C2 : RTL` stub.
-- After the last level, WC's existing `c0.update_magic_skills` grants natural
-  magic, SwdTechs and Blitzes for the new level, as it does on recruitment.
-- C2/60C2 uses `$EE` and `$FC-$FF` as scratch; `$EB-$EF` hold the event command's
-  arguments in the field, so the handler reads its arguments first and saves and
-  restores what it borrows (test).
-- Not applied: Exp. Egg (a bought amount is the amount bought). No "gained a
-  level" message; the NPC's own line says what was granted.
+**`GrantExperience(amount)`** (`0x66`, 24-bit amount) — each member gains
+`amount`, doubled by an Exp. Egg (the design asks for "Exp Egg effects"), capped
+where battle caps it (the constant at C2/6276, which `-lc` lowers), then C2/606D
+levels them up as often as the total allows: HP and MP for the level, the
+equipped esper's bonus, natural magic, SwdTechs and Blitzes. Unlike a battle,
+the amount is not divided, the fallen are not left out ("the entire current
+party"), and nothing is announced.
 
-Check on the arithmetic the handler has to reproduce: a level 15 character has
-9784 XP and needs 2056 more (the status sheet in the first-look screenshot), so
-granting 2056 XP must give exactly level 16 and 2055 must not.
+Check of the arithmetic, in the emulator: the game's table gives 2056 XP from
+level 15 to 16 and 9784 XP in total at level 15.
 
-**`GrantMagicPoints(points)`** — every party member with an esper equipped
-progresses on its spells as after a battle worth `points`: for each of the
-esper's five (rate, spell) pairs at `D8/6E00 + 11 × esper`, the spell's learned
-percentage at `$1A6E + 54 × character + spell` rises by `rate × points`, and
-becomes learned (`$FF`) at 100. Spells taught by equipment progress the same way
-(table `D8/5003`). Not applied: the Cursed Shield's battle count.
-Check: a ×5 spell and 20 points → 100%: learned in one purchase; a ×1 spell and
-20 points → 20%.
+| Character | XP before | Granted | XP after | Level |
+|---|---|---|---|---|
+| exactly at level 15 | 9784 | 2056 | 11840 | 16 |
+| one point short | 9783 | 2056 | 11839 | 15 |
+| with an Exp. Egg | 9784 | 2 × 2056 | 13896 | 16 |
+| 100 below the cap | 14 999 900 | 2056 | 15 000 000 | 99 |
+| the same under `-lc 30` | 75 396 | 2056 | 75 496 | 30 |
 
-Both are party-wide and deterministic, so the planner can price them and the
-economy simulator can model them exactly.
+The level also brought the esper's bonus (Ramuh: Stamina 28 → 29) and max HP
+(389 → 439); nobody outside the party changed.
+
+**`GrantMagicPoints(points)`** (`0x67`, 8-bit) — each member with a spell list
+(not Gogo, not Umaro) progresses on the spells of the equipped esper (C2/602A)
+and of each piece of equipment (C2/604B per item; our own loop, so the Cursed
+Shield's battle count is not touched): learned percentage += learn rate ×
+points, learned at 100. The battle's arithmetic is 8-bit - rate × points must
+stay below 256 - so the points are handed over as "battles" of at most 10
+(10 × the highest rate, 20, = 200). Morph time is not added.
+
+Check, in the emulator: 10 points at rates ×2 and ×5 give 20 % and 50 %; ten
+more give 40 % and learned. 26 points at once at rate ×10 learn the spell
+(26 × 10 = 260, which 8 bits would have turned into 4 %: the test fails that way
+with the stepping taken out).
+
+One trap worth recording: C2/606D rotates `$F8` as a 16-bit word, so `$F9` is not
+free while it runs. The party loop's counter lives in `$F3`.
+
+**Who uses them today: the trainer.** So that the commands can be reached and
+tested in play, the trainer sells two lessons (`boss_rush/services.py`):
+sparring = the XP one level costs at the current chunk's boss level (2056 in the
+first chunk of a default seed, 13 440 at level 40), study = 10 magic points. Both
+cost a flat 1000 GP, which is a placeholder: prices wait for the economy (§3.10).
+
+Both commands are party-wide and deterministic, so the planner can price them and
+the economy simulator can model them exactly.
 
 ### 3.5 Combat chunk
 
@@ -472,8 +497,12 @@ chunk, in this order -
   awards unlock - "learn the next one" would be wasted whenever the specialist
   joins late, at a level that teaches the same techniques anyway. Skills are
   granted whether or not their user is on the roster yet. The totals are numbers
-  to tune (`SKILL_TOTALS`). The design also lists "Mtek abilities": nothing is
-  done for those yet (Q16).
+  to tune (`SKILL_TOTALS`).
+- **MagiTek:** the advanced abilities (Bio Blast, Confuser, X-fer, TekMissile) are
+  one switch in WC - its "Magitek Upgrade" objective result - so they are a
+  milestone rather than a progression: the middle award throws it (after chunk 3
+  of 7, 2 of 5, 4 of 9). `battle/magitek_upgrade.py` also reads the mode's own bit.
+  The award's dialog mentions it only if somebody has the command.
 - **Level sync:** every character on the roster but not in the party is raised to
   the average level of the roster (the game's own routine: never lowers, gives no
   esper bonuses, teaches what the level teaches). Their HP and MP are left as they
@@ -525,19 +554,19 @@ What it cannot tell us is whether a schedule is *winnable* or fun; that needs pl
 | Phase | Deliverable | Done when |
 |---|---|---|
 | 0 ✔ | ROM available; playtest harness and reference data brought over from `door_rando_ruin_rewrite` (tools only); check the `-sli` overlap on a seed | harness boots a `main` seed |
-| 1 ✔ | `-brush` flag + preset; start in the Coliseum; promoter runs the planned chunks of three bosses; Kefka; ending | `tools/playtest/boss_rush_run.py` plays a seed start to finish (21 battles, then the ending) |
+| 1 ✔ | `-rush` flag + preset; start in the Coliseum; promoter runs the planned chunks of three bosses; Kefka; ending | `tools/playtest/boss_rush_run.py` plays a seed start to finish (21 battles, then the ending) |
 | 2 ✔ | Planner: pool, points, budgets, schedule, spoiler | ROM-free tests pass; schedule matches the design's tables at 7 chunks |
 | 3 ✔ | Carry-over hook (everything carries; the fallen stay down and in the party); per-boss battle setup (Cranes pincer; Chadarnook and SrBehemoth fixes); boss audit | every pool boss passes its arena scenario; statuses seen to carry in the emulator |
 | 2b ✔ | Chunk-indexed scaling (§3.7), replacing the borrowed characters + espers scaling | boss levels 15 → 40 across the normal chunks at 5, 7 and 9 chunks |
 | 4 ✔ | Esper draft (magicite on show), starting spells, +1 character and +1 esper per chunk, skill grants, level sync with its trainer, lineup manager | roster and espers grow 3 → 9 over a 7-chunk seed (`boss_rush_run.py`); trainer and manager checked (`boss_rush_staff.py`) |
-| 5a | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1) | the level 15 → 16 and spell-percentage checks hold in the emulator |
-| 5b | Vendors, inn, bookie, trainer, prize vault; economy table; simulator | simulator meets the level and GP targets |
+| 5a ✔ | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1); the trainer sells them at a placeholder price | the level 15 → 16 and spell-percentage checks hold in the emulator (`boss_rush_lessons.py`) |
+| 5b | Vendors, inn, bookie, prize vault; economy table (the trainer's prices with it); simulator | simulator meets the level and GP targets |
 | 6 | Treasure room (layout tooling, 50 chests, 15 limit) | room plays; replaces the stopgap |
 | 7 | Affixes | each affix verified on one boss; announcements correct |
 | 8 | Standalone T1-T3; final chunk from the final-boss roster | final chunk draws three final bosses |
 | 9 | Crowd growth, lines, in-battle captions, Flags menu, docs, smoke tests | — |
 
-**What phase 1 is and is not.** A `-brush` seed starts in the Coliseum's main hall
+**What phase 1 is and is not.** A `-rush` seed starts in the Coliseum's main hall
 with the house emptied and the door to the world removed (Warp is already refused
 there: the map's warp bit is clear). The promoter on the carpet offers the next
 chunk; accepting runs its three battles back to back on the Coliseum's battle
@@ -604,11 +633,11 @@ Defaults taken unless you say otherwise:
 
 New, from building phase 1:
 
-- **Q15.** Bought or won XP goes to every party member in full, with esper
-  level-up bonuses and without Exp. Egg doubling (§3.4.1) — a default, say if not.
-- **Q16. "Mtek abilities"** in the design's list of skills to unlock: which
-  command is meant? Magitek has no unlock state in the game; if it is Tools (bought
-  items) they belong to the vendors of phase 5b.
+- **Q15.** Bought or won XP goes to every party member in full, the fallen
+  included, with esper level-up bonuses and Exp. Egg doubling, as the design's
+  bonus rules say (§3.4.1).
+- **Q16.** Decided: "Mtek abilities" are the advanced MagiTek abilities, unlocked
+  as one milestone (§3.9).
 - **Q17. Defaults taken in phase 4**, all cheap to change: the bench's level sync
   does not heal (§3.9); skills are granted whether or not their user has joined;
   starting spells come from WC's spell tiers (§3.3); every award ends in the

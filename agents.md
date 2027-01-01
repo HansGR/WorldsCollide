@@ -181,19 +181,21 @@ AssertionError
 
 ---
 
-## 8. Boss Rush (`-brush`) Verification
+## 8. Boss Rush (`-rush`) Verification
 
 - **Planner tests need no ROM**: `python3 -m unittest tests.test_boss_rush_plan tests.test_presets`.
 - **Full run in the emulator** (needs `pip install stable-retro` and a ROM, see `tools/playtest/README.md`):
   ```bash
-  python3 wc.py -i <ROM> -o /tmp/seed.smc -brush -sl
+  python3 wc.py -i <ROM> -o /tmp/seed.smc -rush -sl
   python3 tools/playtest/boss_rush_run.py /tmp/seed.smc
   ```
   Expected last line: `OK: 21 battles in 7 chunks, as planned`.
 - **Audit the boss pool** (every boss fought in the arena; about 20 minutes): `python3 tools/playtest/boss_rush_audit.py vanilla.smc /tmp/audit` (expected last line: `OK: all 48 bosses of the pool fought in the arena`). Run it after changing the pool, packs, or how a chunk's script invokes battles.
 - **Carry-over in the emulator**: `python3 tools/playtest/boss_rush_carry.py /tmp/seed.smc` (expected last line: `OK`). It compares each fight's start with what the characters still had when the fight before ended; "only N statuses were left to carry: try another seed" means the first boss killed or dispelled too much, not that the hook failed.
 - **Hall staff in the emulator** (trainer's level sync switch, manager's lineup menu; about 2 minutes): `python3 tools/playtest/boss_rush_staff.py /tmp/seed.smc` (expected last line: `OK`).
-- **A scripted party "cannot walk"**: a dialog is still open. Read `Harness.dialog_open` (field RAM `$BA`) instead of waiting a fixed time, and `Harness.dialog_choice` (`$056E/$056F`) before answering a choice; `Run.talk()` in `boss_rush_run.py` presses A until no dialog has been up for 45 frames. Steps need about 20 frames each: holding a direction for less, back to back, overshoots or stalls.
+- **Lessons in the emulator** (the XP and magic point commands; about 3 minutes): `python3 tools/playtest/boss_rush_lessons.py /tmp/seed.smc` (expected last line: `OK`). It sets experience, relics and espers by hand and compares with the seed's own tables; its last part runs a patched copy of the seed (in a temporary folder) that grants 26 magic points at once.
+- **A loop "ends early" after calling a battle routine from elsewhere**: the routine used your scratch byte. Read its listing for 16-bit operations on a neighbouring address (C2/606D's `ROL $F8` runs with a 16-bit accumulator and takes `$F9` along).
+- **A scripted party "cannot walk"**: a dialog is still open. Read `Harness.dialog_open` (field RAM `$BA`) instead of waiting a fixed time, and `Harness.dialog_choice` (`$056E/$056F`) before answering a choice (the cursor does not move while the text is still being written, and the game leaves the count of choices standing after a dialog: `Staff.choose()` in `boss_rush_staff.py` handles both); `Run.talk()` in `boss_rush_run.py` presses A until no dialog has been up for 45 frames. Steps need about 20 frames each: holding a direction for less, back to back, overshoots or stalls.
 - **A choice that cannot be selected / a dialog that drops its last lines**: the text has more than four lines after the game's own wrapping. Allocate Boss Rush dialogs with `BossRush._dialog`, which wraps by font width and pages.
 - **`ModuleNotFoundError` / `RomSpaceError` when importing `data.*` or `args.*` from a tool**: many of those modules parse the command line or write to the ROM at import time. Tools under `tools/playtest/` therefore copy the few constants they need rather than import them (e.g. the chunk counter's event word).
 - **`IndexError` in `Npcs.remove_npc` on the Coliseum**: the NPC pointer table gives the last map with NPCs (`0x19d`) one more NPC than the NPC table holds. Use `maps.clear_npcs(map_id)`, which accounts for that, rather than a `remove_npc` loop.
