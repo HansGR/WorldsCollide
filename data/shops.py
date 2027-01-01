@@ -321,7 +321,7 @@ class Shops():
     #       $1DD0        the game's battle bits $38-$3A. Here: battle_bit.DOUBLE_MORPH_DURATION
     #                    (event/mobliz_wor.py)
     #       $1DD1        the game's battle bits $40-$47. Here: battle_bit.PARTY_ANNIHILATED
-    #                    (event/coliseum.py), ENABLE_MORPH_COMMAND (event/zozo.py),
+    #                    (event/coliseum.py, menus/save.py as $3EBC), ENABLE_MORPH_COMMAND (event/zozo.py),
     #                    MAGIC_POINTS_AFTER_BATTLE (event/start.py), RAN_AWAY
     #                    (event/free_heals.py)
     #       $1DD2        the game's battle bits $48-$4D. Here: battle_bit.DEFEATED_DOOM_GAZE

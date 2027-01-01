@@ -968,7 +968,15 @@ Pack-based purchasing system for ruination mode. Each shop item slot sells a fix
 **Pack size table:** Each byte = pack size for that item slot (1-15, or 0 for empty slots).
 **Tracking pointer table:** Each 16-bit word = Save RAM address for that shop's tracking byte, or $0000 for non-limited (normal) shops.
 
-**Save RAM range:** $1E1D-$1E3F (35 bytes available, one per limited shop). Each byte tracks 8 item slots via individual bits.
+**Save RAM ranges** (`Shops.SRAM_REGIONS`; a shop's byte is the n-th byte of the regions, n its place among the limited shops by id; each byte tracks 8 item slots as bits; new games zero all of them):
+
+| Range | Bytes | What the game has there |
+|---|---|---|
+| `$1CFA-$1D27` | 46 | SwdTech names (changeable only in the Japanese game; the English one writes the defaults at a new game, `C0/BDE4`, and never reads them) |
+| `$1E1D-$1E3F` | 35 | Nothing: between the Veldt's formations met (`$1DDD-$1E1C`) and the chests (`$1E40-$1E6F`). The first range `-sli` used |
+| `$1FF7-$1FFD` | 7 | Nothing: before the checksum (`$1FFE`) |
+
+88 bytes for 86 shops. **Reserved, never to be a tracking byte** (`Shops.SRAM_RESERVED`, asserted): `$1CF8-$1CF9` (the esper menu's character, `data/espers_asm.py`) and `$1DC9-$1DDC` (the battle's event bytes). The comment above `SRAM_REGIONS` in `data/shops.py` has every byte of that block with what uses it and where; the section "`-sli` tracking bytes collided with SRAM in use" below has how it was found.
 
 ### Pack Size Rules
 
@@ -4785,9 +4793,9 @@ Hans asked whether enemy attacks that are mechanical replicas could be merged to
 
 The scratchpad is now `/tmp/claude-0/s/503300293126/scratchpad` and everything unpushed was lost: the vanilla ROM (ask Hans to upload it again: never committed), the emulator shim and its home, the Pillow install, the Ultima and narshe clones, the old packs. `build_packs.sh` takes `SP` from the environment now, and builds a `kefka` ROM (`-fb kefka`, for reference) into both zips of each level, at Hans's request.
 
-## `-sli` tracking bytes collided with SRAM in use (2027-01-01; fix on branch `claude/sli-tracking-bytes`, off `main`)
+## `-sli` tracking bytes collided with SRAM in use (2027-01-01)
 
-Hans found shops 59-64 on `$1DD6-$1DDB`, the boss and dragon defeated bits (`data/battle_bit.py`: 40 + 8 bits from `$1DD6`). Confirmed from a built seed's tracking table (`TRACK_PTR_TABLE_START`, which includes `OFFSET`: read it from the module, not the literal). The fix drops the ranges from `SRAM_REGIONS` and asserts against `SRAM_RESERVED`. **This branch (`door_rando_ruin_rewrite`) still has the old regions: it needs the fix merged from `main`.**
+Hans found shops 59-64 on `$1DD6-$1DDB`, the boss and dragon defeated bits (`data/battle_bit.py`: 40 + 8 bits from `$1DD6`). Confirmed from a built seed's tracking table (`TRACK_PTR_TABLE_START`, which includes `OFFSET`: read it from the module, not the literal). The fix drops the ranges from `SRAM_REGIONS` and asserts against `SRAM_RESERVED`. The fix is on branch `claude/sli-tracking-bytes` (off `main`, for a pull request to upstream `dev`: two commits, the fix and the comment) and cherry-picked here. Saves of `-sli` games in progress forget what was bought (shops read other bytes). `final-boss` and `claude_ruination` do not have it yet.
 
 What is and is not used in `$1DC9-$1DDC` (20 bytes, copied to `$3EB4-$3EC7` as every battle starts, `C2/2437`, and back as it ends, `C2/49D7`; they are enemy script variables 4-23 and the event scripts' "battle bits" `B7`/`B8`/`B9`):
 
@@ -4802,3 +4810,5 @@ What is and is not used in `$1DC9-$1DDC` (20 bytes, copied to `$3EB4-$3EC7` as e
 So Hans was right that being in the copied block is not being used: `$1DC9-$1DCD` and `$1DDC` are free in vanilla and on `main`. All twenty are reserved all the same.
 
 **A third collision, found while checking the ranges that were kept:** `data/espers_asm.py` `equipable_mod` (in every seed) stores the character the skills menu shows at `$1CF8` (8 bit) and reads it 16 bit, so `$1CF9` is its high byte. Shops 5 and 6 were on those two: opening the esper list overwrote shop 5's bits, and anything bought in shop 6 made the esper equip check index garbage. The SwdTech range now starts at `$1CFA`. The other two ranges (`$1E1D-$1E3F`, `$1FF7-$1FFD`) have no reference in the C0 to C3 disassemblies or in WC (the `$1FF9,X` hits in bank C2 are battle RAM, X from 8).
+
+What the broken seeds did, by shop (ids as in a build's tracking table; 76 shops are limited): shops 5 and 6 on `$1CF8`/`$1CF9` (esper menu); 53-57 on `$1DC9-$1DCD` (harmless today); 58 on `$1DCE` (formation interchanges); 59-64 on `$1DD6-$1DDB` (bosses and dragons: a purchase set a defeated bit, so `battle/check_dragon_boss.py` did not count that boss when it fell, and an objective on it was met by shopping; a defeat marked a slot sold); 65 on `$1DDC` (harmless). After the fix the table runs `$1CFA` to `$1E3A` with no byte in a reserved range, in `-sli`, `-ruin` and `-drdc -sli` builds; a seed without `-sli` is byte-identical.
