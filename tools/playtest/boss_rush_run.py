@@ -25,6 +25,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from tools.playtest.harness import Harness
 from data.bosses import name_pack
+from boss_rush import treasure, treasure_room as room
 
 COLISEUM = 0x19d
 FINAL_ROOM = 0x164          # the final battle is fought, and the ending begins, here
@@ -89,6 +90,12 @@ def planned_packs(log_path):
         chunks.append([FINAL_KEFKA_PACK if name == "Kefka (Final)" else name_pack[name] for name in names])
     return chunks
 
+TREASURE_ROOM = 0x2d        # event/boss_rush.py; its layout is boss_rush/treasure_room.py
+TREASURE_DOOR_FRONT = (18, 4)   # in the hall; the door is two steps up
+LOOTED = 0x6e4              # data.npc_bit.BOSS_RUSH_LOOTED
+TREASURE_WORD = 4           # data.event_word.BOSS_RUSH_TREASURE
+INVENTORY, QUANTITIES = 0x1869, 0x1969     # 256 slots: item ids ($ff: none) and how many
+
 MARSHAL_FORMATION = 4       # data.bosses.name_formation["Marshal"]
 FORMATION_ENEMIES, FORMATION_SIZE = 0xf6200, 15     # per formation: mold, slots, six enemy ids ...
 
@@ -99,6 +106,22 @@ def planned_marshal(log_path):
         if match:
             return match.group(1)
     return None
+
+def planned_treasure(log_path):
+    """The treasure room's rows, from the head of each down: [[(item name, how many), ...], ...]."""
+    rows = []
+    lines = iter(open(log_path))
+    for line in lines:
+        if line.startswith("Treasure room ("):
+            for line in lines:
+                if not line.strip():
+                    break
+                chests = []
+                for text in line.split(":", 1)[1].strip().split(", "):
+                    match = re.match(r"(.*) x(\d+)$", text)
+                    chests.append((match.group(1), int(match.group(2))) if match else (text, 1))
+                rows.append(chests)
+    return rows
 
 def planned_roster(log_path):
     """(starting spells {character : [spell ids]}, skills granted after each chunk [{name : count}])"""
@@ -276,9 +299,69 @@ class Run:
                     return
         raise AssertionError("a dialog would not close")
 
+    def inventory(self):
+        held = {}
+        for slot in range(256):
+            item = self.core.read_u8(INVENTORY + slot)
+            if item != 0xff:
+                held[item] = held.get(item, 0) + self.core.read_u8(QUANTITIES + slot)
+        return held
+
+    def to_treasure_room(self):
+        self.upstairs()
+        self.walk_to(AISLE_X, BACK_ROW)
+        self.walk_to(*TREASURE_DOOR_FRONT)
+        self.through_door("UP", TREASURE_ROOM)
+        assert self.h.party_xy == room.ARRIVAL, f"in the treasure room at {self.h.party_xy}"
+        assert self.h.dialog_open, "nobody explains the treasure room"
+        self.talk()
+
+    def open_chest(self, row, number):
+        """Open a chest of the treasure room from the aisle on its left; what the inventory gained: {item id: count}."""
+        x, y = room.chest(row, number)
+        if self.h.party_xy[0] != x - 1 or self.h.party_xy[1] < room.HEAD_ROW + 1:
+            self.walk_to(self.h.party_xy[0], room.LAST_ROW)
+            self.walk_to(x - 1, room.LAST_ROW)
+        self.walk_to(x - 1, y)
+        self.h.hold("RIGHT", frames = 8)
+        self.h.run(10)
+        before = self.inventory()
+        self.talk()
+        after = self.inventory()
+        return {item : count - before.get(item, 0) for item, count in after.items() if count != before.get(item, 0)}
+
+    def loot(self, chests = None, planned = None):
+        """Open chests (row, number) of the treasure room: by default the first three of every row, which is
+        all a party may.  Each has to hold what the spoiler log says (planned_treasure), if that is given."""
+        from constants.items import name_id
+        if chests is None:
+            chests = [(row, number) for row in range(len(treasure.ROWS)) for number in range(3)]
+        if self.h.map_id != TREASURE_ROOM:
+            self.to_treasure_room()
+        for opened, (row, number) in enumerate(chests, self.h.event_word(TREASURE_WORD) + 1):
+            gained = self.open_chest(row, number)
+            if planned is not None:
+                name, count = planned[row][number]
+                assert gained == {name_id[name] : count}, \
+                       f"chest {number} of row {row} gave {gained}, planned {name} ({name_id[name]}) x{count}"
+            else:
+                assert len(gained) == 1, f"chest {number} of row {row} gave {gained}"
+            if opened < treasure.PICKS:
+                assert self.h.map_id == TREASURE_ROOM and self.h.event_word(TREASURE_WORD) == opened, \
+                       f"{opened} chests opened, counted {self.h.event_word(TREASURE_WORD)}"
+            else:
+                self.h.run(300)
+                self.check_looted()
+        print(f"opened {len(chests)} chests of the treasure room")
+
+    def check_looted(self):
+        assert self.h.map_id == COLISEUM and self.h.party_xy == TREASURE_DOOR_FRONT, \
+               f"out of the treasure room on map {self.h.map_id:#x} at {self.h.party_xy}"
+        assert self.h.event_bit(LOOTED) and self.h.event_word(TREASURE_WORD) == 0, "the treasure room is not closed"
+
     def draft_espers(self, picks = (0, 3, 7)):
         """Take the magicite on the given pedestals; check the promoter sends the party to them first."""
-        self.walk_to_promoter()
+        self.walk_to_promoter(loot = False)
         self.talk()
         assert not self.in_battle() and self.chunk() == 0, "the promoter started a chunk before the esper draft"
 
@@ -410,8 +493,10 @@ class Run:
         self.through_door("DOWN", COLISEUM)
         assert self.h.party_xy == BACK_DOOR_FRONT, f"back in the hall at {self.h.party_xy}"
 
-    def walk_to_promoter(self):
+    def walk_to_promoter(self, loot = True):
         self.to_hall()
+        if loot and not self.h.event_bit(LOOTED):
+            self.loot()     # he starts nothing before the party has been to the treasure room
         if self.h.party_xy[0] != PROMOTER_FRONT[0] or self.h.party_xy[1] < PROMOTER_FRONT[1]:
             self.upstairs()
             self.walk_to(*PROMOTER_FRONT)
@@ -477,6 +562,7 @@ def main():
     run.check_starting_spells(starting_spells)
     run.draft()
     run.draft_espers()
+    run.loot(planned = planned_treasure(os.path.splitext(rom_path)[0] + ".txt"))
     run.walk_to_promoter()
 
     for index, packs in enumerate(plan):

@@ -56,6 +56,16 @@ class BossRush(Event):
         (44, 18, direction.RIGHT), (47, 8, direction.RIGHT), (47, 10, direction.RIGHT),    # (the last: among the beds)
     ]
     EMPTIED_TOWN = 0x155            # Thamasa after the fire: 30 npcs
+
+    # the starting treasure room: a map the game has no use for, drawn anew (boss_rush/treasure_room.py)
+    TREASURE_ROOM = 0x2d
+    TREASURE_TILEMAPS = (301, 302)  # two of the game's tilemaps that no map is drawn from
+    TREASURE_DOOR = (18, 2)         # in the hall: Siegfried's
+    TREASURE_DOOR_FRONT = (18, 4)
+    ATTENDANT_LOOKS = [(19, 1), (23, 0), (27, 1), (20, 0), (24, 1)]    # one at the head of each row of chests
+    CHEST_ITEM_EVENT = 0xa0008      # what the game runs when a chest holds an item: "Received <item>!"
+    CHEST_ITEM_EVENT_END = 0xa000f  # (with the next of its little table, which only monsters in boxes use)
+    RECEIVED_ITEM_DIALOG = 0xb85
     VENDOR_LOOKS = [(19, 1), (24, 1), (23, 0), (27, 1), (20, 0), (38, 0), (14, 1), (37, 0),    # (sprite, palette)
                     (39, 1), (52, 1), (19, 0), (62, 4), (36, 3), (30, 1), (37, 1), (24, 0)]
 
@@ -86,6 +96,8 @@ class BossRush(Event):
                 field.ClearEventBit(npc_bit.BOSS_RUSH_SCOUTED),
                 field.SetEventWord(event_word.BOSS_RUSH_SPARRING, 0),
                 field.SetEventWord(event_word.BOSS_RUSH_STUDY, 0),
+                field.ClearEventBit(npc_bit.BOSS_RUSH_LOOTED),
+                field.SetEventWord(event_word.BOSS_RUSH_TREASURE, 0),
             )
             for arrival in range(8):
                 space.write(
@@ -126,6 +138,8 @@ class BossRush(Event):
 
         self.packs_mod()
         self.economy = self.economy_plan(random)    # (after the packs: it reads what the fights pay)
+        from boss_rush import treasure
+        self.treasure = treasure.treasure(random, self.catalog)
         self.hall_mod()
         self.backstage_mod()
         self.prices_mod()
@@ -133,6 +147,7 @@ class BossRush(Event):
         self.esper_draft_mod()
         self.lineup_mod()
         self.level_sync_mod()
+        self.treasure_mod()
         self.vendors_mod()
         self.trainer_mod()
         self.inn_mod()
@@ -156,7 +171,9 @@ class BossRush(Event):
 
     def economy_plan(self, rng):
         from boss_rush import economy
-        return economy.economy(rng, self.plan, **self.economy_tables())
+        tables = self.economy_tables()
+        self.catalog = tables["catalog"]
+        return economy.economy(rng, self.plan, **tables)
 
     def economy_tables(self):
         """What the economy's planner needs of this seed (tools/boss_rush_sim.py rolls many runs on them)."""
@@ -545,6 +562,182 @@ class BossRush(Event):
             event.event_address = space.start_address - EVENT_CODE_START
             self.maps.add_event(map_id, event)
 
+    def treasure_mod(self):
+        # the starting treasure: five rows of ten chests behind Siegfried's door, fifteen of them
+        # the party's to open.  The chests are the game's own, so the game opens them; what it
+        # runs for a chest with an item in it is the mode's to count them, and to show the party
+        # out after the last
+        from boss_rush import treasure, treasure_room as room
+        from data.map_event import MapEvent
+        from memory.space import START_ADDRESS_SNES
+
+        properties = self.maps.properties[self.TREASURE_ROOM]
+        properties.data = list(self.maps.properties[self.COLISEUM].data)
+        properties.name_index = self.maps.properties[self.COLISEUM].name_index
+        properties.song = self.maps.properties[self.COLISEUM].song
+        for tilemap, tiles in zip(self.TREASURE_TILEMAPS, room.layers()):
+            self.maps.set_tilemap(tilemap, tiles)
+        properties.set_layers(*self.TREASURE_TILEMAPS)
+
+        # the world's chests are out of reach: the last of them make room for these
+        chests = self.maps.chests
+        chests.free_records(len(treasure.ROWS) * treasure.CHESTS, keep = (self.TREASURE_ROOM,))
+        for row, contents in enumerate(self.treasure):
+            for number, ware in enumerate(contents.chests):
+                chests.add_item_chest(self.TREASURE_ROOM, *room.chest(row, number), ware.id)
+
+        hints = {
+            treasure.WEAPONS : "Weapons.", treasure.SHIELDS : "Shields.",
+            treasure.ARMOR : "Armor and helmets.", treasure.RELICS : "Relics.",
+            treasure.SUPPLIES : "Supplies: potions, tools, rods, things to throw.",
+        }
+        for row, (contents, look) in enumerate(zip(self.treasure, self.ATTENDANT_LOOKS)):
+            dialog = self._dialog(f"ATTENDANT: {hints[contents.kind]}<line>Ten chests, straight down from here.")
+            self._staff(self.TREASURE_ROOM, room.attendant(row), direction.DOWN, look,
+                        [field.Dialog(dialog), field.Return()], f"treasure attendant {row}")
+
+        # a chest of supplies holds a few: the game has put one in the inventory, this adds the
+        # rest.  It leaves the number for a dialog's "<GP>", and a flag if it is more than one
+        space = Write(Bank.F0, [treasure.lot(ware) if ware is not None else 1
+                                for ware in self._wares_by_id()], "boss rush chest lots")
+        lots = space.start_address_snes
+        space = Write(Bank.C0, [
+            asm.JSR(0xacfc, asm.ABS),       # add item $1a to the inventory
+            asm.RTL(),
+        ], "boss rush add item")
+        add_item = space.start_address + START_ADDRESS_SNES
+
+        item = 0x0583                       # the item the chest held
+        number = 0x22
+        several = 1 << event_bit.bit(event_bit.NOT_ENOUGH_GP)      # (a flag for the script's next line)
+        several_address = event_bit.address(event_bit.NOT_ENOUGH_GP)
+        src = [
+            asm.PHP(),
+            asm.A16(),
+            asm.XY16(),
+            asm.LDA(item, asm.ABS),
+            asm.AND(0x00ff, asm.IMM16),
+            asm.TAX(),
+            asm.LDA(lots, asm.LNG_X),
+            asm.AND(0x00ff, asm.IMM16),
+            asm.STA(number, asm.DIR),
+            asm.STZ(number + 2, asm.DIR),
+            asm.TAY(),
+            asm.A8(),
+            asm.LDA(several, asm.IMM8),
+            asm.TRB(several_address, asm.ABS),
+            asm.CPY(0x0002, asm.IMM16),
+            asm.BLT("DIGITS"),
+            asm.TSB(several_address, asm.ABS),
+
+            "ONE_MORE",
+            asm.DEY(),
+            asm.BEQ("DIGITS"),
+            asm.PHY(),
+            asm.LDA(item, asm.ABS),
+            asm.STA(0x1a, asm.DIR),
+            asm.JSL(add_item),
+            asm.PLY(),
+            asm.BRA("ONE_MORE"),
+
+            "DIGITS",
+            asm.JSL(self.to_digits),
+            asm.PLP(),
+            asm.RTL(),
+        ]
+        space = Write(Bank.F0, src, "boss rush chest lot")
+        chest_lot = space.start_address_snes
+
+        picks = treasure.PICKS
+        lot_dialog = self.dialogs.allocate_dialog("<line><     >Received “<item>” x<GP>!<end>")
+        last_dialog = self._dialog(
+            f"That was chest number {picks}. The door falls shut behind you.")
+        leave_dialog = self._dialog(
+            "Leave the treasure room?<line>The door will not open again.", choices = ("Not yet", "Leave"))
+        welcome_dialog = self._dialog(
+            f"ATTENDANT: The gifts of your sponsors!<line>"
+            f"Five rows of chests: weapons, shields, armor, relics, supplies.<line>"
+            f"Any {picks} of them are yours. Choose well: after that, the door stays shut.")
+        shut_dialog = self._dialog("The treasure room is shut.")
+
+        leave_src = [
+            field.SetEventBit(npc_bit.BOSS_RUSH_LOOTED),
+            field.SetEventWord(event_word.BOSS_RUSH_TREASURE, 0),
+            field.FadeLoadMap(self.COLISEUM, direction.DOWN, default_music = True,
+                              x = self.TREASURE_DOOR_FRONT[0], y = self.TREASURE_DOOR_FRONT[1], fade_in = True),
+            field.Return(),
+        ]
+        space = Write(Bank.CC, leave_src, "boss rush treasure room leave")
+        leave = space.start_address
+
+        src = [
+            field.LongCall(chest_lot),
+            field.BranchIfEventBitSet(event_bit.NOT_ENOUGH_GP, "SEVERAL"),
+            field.Dialog(self.RECEIVED_ITEM_DIALOG),
+            field.Branch("COUNT"),
+            "SEVERAL",
+            field.ClearEventBit(event_bit.NOT_ENOUGH_GP),
+            field.Dialog(lot_dialog),
+
+            "COUNT",
+            field.IncrementEventWord(event_word.BOSS_RUSH_TREASURE),
+            field.BranchIfEventWordLess(event_word.BOSS_RUSH_TREASURE, picks, "RETURN"),
+            field.Dialog(last_dialog),
+            field.Branch(leave),
+            "RETURN",
+            field.Return(),
+        ]
+        space = Write(Bank.CC, src, "boss rush chest opened")
+        chest_opened = space.start_address
+
+        space = Reserve(self.CHEST_ITEM_EVENT, self.CHEST_ITEM_EVENT_END, "chest item event", field.NOP())
+        space.write(
+            field.Branch(chest_opened),
+        )
+
+        # the way out, for who has seen enough
+        src = [
+            field.DialogBranch(leave_dialog, dest1 = "STAY", dest2 = leave),
+            "STAY",
+            field.EntityAct(field_entity.PARTY0, True,
+                field_entity.Move(direction.UP, 1),
+            ),
+            field.Return(),
+        ]
+        space = Write(Bank.CC, src, "boss rush treasure room exit")
+        event = MapEvent()
+        event.x, event.y = room.EXIT
+        event.event_address = space.start_address - EVENT_CODE_START
+        self.maps.add_event(self.TREASURE_ROOM, event)
+
+        # ... and the way in: Siegfried's door in the hall, once
+        self.maps.delete_short_exit(self.COLISEUM, *self.TREASURE_DOOR)
+        src = [
+            field.BranchIfEventBitSet(npc_bit.BOSS_RUSH_LOOTED, "SHUT"),
+            field.FadeLoadMap(self.TREASURE_ROOM, direction.UP, default_music = True,
+                              x = room.ARRIVAL[0], y = room.ARRIVAL[1], fade_in = True),
+            field.WaitForFade(),
+            field.Dialog(welcome_dialog),
+            field.Return(),
+
+            "SHUT",
+            field.Dialog(shut_dialog),
+            field.EntityAct(field_entity.PARTY0, True,     # (out of the doorway: it would ask again)
+                field_entity.Move(direction.DOWN, 1),
+            ),
+            field.Return(),
+        ]
+        space = Write(Bank.CC, src, "boss rush treasure room door")
+        event = MapEvent()
+        event.x, event.y = self.TREASURE_DOOR
+        event.event_address = space.start_address - EVENT_CODE_START
+        self.maps.add_event(self.COLISEUM, event)
+
+    def _wares_by_id(self):
+        # the catalog's ware of every item id, or None
+        wares = {ware.id : ware for ware in self.catalog}
+        return [wares.get(item) for item in range(256)]
+
     def _staff(self, map_id, position, facing, look, src, name):
         # somebody of the tournament's staff, and what they do when spoken to
         space = Write(Bank.CC, src, f"boss rush {name}")
@@ -579,6 +772,7 @@ class BossRush(Event):
             asm.RTL(),
         ], "boss rush number to digits")
         to_digits = space.start_address + START_ADDRESS_SNES
+        self.to_digits = to_digits
 
         chunk_counter = event_word.address(event_word.BOSS_RUSH_CHUNK)
         gp = 0x1860                         # 3 bytes
@@ -1134,9 +1328,14 @@ class BossRush(Event):
         espers_first_dialog = self._dialog(
             f"PROMOTER: Nobody fights here empty-handed.<line>"
             f"Pick {ESPER_PICKS} of the magicite on show first.")
+        treasure_first_dialog = self._dialog(
+            f"PROMOTER: Your sponsors left you gifts.<line>"
+            f"Through the door on the left, up here. Open them before you fight.")
         espers_first = "ESPERS_FIRST"
+        treasure_first = "TREASURE_FIRST"
         src = [
             field.BranchIfEventWordLess(event_word.ESPERS_FOUND, self.espers_drafted, espers_first),
+            field.BranchIfEventBitClear(npc_bit.BOSS_RUSH_LOOTED, treasure_first),
         ]
         for index, address in enumerate(chunk_addresses):
             src += [
@@ -1147,6 +1346,10 @@ class BossRush(Event):
 
             espers_first,
             field.Dialog(espers_first_dialog),
+            field.Return(),
+
+            treasure_first,
+            field.Dialog(treasure_first_dialog),
             field.Return(),
         ]
         space = Write(Bank.CC, src, "boss rush promoter")
@@ -1169,4 +1372,6 @@ class BossRush(Event):
                            for spells in self.roster.starting_spells.values() for spell in spells}
             lines = self.plan.log_lines(names) + [""] + self.roster.log_lines(names, esper_names, spell_names)
             lines += [""] + self.economy.log_lines()
+            from boss_rush import treasure
+            lines += [""] + treasure.log_lines(self.treasure)
             section("Boss Rush", lines, [])

@@ -14,6 +14,8 @@ BOSS_RUSH_FIGHT = CHECKPOINT_BANQUET
 # ... nor cid or his beach: the trainer's lessons taken so far
 BOSS_RUSH_SPARRING = CID_HEALTH
 BOSS_RUSH_STUDY = CORAL_FOUND
+# ... and has no checks to complete: the chests opened in the treasure room (zero again on the way out)
+BOSS_RUSH_TREASURE = CHECKS_COMPLETE
 
 # $1ff8 is unused and close enough to other words to be used by event commands
 BOSSES_DEFEATED = 27 # custom

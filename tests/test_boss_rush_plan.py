@@ -37,7 +37,8 @@ class TestMarshal(unittest.TestCase):
         # (read from the source: importing data.enemy_formations needs a rom)
         import os, re
         path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "enemy_formations.py")
-        source = open(path).read()
+        with open(path) as file:
+            source = file.read()
         body = source[source.index("def randomize_marshal_minion") : source.index("def set_marshal_minion")]
         randomized = re.findall(r'rage_id\["(.*?)"\]', body)
         self.assertEqual(len(randomized), 11)

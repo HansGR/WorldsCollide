@@ -14,6 +14,8 @@ Layers:
     roster.py   esper draft, recruit order, starting spells, skills by chunk (roster())
     economy.py  what a chunk pays, what the staff charge, what the vault offers (economy())
     vendors.py  who sets up shop, when, and what they carry
+    treasure.py the starting treasure room's fifty chests (treasure())
+    treasure_room.py    ... and its layout, tile by tile
     plan.py     BossRushOptions -> BossRushPlan (the one entry point: plan())
 """
 from boss_rush.plan import BossRushOptions, BossRushPlan, Chunk, Fight, PlanError, plan, draft_candidates

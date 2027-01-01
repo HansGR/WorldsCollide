@@ -88,7 +88,7 @@ What the locked door frees up, since nothing outside the arena can run:
 |---|---|---|
 | NPC records | 2192 used, 10 spare | all but the arena's |
 | Event tiles | 1164 used, 3 spare | likewise |
-| Chest records / opened bits | 286 used, 131 spare / 384 bits | 50 for the treasure room fit either way |
+| Chest records / opened bits | 417 used, none spare / 512 bits, about half free | the treasure room's 50 records come from maps out of reach (§3.2) |
 | Field dialogs | 75 allocatable ids | any vanilla dialog id whose scene is unreachable |
 | Event bits, NPC bits | no maintained free list | story bits not read by global ASM (audit needed) |
 | Enemies / formations / packs | random-encounter slots | training dummies, standalone final tiers |
@@ -174,30 +174,44 @@ on the way, all checked in the emulator:
 - **The bottom rows are wall.** The hall's row 14 and the back room's rows 19-20
   can be walked but are drawn as the wall's edge; nobody stands there.
 
-**Treasure room** — the one genuinely new map. Needed:
+**Treasure room** (built and verified in the emulator) — the one genuinely new map.
 
-1. `data/map_layout.py`: decompress a BG1 tilemap (pointer table `0x19CD90`, data
-   base `0x19D1B0`, codec `utils/compression.py` — the pieces
-   `Maps._fix_imperial_camp_boxes` already uses), edit it, recompress, and
-   **relocate** it when it grows (that function writes in place with no length
-   check). Pointers are 3-byte offsets from the data base, so a layout can live in
-   the expanded banks (test).
-2. A layout drawn from an existing tileset that has chest tiles and wall art:
-   5 marked columns of 10 chests, aisles arranged so each standing tile touches one
-   chest only.
-3. 50 chest records on that map (the add-chest pattern exists:
-   `copy_thamasa_chests.copy_chest`), contents from the planner by category.
-4. The 15-chest limit. A chest is opened by the engine, not by an event script, so
-   something must count and eject. Preferred: extend WC's existing chest hooks
-   (`data/chests_asm.py`, item load at C0/4C86) to bump a counter and queue an
-   eject event at the limit (new C0 ASM, test). Fallback with no ASM: floor event
-   tiles that check the counter on the next step.
+- **The map** is id `0x2d`, one the game has no use for, given the Coliseum's
+  property record and two tilemaps of its own. `Maps.set_tilemap(index, tiles)`
+  compresses a layer into free space (bank F0) and points the tilemap table
+  (`0x19CD90`, 3-byte offsets from `0x19D1B0`) at it; `MapProperty.set_layers()`
+  names a map's layers. The table's entries 301 and 302 are used by no map.
+- **The layout** is `boss_rush/treasure_room.py` (ROM-free, unit tested): drawn
+  with the Coliseum's own stone tiles, the walls copied from Siegfried's room and
+  stretched. Five rows of ten chests run down the room, three tiles apart, so every
+  chest has an aisle on both sides; an aisle crosses above and below them. That
+  tileset has no shop signs, so each row is named by an attendant at its head
+  ("Weapons.", ...) and by the dialog at the door.
+- **The chests** are the game's own (tile `0x13`, 50 records, 50 opened bits), so
+  the game opens them and draws them open. The chest table is full (417 records of
+  417), so `Chests.free_records()` takes 50 off the last maps, which the mode
+  cannot reach; the world's chest log is left out of a boss rush's spoiler log.
+- **The limit.** For a chest with an item the game runs the little event at
+  `CA/0008` ("Received ...!"). The mode points it at a script of its own, which
+  counts the chest in an event word (`BOSS_RUSH_TREASURE`, the unused
+  checks-complete word, zero again on the way out) and after the fifteenth shows
+  the party out. No engine hook was needed.
+- **Lots.** The game puts one item in the inventory; cheap supplies would make a
+  poor chest, so a routine adds the rest of a lot (up to 500 GP three, up to
+  2000 GP two, Shurikens ten, ...) and the dialog says "x3".
+- **The door** is Siegfried's, on the hall's upper floor (his room is not used).
+  It opens once: the party leaves by the fifteenth chest or by the room's own door
+  (which asks first), and after that the door in the hall says it is shut. The
+  promoter starts no round before the party has been there.
+- **Contents** (`boss_rush/treasure.py`): weapons / shields / armor & helmets /
+  relics / supplies (items, tools, breakable rods, thrown weapons). Each chest is
+  rolled by itself: a tier by weight (15, 45, 28, 9, 3 for tiers 0-4, the vendors'
+  tiers), then any piece of it that a vendor would carry. No duplicate protection,
+  as the design says.
 
-Sample check of the numbers: 5 categories × 10 chests = 50; 15 opened = 30% of the
-room; 50 chest bits = 7 bytes of the 48-byte opened-bit area.
-
-Until this exists, the opening can hand out the 15 rolled items directly, so the
-rest of the mode is not blocked on map work.
+Sample check of the numbers: 5 rows × 10 chests = 50; 15 opened = 30% of the
+room; tiers 3 and 4 are 12% of the weight, so 15 chests hold 15 × 0.12 = 1.8 such
+pieces on average, and 1 − 0.97¹⁵ = 37% of parties see a tier 4 piece.
 
 ### 3.3 Opening sequence
 
@@ -641,7 +655,7 @@ boss's pay is estimated from the formation it opens with.
 | 4 ✔ | Esper draft (magicite on show), starting spells, +1 character and +1 esper per chunk, skill grants, level sync with its trainer, lineup manager | roster and espers grow 3 → 9 over a 7-chunk seed (`boss_rush_run.py`); trainer and manager checked (`boss_rush_staff.py`) |
 | 5a ✔ | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1); the trainer sells them at a placeholder price | the level 15 → 16 and spell-percentage checks hold in the emulator (`boss_rush_lessons.py`) |
 | 5b ✔ | Vendors, inn, bookie, prize vault, purses; economy table (the trainer's prices and stock with it); the Backstage map; simulator | simulator meets the design's level targets (§3.10); every service checked in the emulator (`boss_rush_services.py`) |
-| 6 | Treasure room (layout tooling, 50 chests, 15 limit) | room plays; replaces the stopgap |
+| 6 ✔ | Treasure room (layout tooling, 50 chests, 15 limit) | room plays: every chest holds what the log says, the fifteenth shows the party out, the door stays shut (`boss_rush_treasure.py`) |
 | 7 | Affixes | each affix verified on one boss; announcements correct |
 | 8 | Standalone T1-T3; final chunk from the final-boss roster | final chunk draws three final bosses |
 | 9 | Crowd growth, lines, in-battle captions, Flags menu, docs, smoke tests | — |
@@ -728,6 +742,10 @@ New, from building phase 1:
   lesson stock of 8 sparring and 12 study per run; the inn rests the bench too;
   the vault's equipment starts at tier 3; vendors 19-24 stand backstage (§3.2);
   the preset gains `-sli`, `-ssf4` and `-npi`.
+- **Q19. Defaults taken in phase 6** (all constants of `boss_rush/treasure.py`): the
+  tier weights; supplies come in lots, thrown weapons and breakable rods count as
+  supplies; what no vendor carries, no chest holds; the treasure room is
+  compulsory before the first round; leaving early is allowed and final.
 - **Q13.** Decided: the difficulty points in `boss_rush/bosses.py` stand, with
   Ultros/Chupon moved to easy and Hidon to hard, and Marshal in whichever third
   his company puts him (§3.6): 13 easy, 23 moderate (all eight dragons among

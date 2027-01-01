@@ -279,6 +279,37 @@ class Chests():
             copy_chest(self, unreachable_thamasa_id, chest_index, thamasa_wob_id)
             copy_chest(self, unreachable_thamasa_id, chest_index, thamasa_wor_id)
 
+    def add_item_chest(self, map_id, x, y, item_id):
+        # a chest more on a map, with an opened bit of its own
+        # (the table has no room to spare: free_records first)
+        taken = {chest.bit for map_chests in self.map_chests for chest in map_chests}
+        while self.next_opened_bit in taken:
+            self.next_opened_bit += 1
+        if self.next_opened_bit > 0x1ff:
+            raise MemoryError("Chests add_item_chest(): no opened bit left")
+
+        chest = Chest(len(self.all_chests), [x, y, 0, Chest.ITEM, item_id])
+        chest.bit = self.next_opened_bit
+        self.next_opened_bit += 1
+
+        self.all_chests.append(chest)
+        self.chest_data[map_id].append(chest.data())
+        self.map_chests[map_id].append(chest)
+        return chest
+
+    def free_records(self, count, keep = ()):
+        # take chests off the maps, last map first, until count records are free:
+        # for a mode that cannot reach those maps and needs the room for its own
+        for map_id in reversed(range(len(self.map_chests))):
+            if map_id in keep:
+                continue
+            while self.map_chests[map_id] and count > 0:
+                del self.chest_data[map_id][-1]
+                del self.map_chests[map_id][-1]
+                count -= 1
+        if count > 0:
+            raise MemoryError(f"Chests free_records(): {count} records short")
+
     def update_duplicates(self):
         # for chests on multiple maps, only one of them should have been modified (the one with the lower id)
         # copy the first one to the duplicates so they all have the same contents/type/bits
@@ -319,8 +350,8 @@ class Chests():
         self.update_duplicates()
 
     def write(self):
-        if self.args.spoiler_log:
-            self.log()
+        if self.args.spoiler_log and not self.args.boss_rush:
+            self.log()      # (a boss rush reaches none of the world's chests, and lists its own)
 
         for map_index in range(len(self.chest_data)):
             for map_chest_index in range(len(self.chest_data[map_index])):

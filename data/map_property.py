@@ -19,6 +19,11 @@ class MapProperty:
         self.enable_random_encounters = (self.data[5] & 0x80) >> 7
         self.song = self.data[28]
 
+    def set_layers(self, layer1, layer2 = 0, layer3 = 0):
+        # the tilemaps a map is drawn from (0: none): ten bits each
+        layers = layer1 | layer2 << 10 | layer3 << 20
+        self.data[13 : 17] = layers.to_bytes(4, "little")
+
     def write(self):
         self.data[28] = self.song
         self.rom.set_bytes(self.data_start, self.data)

@@ -79,6 +79,22 @@ arithmetic takes in one go). About 3 minutes.
 python3 tools/playtest/boss_rush_lessons.py seed.smc
 ```
 
+## Boss Rush treasure room (`boss_rush_treasure.py`)
+
+The promoter has to send the party to the room first. Then, from one saved
+state: a short visit (chests hold what the spoiler log says, a lot of supplies
+included; the way out asks, "Not yet" keeps the party in, "Leave" is final) and
+a full one (the fifteenth chest shows the party out). After either the door in
+the hall stays shut and the promoter starts the round. About 2 minutes.
+
+```sh
+python3 tools/playtest/boss_rush_treasure.py seed.smc [shot_dir]
+```
+
+`Run.loot()` (`boss_rush_run.py`) opens chests and checks them against
+`planned_treasure(log)`; `walk_to_promoter()` calls it for a party that has not
+been to the room, so every other scenario passes through it.
+
 ## Boss Rush services (`boss_rush_services.py`)
 
 Plays three chunks and compares what the money does with the seed's spoiler

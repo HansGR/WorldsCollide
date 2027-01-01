@@ -251,6 +251,19 @@ class Maps():
         compressed = compress(decompressed)
         self.rom.set_bytes(tilemaps_start + tilemap_addr, compressed)
 
+    def set_tilemap(self, tilemap, tiles):
+        # give a tilemap (an entry of the table the maps' layers are numbers of) new tiles,
+        # stored compressed in free space: the table holds offsets from the game's own tilemaps
+        from utils.compression import compress
+        from memory.space import Bank, Write
+        tilemap_ptrs_start = 0x19cd90
+        tilemaps_start = 0x19d1b0
+
+        space = Write(Bank.F0, compress(list(tiles)), f"tilemap {tilemap}")
+        offset = space.start_address - tilemaps_start
+        self.rom.set_bytes(tilemap_ptrs_start + tilemap * self.rom.LONG_PTR_SIZE,
+                           list(offset.to_bytes(self.rom.LONG_PTR_SIZE, "little")))
+
     def _fix_Cid_timer_glitch(self):
         from memory.space import Bank, Write
         import instruction.field as field
