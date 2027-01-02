@@ -123,8 +123,8 @@ Per-chunk content is a seed-built script variant selected by the chunk counter
 ### 3.1 Flags and flagset
 
 - `-rush [easy|normal|hard]`.
-  Sub-flags: chunk count 5-9 (default 7), affix chance override, affixes on the final
-  chunk, saves between chunks, scouting free/paid/off.
+  Sub-flags: chunk count 5-9 (default 7, `-brc`), affix chance override (`-bra`),
+  affixes on the final chunk (`-braf`), saves between chunks, scouting free/paid/off.
 - `main` has **no preset mechanism**: groups emit their flag strings as they parse.
   I would port the `-ruin` approach from `door_rando_ruin_rewrite`
   (`args/ruin_preprocessor.py`: expand argv before argparse, a default table,
@@ -530,29 +530,50 @@ The final chunk's two pool bosses fight at the last level; Kefka is not scaled
 
 ### 3.8 Affixes
 
-Rolled per boss by the planner (10% / 33% / 100% by difficulty), at most one each,
-none on the final chunk by default.
+**As built** (`boss_rush/affixes.py`, `event/boss_rush.py` `affixes_mod`). Rolled per
+fight at seed generation from a random stream of its own: 10% / 33% / 100% of fights
+by difficulty (`-bra PERCENT` overrides), at most one each, none on the final chunk
+unless `-braf` (then its two openers may have one; final Kefka never does). A kind
+is drawn by weight among the kinds that fit the fight, then one affix of that kind.
 
-| Affix | Where it is applied | Caveat |
+| Kind (weight) | Affixes | Where it is applied |
 |---|---|---|
-| Stat × 1.X (speed, battle power, magic, evasion, defenses) | enemy record | values are single bytes: clamp at 255. main's `vigor` attribute is the battle-power byte. |
-| HP × 1.X | enemy record | carries through scaling (HP is divided by ROM level then multiplied); cap 65535. `hp_conditions_mod` already makes HP triggers percentages, so phases survive. |
-| +N levels | **new hook** | raising `enemy.level` does not work with scaling on: it lowers HP/XP and leaves the level alone. Add to `$3B18,Y` after scaling, per formation (model: `_add_objective_levels_mod` in `battle/load_enemy_level.py`). |
-| Nullify / absorb an element | enemy record | skip if already nullified or absorbed, and skip if the boss is weak to it only if we want to keep weaknesses |
-| Starts with Haste / Safe / Shell / Reflect / Clear | enemy `status_effects` | innate monster statuses may be permanent rather than dispellable (test); name the affix accordingly |
-| New status immunity | enemy `status_immunities` | only one it lacked |
-| Back attack | `InvokeBattleType(pack, BACK)` | not for Cranes, Chadarnook, SrBehemoth |
+| Stat (3) | Caffeinated / Heavy Hitter / Arcane / Slippery / Elusive: Speed, Battle Power, Magic Power, Evade, MBlock ×1.5 | enemy record (bytes: cap 255; evasions cap 100). Not offered unless the stat gains a tenth. |
+| Nullify (3) | Fireproof, Antifreeze, Grounded, Inoculated, Aerodynamic, Shady, Surefooted, Waterproof | enemy record; a weakness to that element goes |
+| Absorb (1) | Furnace, Icebox, Capacitor, Acquired Taste, Windmill, Sunbather, Deep Roots, Sponge | enemy record; likewise |
+| Starts with (3) | Head Start (Haste), Guarded (Safe), Hard-Shelled (Shell), Mirrored (Reflect), Unseen (Clear) | **battle-load hook**, into the "status to set" bytes (`$3DD4`/`$3DE8`): the status is cast, not innate, so Dispel takes it. A record's own statuses 2-3 also go to `$3C6C` and cannot be removed, which is why the record is left alone. |
+| Immunity (2) | twelve, one per status (Unstoppable: Stop, Insomniac: Sleep, ...) | enemy record |
+| Toughness (2) | Armored / Warded: takes 1/3 less physical / magic damage | enemy record: defense `d` becomes `255 − (255 − d)·2/3`. (The game lets `(255 − d)/256` of a hit through, so "Defense ×1.5" would be nothing at 0 and everything at 170.) |
+| Health (2) | Stout: HP ×1.5 | **hook**, after scaling (cap 65535). In the record it would be lost for those whose HP is capped, and shift what the scaling divides. |
+| Levels (2) | Veteran: +5 levels | **hook**, added to `$3B18` after the scale level is set (`enemy.level` with scaling on only lowers HP and XP). |
+| Back attack (2) | Backstabber | `InvokeBattleType(pack, BACK)`; only for formations the party meets head on, and not Chadarnook or SrBehemoth |
 
-Multi-part bosses apply the affix to every enemy of the formation, or to the named
-part only — decided per boss in the table. Because bosses do not repeat, editing the
-enemy record affects that one fight; pool enemies shared between packs need a check.
+**Fit.** An affix is offered to a fight only if it changes at least half of the
+fight's bosses (the formation's enemies that are boss enemies; hidden forms count):
+Goddess, who absorbs Pearl, is offered neither Shady nor Sunbather. It is then given
+to every enemy of the formation it changes, company included (Marshal's wolves, the
+Piranhas). MagiMaster gets no element affix (WallChange rewrites them). No pool
+enemy is shared between packs, so a record edit touches one fight.
 
-**Announcement.** First version: the announcer's field line before each fight
-("Grounded — Ultros now nullifies Bolt"). The player is already committed and cannot
-open the menu, so it carries the same information as an in-battle caption. An
-in-battle caption needs either a per-formation battle event (no helper exists to
+**Hook.** One `JSL` at C2/2D4C (where a monster's record has just been loaded and its
+level and HP scaled) to a routine in F0 with a table of six bytes per affixed enemy:
+id, levels, status byte 1 mask, status byte 3 mask, HP flag. Monsters that join a
+battle late (Rizopas, Chupon) are loaded at its start with the rest, and get their
+waiting status when they appear (seen in the emulator).
+
+**Announcement.** The promoter's field line before the fight ("Next up: Whelk! /
+“Armored”: takes 1/3 less physical damage."), with a fade-in first between fights.
+The player is committed by then and cannot open the menu, so it carries what an
+in-battle caption would. The bookie's scouting does not tell of affixes. The spoiler
+log lists each with the enemies it changed and the record's numbers
+(`Rizopas: Heavy Hitter (Battle Power x1.5) - Piranha 13 > 19, Rizopas 14 > 21`).
+An in-battle caption needs either a per-formation battle event (no helper exists to
 add one) or a new battle-start hook; ~249 multi-line battle dialog ids are free.
-Planned as a follow-up.
+Planned as a follow-up (step 9).
+
+**Open.** The numbers are a first draft (×1.5, +5, 1/3, the weights). "Unseen" on a
+seed without `-fvd` leaves the boss open to Vanish/Doom as any vanished monster is;
+the preset does not add `-fvd`.
 
 ### 3.9 Between chunks
 
@@ -661,7 +682,7 @@ boss's pay is estimated from the formation it opens with.
 | 5a ✔ | `GrantExperience` / `GrantMagicPoints` in ASM (§3.4.1); the trainer sells them at a placeholder price | the level 15 → 16 and spell-percentage checks hold in the emulator (`boss_rush_lessons.py`) |
 | 5b ✔ | Vendors, inn, bookie, prize vault, purses; economy table (the trainer's prices and stock with it); the Backstage map; simulator | simulator meets the design's level targets (§3.10); every service checked in the emulator (`boss_rush_services.py`) |
 | 6 ✔ | Treasure room (layout tooling, 50 chests, 15 limit) | room plays: every chest holds what the log says, the fifteenth shows the party out, the door stays shut (`boss_rush_treasure.py`) |
-| 7 | Affixes | each affix verified on one boss; announcements correct |
+| 7 ✔ | Affixes (§3.8) | every affix of a seed is checked in battle against the log by `boss_rush_run.py` (a hard seed has one on every fight); announcements seen |
 | 8 | Standalone T1-T3; final chunk from the final-boss roster | final chunk draws three final bosses |
 | 9 | Crowd growth, lines, in-battle captions, Flags menu, docs, smoke tests | — |
 

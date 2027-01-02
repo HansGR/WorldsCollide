@@ -1,5 +1,6 @@
 import boss_rush.budget as budget
 from boss_rush.plan import DIFFICULTIES, NORMAL_MODE
+from boss_rush.affixes import CHANCE as AFFIX_CHANCE
 
 FLAG = "-rush"
 
@@ -43,6 +44,14 @@ def parse(parser):
                            choices = range(budget.MIN_CHUNKS, budget.MAX_CHUNKS + 1), metavar = "COUNT",
                            help = f"Boss Rush: number of combat chunks, the final one included "
                                   f"[{budget.MIN_CHUNKS}-{budget.MAX_CHUNKS}]. Default: %(default)s")
+    boss_rush.add_argument("-bra", "--boss-rush-affixes", type = int, default = None,
+                           choices = range(0, 101), metavar = "PERCENT",
+                           help = "Boss Rush: chance of each boss having an affix, a random buff announced "
+                                  "before the fight [0-100]. Default: by the difficulty "
+                                  f"({', '.join(f'{mode} {percent}' for mode, percent in AFFIX_CHANCE.items())})")
+    boss_rush.add_argument("-braf", "--boss-rush-final-affixes", action = "store_true",
+                           help = "Boss Rush: the bosses of the final chunk may have affixes too "
+                                  "(not the final boss himself)")
     boss_rush.add_argument("-no", "--no-default", dest = "preset_removed", action = "append", default = [],
                            metavar = "FLAG",
                            help = "Drop one of the default flags a mode flag brings, named without its dash "
@@ -64,6 +73,8 @@ def process(args):
                             ("-xgbr", args.xp_gp_scaling_boss_rush)):
             if value is not None:
                 args.parser.error(f"{flag} scales by Boss Rush chunk: it needs {FLAG}")
+        if args.boss_rush_affixes is not None or args.boss_rush_final_affixes:
+            args.parser.error(f"-bra and -braf are about Boss Rush affixes: they need {FLAG}")
 
 def flags(args):
     flags = ""
@@ -74,6 +85,10 @@ def flags(args):
             flags += f" {args.boss_rush_difficulty}"
         if args.boss_rush_chunks != budget.DEFAULT_CHUNKS:
             flags += f" -brc {args.boss_rush_chunks}"
+        if args.boss_rush_affixes is not None:
+            flags += f" -bra {args.boss_rush_affixes}"
+        if args.boss_rush_final_affixes:
+            flags += " -braf"
         # the removed defaults have to be in the flag string, or giving the
         # string back to the randomizer would add them again
         for flag in args.preset_removed:
@@ -87,6 +102,9 @@ def options(args):
     return [
         ("Boss Rush", args.boss_rush_difficulty.capitalize(), "boss_rush"),
         ("Chunks", args.boss_rush_chunks, "boss_rush_chunks"),
+        ("Affix Chance", f"{AFFIX_CHANCE[args.boss_rush_difficulty] if args.boss_rush_affixes is None else args.boss_rush_affixes}%",
+         "boss_rush_affixes"),
+        ("Final Affixes", args.boss_rush_final_affixes, "boss_rush_final_affixes"),
     ]
 
 def menu(args):

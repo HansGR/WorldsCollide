@@ -24,6 +24,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from tools.playtest.harness import Harness
+from tools.playtest import boss_rush_affixes as affixes
 from data.bosses import name_pack
 from boss_rush import treasure, treasure_room as room
 
@@ -200,6 +201,7 @@ class Run:
         self.shots = shots
         self.battles = []       # formation of every battle met, in order
         self.scales = []        # ((level, hp/mp, exp/gp scale level), [monster levels]) of each
+        self.snapshots = []     # ... and its monsters as the battle made them (boss_rush_affixes.snapshot)
 
     def in_battle(self):
         return any(self.core.read_u8(ACTORS + slot) != 0xff for slot in (0, 2, 4, 6))
@@ -532,6 +534,7 @@ class Run:
                 battle_frames = 0
             if was_in_battle and not now_in_battle and len(self.scales) < len(self.battles):
                 self.scales.append((None, []))      # over before its scale levels were read
+                self.snapshots.append(None)
             was_in_battle = now_in_battle
             if now_in_battle:
                 self.pin_hp()
@@ -541,6 +544,7 @@ class Run:
                     levels = [self.core.read_u8(LEVEL + 2 * slot) for slot in range(4, 10)
                               if 0 < self.core.read_u16(MAX_HP + 2 * slot) < 0xffff]
                     self.scales.append((scales, levels))
+                    self.snapshots.append(affixes.snapshot(self))
                 if battle_frames > LONG_BATTLE:
                     self.fell_monsters()
             assert self.h.map_id != GAME_OVER_MAP, f"game over in battle {len(self.battles)}"
@@ -555,6 +559,8 @@ def main():
     assert plan, "no Boss Rush section in the spoiler log: build the seed with -rush -sl"
     levels = planned_levels(os.path.splitext(rom_path)[0] + ".txt")
     starting_spells, skills = planned_roster(os.path.splitext(rom_path)[0] + ".txt")
+    planned_affixes = affixes.planned(os.path.splitext(rom_path)[0] + ".txt")
+    affixes_seen = 0
 
     run = Run(rom_path, shots)
     company = planned_marshal(os.path.splitext(rom_path)[0] + ".txt")
@@ -597,10 +603,24 @@ def main():
                     continue    # final battles are not scaled
                 assert scales == (levels[index],) * 3, \
                        f"chunk {index + 1} fight {number}: scale levels {scales}, expected {levels[index]}"
-                assert all(levels[index] - 1 <= level <= levels[index] + 2 for level in monsters), \
+                veteran = planned_affixes[index][number - 1] is not None and "levels" in planned_affixes[index][number - 1].effect
+                assert veteran or all(levels[index] - 1 <= level <= levels[index] + 2 for level in monsters), \
                        f"chunk {index + 1} fight {number}: monster levels {monsters} around {levels[index]}"
             print(f"  scale level {levels[index]}; monster levels",
                   [monsters for _, monsters in run.scales[met_before:]])
+        # each fight's affix is what the log says of it, and a fight without one has none to be seen
+        for number, (affix, battle, pack, formation) in enumerate(zip(planned_affixes[index], run.snapshots[met_before:], packs, met), 1):
+            if battle is None:
+                assert affix is None, f"chunk {index + 1} fight {number}: over before its affix could be checked"
+                continue
+            try:
+                seen = affixes.check(affix, battle, run.rom, levels[index] if levels is not None else None, formation,
+                                     scaled = levels is not None and pack != FINAL_KEFKA_PACK)
+            except AssertionError as error:
+                raise AssertionError(f"chunk {index + 1} fight {number}: {error}") from None
+            if affix is not None:
+                affixes_seen += 1
+                print(f"  fight {number}: {affix.title} ({affix.effect}): {seen}")
         run.shot(f"chunk{index + 1}")
         if not final:
             run.collect_awards(index + 1, skills[index], known_before)
@@ -610,7 +630,9 @@ def main():
     run.h.run(1200)
     run.shot("ending")
     assert run.h.map_id == FINAL_ROOM, f"after the final battle: map {run.h.map_id:#x}, not the ending"
-    print(f"OK: {len(run.battles)} battles in {len(plan)} chunks, as planned")
+    assert affixes_seen == sum(1 for chunk in planned_affixes for affix in chunk if affix is not None)
+    print(f"OK: {len(run.battles)} battles in {len(plan)} chunks, as planned" +
+          (f", {affixes_seen} of them with the affix the log gives it" if affixes_seen else ""))
 
 if __name__ == "__main__":
     main()

@@ -84,6 +84,10 @@ class BossRush(Event):
     FINAL_BACKGROUND = 0x36         # the last tier's own: the light (0x33 is the tiers' whole tower, shown from its foot)
 
     # an event battle group the game never calls: final kefka by himself
+    NO_ENEMY = 511                  # in a formation's place nobody has
+    # as a battle loads an enemy (C2/2D49): after its level, HP, statuses to start with and the
+    # rest are set from its record, it looks up its special attack's graphic
+    ENEMY_LOADED_START, ENEMY_LOADED_END = 0x22d4c, 0x22d55
     FINAL_KEFKA_PACK = 305
     FINAL_KEFKA_FORMATION = 514
 
@@ -122,7 +126,9 @@ class BossRush(Event):
         options = BossRushOptions(chunks = self.args.boss_rush_chunks,
                                   difficulty = self.args.boss_rush_difficulty,
                                   phunbaba3 = self.args.shuffle_random_phunbaba3,
-                                  marshal_lobos = self.args.boss_marshal_keep_lobos)
+                                  marshal_lobos = self.args.boss_marshal_keep_lobos,
+                                  affix_chance = self.args.boss_rush_affixes,
+                                  final_affixes = self.args.boss_rush_final_affixes)
         self.options = options
         self.plan = boss_rush.plan(random, options)
 
@@ -145,6 +151,7 @@ class BossRush(Event):
         self.economy = self.economy_plan(random)    # (after the packs: it reads what the fights pay)
         from boss_rush import treasure
         self.treasure = treasure.treasure(random, self.catalog)
+        self.affixes_mod(random)
         self.hall_mod()
         self.backstage_mod()
         self.prices_mod()
@@ -1239,6 +1246,154 @@ class BossRush(Event):
             space = Write(Bank.CC, src, f"boss rush awards {index + 1}")
             self.awards.append(space.start_address)
 
+    def _fight_enemies(self, fight):
+        """The records of everybody a fight can bring: its formation's, shown or not, and those
+        of a formation one of them changes the battle to (SrBehemoth's second)."""
+        from data.enemy_script_commands import SetFormation
+        FORMATION_LOW, FORMATION_HIGH, HIGH_BIT = 2, 3, 0x01
+        formations = list(dict.fromkeys(self.enemies.packs.packs[fight.pack].formations))
+        enemy_ids = []
+        for formation in formations:            # (grows as it goes)
+            for enemy_id in self.enemies.formations.formations[formation].enemy_ids:
+                if enemy_id == self.NO_ENEMY or enemy_id in enemy_ids:
+                    continue
+                enemy_ids.append(enemy_id)
+                for instruction in self.enemies.scripts.scripts[enemy_id].instructions:
+                    if isinstance(instruction, SetFormation):
+                        values = instruction.values
+                        changed_to = values[FORMATION_LOW] | (values[FORMATION_HIGH] & HIGH_BIT) << 8
+                        if changed_to not in formations:
+                            formations.append(changed_to)
+        return [self.enemies.enemies[enemy_id] for enemy_id in enemy_ids]
+
+    def _met(self, fight):
+        """How the party meets a fight where nothing else is asked for: its formation's way."""
+        from boss_rush.bosses import FRONT, BACK, PINCER, SIDE
+        formation = self.enemies.formations.formations[self.enemies.packs.packs[fight.pack].formations[0]]
+        for battle_type, disabled in ((FRONT, formation.disable_front_attack), (BACK, formation.disable_back_attack),
+                                      (PINCER, formation.disable_pincer_attack), (SIDE, formation.disable_side_attack)):
+            if not disabled:
+                return battle_type
+
+    def affixes_mod(self, rng):
+        """The fights' affixes (boss_rush/affixes.py): rolled, written into the enemies' records,
+        and what a record cannot hold into a table the battle reads as it loads an enemy."""
+        import random
+        from boss_rush import affixes
+        from data import bosses as boss_data
+        # a stream of its own from the seed's numbers, so that what is decided after this does
+        # not move with the catalogue
+        rng = random.Random(rng.getrandbits(64))
+
+        boss_ids = set(boss_data.enemy_name)
+        fights, subjects = [], []
+        for chunk in self.plan.chunks:
+            if chunk.final and not self.options.final_affixes:
+                continue
+            for fight in chunk.fights:
+                if fight.name == FINAL_KEFKA:
+                    continue
+                enemies = self._fight_enemies(fight)
+                leaders = [enemy for enemy in enemies if enemy.id in boss_ids] or enemies
+                fights.append(fight)
+                subjects.append(affixes.Subject(fight.name, leaders, enemies, self._met(fight)))
+
+        rolled = affixes.roll(rng, subjects, affixes.chance(self.options))
+
+        hooks = {}      # enemy id : what the battle adds to it
+        for fight, subject, affix in zip(fights, subjects, rolled):
+            if affix is None:
+                continue
+            fight.affix = affix
+            fight.affixed = affixes.apply(affix, subject)
+            if affix.battle_type is not None:
+                fight.battle_type = affix.battle_type
+            if affix.hook is not None:
+                for enemy, _ in fight.affixed:
+                    # (no boss is fought twice, and no two of them bring the same company)
+                    assert enemy.id not in hooks, f"{enemy.name} is in two fights with affixes"
+                    hooks[enemy.id] = affix.hook
+        if hooks:
+            self._affix_hook_mod(hooks)
+
+    def _affix_hook_mod(self, hooks):
+        from data.status_effects import StatusEffects
+        from boss_rush import affixes
+        from constants.battle_addresses import ENEMY_LEVEL
+        enemy_id, special_graphics, special_graphic = 0x33a8, 0xcf37c0, 0x3c81      # (what the hook takes the place of)
+        statuses_to_set_1, statuses_to_set_3 = 0x3dd4, 0x3de8
+        hp, max_hp = 0x3bf4, 0x3c1c
+        LEVELS, STATUSES_1, STATUSES_3, HP, SIZE, END = 2, 3, 4, 5, 6, 0xffff
+
+        def mask(group, names):
+            return sum(1 << group.index(name) for name in names if name in group)
+
+        table = []
+        for enemy, hook in sorted(hooks.items()):
+            # statuses go to "to set", where a spell's would: the record's own (bytes 2 and 3) cannot be dispelled
+            assert all(name in StatusEffects.GROUP_A + StatusEffects.GROUP_C for name in hook.statuses)
+            assert hook.hp in (None, (3, 2)), "the hook adds half of an enemy's hp"
+            table += [enemy & 0xff, enemy >> 8, hook.levels,
+                      mask(StatusEffects.GROUP_A, hook.statuses), mask(StatusEffects.GROUP_C, hook.statuses),
+                      int(hook.hp is not None)]
+            assert len(table) % SIZE == 0
+        table += list(END.to_bytes(2, "little"))
+        space = Write(Bank.F0, table, "boss rush affix table")
+        entries = space.start_address_snes
+
+        src = [
+            Read(self.ENEMY_LOADED_START, self.ENEMY_LOADED_END),
+            asm.A16(),
+            asm.LDX(0x0000, asm.IMM16),
+            "ENTRY",
+            asm.LDA(entries, asm.LNG_X),
+            asm.CMP(END, asm.IMM16),
+            asm.BEQ("RETURN"),
+            asm.CMP(enemy_id, asm.ABS_Y),
+            asm.BEQ("FOUND"),
+        ] + [asm.INX()] * SIZE + [
+            asm.BRA("ENTRY"),
+
+            "FOUND",
+            asm.A8(),
+            asm.LDA(entries + LEVELS, asm.LNG_X),
+            asm.CLC(),
+            asm.ADC(ENEMY_LEVEL, asm.ABS_Y),
+            asm.BCC("LEVEL"),
+            asm.LDA(0xff, asm.IMM8),
+            "LEVEL",
+            asm.STA(ENEMY_LEVEL, asm.ABS_Y),
+            asm.LDA(entries + STATUSES_1, asm.LNG_X),
+            asm.ORA(statuses_to_set_1, asm.ABS_Y),
+            asm.STA(statuses_to_set_1, asm.ABS_Y),
+            asm.LDA(entries + STATUSES_3, asm.LNG_X),
+            asm.ORA(statuses_to_set_3, asm.ABS_Y),
+            asm.STA(statuses_to_set_3, asm.ABS_Y),
+            asm.LDA(entries + HP, asm.LNG_X),
+            asm.BEQ("RETURN"),
+            asm.A16(),
+            asm.LDA(max_hp, asm.ABS_Y),         # (as scaled)
+            asm.LSR(),
+            asm.CLC(),
+            asm.ADC(max_hp, asm.ABS_Y),
+            asm.BCC("HP"),
+            asm.LDA(0xffff, asm.IMM16),
+            "HP",
+            asm.STA(max_hp, asm.ABS_Y),
+            asm.STA(hp, asm.ABS_Y),
+
+            "RETURN",
+            asm.A8(),
+            asm.LDX(enemy_id, asm.ABS_Y),
+            asm.RTL(),
+        ]
+        hook = Write(Bank.F0, src, "boss rush affixes of an enemy as it is loaded")
+
+        space = Reserve(self.ENEMY_LOADED_START, self.ENEMY_LOADED_END, "boss rush enemy loaded", asm.NOP())
+        space.write(
+            asm.JSL(hook.start_address_snes),
+        )
+
     def packs_mod(self):
         # final kefka has no pack of his own (the real final battle reaches him through its tiers)
         pack = self.enemies.packs.packs[self.FINAL_KEFKA_PACK]
@@ -1261,10 +1416,30 @@ class BossRush(Event):
         self.maps.delete_long_exit(self.COLISEUM, *self.HALL_EXIT)
 
     def _fight_src(self, fight):
-        from boss_rush.bosses import PINCER
+        from boss_rush.bosses import PINCER, BACK
         if fight.battle_type == PINCER:
             return field.InvokeBattleType(fight.pack, field.BattleType.PINCER, self.ARENA_BACKGROUND)
+        if fight.battle_type == BACK:
+            return field.InvokeBattleType(fight.pack, field.BattleType.BACK, self.ARENA_BACKGROUND)
         return field.InvokeBattle(fight.pack, background = self.ARENA_BACKGROUND)
+
+    def _announce_src(self, fight, first):
+        """Before a fight with an affix the promoter tells of it: the player is committed by then."""
+        if fight.affix is None:
+            return []
+        dialog = self._dialog(f"PROMOTER: Next up: {fight.name}!<line>"
+                              f"“{fight.affix.title}”: {fight.affix.effect}.")
+        src = []
+        if not first:
+            # (a battle leaves the screen dark)
+            src += [
+                field.FadeInScreen(),
+                field.WaitForFade(),
+            ]
+        src += [
+            field.Dialog(dialog),
+        ]
+        return src
 
     def _chunk_src(self, chunk):
         count = len(self.plan.chunks)
@@ -1292,6 +1467,7 @@ class BossRush(Event):
 
         if chunk.final:
             for opener, code in zip(chunk.fights[:-1], codes):
+                src += self._announce_src(opener, opener is chunk.fights[0])
                 src += [
                     field.SetEventWord(event_word.BOSS_RUSH_FIGHT, code),
                     self._fight_src(opener),
@@ -1314,6 +1490,7 @@ class BossRush(Event):
             f"The purse: {purse.gp} GP, {purse.experience} Exp. each and {purse.magic_points} magic points.<line>"
             f"A prize waits in the vault backstage, and new vendors have come.")
         for fight, code in zip(chunk.fights, codes):
+            src += self._announce_src(fight, fight is chunk.fights[0])
             src += [
                 field.SetEventWord(event_word.BOSS_RUSH_FIGHT, code),
                 self._fight_src(fight),
@@ -1383,7 +1560,11 @@ class BossRush(Event):
             esper_names = [self.espers.get_name(esper) for esper in range(self.espers.ESPER_COUNT)]
             spell_names = {spell : self.espers.spells.get_name(spell)
                            for spells in self.roster.starting_spells.values() for spell in spells}
-            lines = self.plan.log_lines(names) + [""] + self.roster.log_lines(names, esper_names, spell_names)
+            from boss_rush import affixes
+            lines = self.plan.log_lines(names)
+            lines += affixes.log_lines([[(fight.name, fight.affix, fight.affixed) for fight in chunk.fights]
+                                        for chunk in self.plan.chunks])
+            lines += [""] + self.roster.log_lines(names, esper_names, spell_names)
             lines += [""] + self.economy.log_lines()
             from boss_rush import treasure
             lines += [""] + treasure.log_lines(self.treasure)

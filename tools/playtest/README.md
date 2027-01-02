@@ -25,6 +25,18 @@ python3 wc.py -i <vanilla.smc> -o seed.smc -rush -sl
 python3 tools/playtest/boss_rush_run.py seed.smc [shot_dir]   # also checks Marshal's company against the log, if he is scheduled
 ```
 
+**Affixes** (`boss_rush_affixes.py`, a module the run uses). A few seconds into
+each battle the run takes a snapshot of its monsters, and after the chunk holds
+it against the log's `Affix (chunk N)` line for that fight: levels against the
+chunk's scale level, HP against the record's scaled HP x1.5, a starting status
+set and not permanent (a monster yet to appear has it waiting), immunity and
+element bits, the stat as the battle loads it (magic power x1.5, evasion as
+255 - 2x + 1) against the log's `before > after`, and the battle type. A fight
+without an affix must not be a back attack unless its formation is one. The last
+line counts them: `OK: 27 battles in 9 chunks, as planned, 24 of them with the
+affix the log gives it`. `-rush hard` puts one on every fight of the normal
+chunks; `-braf` adds the final chunk's openers.
+
 After every chunk but the last it collects the awards: one more character (put
 in the party's fourth place while there is one), one more esper, the skills the
 log promises, everybody available who is recruited. About 90 s for the default

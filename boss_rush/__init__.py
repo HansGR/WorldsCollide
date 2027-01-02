@@ -16,6 +16,7 @@ Layers:
     vendors.py  who sets up shop, when, and what they carry
     treasure.py the starting treasure room's fifty chests (treasure())
     treasure_room.py    ... and its layout, tile by tile
+    affixes.py  the one buff a boss may come with: what fits whom, the roll (roll(), apply())
     plan.py     BossRushOptions -> BossRushPlan (the one entry point: plan())
 """
 from boss_rush.plan import BossRushOptions, BossRushPlan, Chunk, Fight, PlanError, plan, draft_candidates

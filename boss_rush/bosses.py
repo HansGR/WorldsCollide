@@ -14,7 +14,7 @@ EASY, MODERATE, HARD = 1, 2, 3
 NORMAL, DRAGON, STATUE, FINAL_TIER, FINAL = "normal", "dragon", "statue", "final tier", "final"
 
 # how the party meets a boss
-FRONT, PINCER = "front", "pincer"
+FRONT, PINCER, BACK, SIDE = "front", "pincer", "back", "side"
 
 @dataclass(frozen = True)
 class Boss:

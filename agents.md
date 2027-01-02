@@ -190,7 +190,7 @@ AssertionError
   python3 wc.py -i <ROM> -o /tmp/seed.smc -rush -sl
   python3 tools/playtest/boss_rush_run.py /tmp/seed.smc
   ```
-  Expected last line: `OK: 21 battles in 7 chunks, as planned`.
+  Expected last line: `OK: 21 battles in 7 chunks, as planned`, and with affixes `..., N of them with the affix the log gives it`. Each fight's affix is checked in battle RAM against the spoiler log's `Affix (chunk N)` lines (`tools/playtest/boss_rush_affixes.py`); build with `-rush hard` for one on every fight.
 - **Audit the boss pool** (every boss fought in the arena; about 20 minutes): `python3 tools/playtest/boss_rush_audit.py vanilla.smc /tmp/audit` (expected last line: `OK: all 48 bosses of the pool fought in the arena`). Run it after changing the pool, packs, or how a chunk's script invokes battles.
 - **Carry-over in the emulator**: `python3 tools/playtest/boss_rush_carry.py /tmp/seed.smc` (expected last line: `OK`). It compares each fight's start with what the characters still had when the fight before ended; "only N statuses were left to carry: try another seed" means the first boss killed or dispelled too much, not that the hook failed.
 - **Staff in the emulator** (trainer's level sync switch, manager's lineup menu; about 2 minutes): `python3 tools/playtest/boss_rush_staff.py /tmp/seed.smc` (expected last line: `OK`).

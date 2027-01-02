@@ -24,6 +24,8 @@ class BossRushOptions:
     dragons: bool = True                    # dragons join the pool
     phunbaba3: bool = False                 # Phunbaba 3 (BabaBreath) joins the pool
     marshal_lobos: bool = False             # Marshal keeps his Lobos (-bmkl)
+    affix_chance: int = None                # percent of bosses with an affix; None: by the difficulty (boss_rush/affixes.py)
+    final_affixes: bool = False             # the final chunk's bosses may have affixes too
 
 @dataclass
 class Fight:
@@ -32,6 +34,8 @@ class Fight:
     kind: str
     pack: int = None        # event pack id; None for a boss the ROM side has to build a pack for
     battle_type: str = bosses.FRONT
+    affix: object = None    # its affix (boss_rush/affixes.py), given by the ROM side: it takes the enemies' records
+    affixed: list = None    # ... and the enemies it changed, as affixes.apply() returned them
 
 @dataclass
 class Chunk:
