@@ -67,8 +67,18 @@ class TestBossRushDefaults(unittest.TestCase):
         # (in a subprocess: importing the args package parses the command line)
         flags = parse_flags("-rush").stdout
         for default in ("-open", "-stl 15", "-nosaves", "-dgne", "-rush", "-mmnu", "-wnz",
-                        "-lsbr 15", "-hmbr 15", "-xgbr 15", "-msl 40", "-ssf4", "-sli", "-npi"):
+                        "-lsbr 15", "-hmbr 15", "-xgbr 15", "-msl 40", "-ssf4", "-sli", "-npi",
+                        # how a usual flagset plays
+                        "-com 98989898989898989898989898", "-rec 28.27", "-csrp 80 125", "-eu", "-sch", "-sto 2",
+                        "-esr 2 5", "-elrt", "-ebr 82", "-nm1 random", "-nm2 random", "-ieor 38", "-ieror 38",
+                        "-u254", "-nfps", "-fs", "-fe", "-fvd", "-fr", "-fj", "-fbs", "-fedc", "-fc"):
             self.assertIn(default, flags)
+
+    def test_the_preset_pays_and_scales_nothing_of_its_own(self):
+        # what a chunk pays and what the bosses are is the mode's own arithmetic (boss_rush/economy.py, scaling.py)
+        flags = " " + parse_flags("-rush").stdout.strip() + " "
+        for flag in ("-xpm", "-gpm", "-mpm", "-nxppd", "-lsced", "-hmced", "-xgced", "-ase", "-gp", "-si"):
+            self.assertNotIn(f" {flag} ", flags)
 
     def test_overrides_and_removals_round_trip(self):
         flags = parse_flags("-rush", "hard", "-brc", "5", "-cg", "-stl", "20", "-no", "dgne").stdout.strip()

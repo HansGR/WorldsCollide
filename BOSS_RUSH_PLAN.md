@@ -130,10 +130,25 @@ Per-chunk content is a seed-built script variant selected by the chunk counter
   (`args/ruin_preprocessor.py`: expand argv before argparse, a default table,
   per-difficulty overrides, `-no <flag>`, mutually-exclusive groups handled), made
   generic so both modes can share it later.
-- Default flagset (first proposal, to be tuned): `-open`, `-stl 15`, `-sal`,
-  `-nosaves`, `-ssf4`, `-sed` (dragons scale), `-dgne` (Doom Gaze cannot flee),
-  `-be` (boss experience), esper/natural-magic/command settings as standard WC,
-  no Phunbaba 3 by default. Scaling flags are replaced by §3.7.
+- Default flagset (`args/boss_rush.py` `DEFAULT_FLAGS`): the mode's own (`-open`,
+  `-stl 15`, `-sal`, `-nosaves`, `-ssf4`, `-sli`, `-npi`, `-sed`, `-dgne`, `-mmnu`,
+  `-wnz`, `-be`, the chunk scaling of §3.7), and how a usual Worlds Collide flagset
+  plays: random commands (`-com 98...`, `-rec 28.27`), character stats
+  (`-csrp 80 125`), `-eu`, `-fst`, `-brl`, lore/rage/dance behaviour (`-lmprp`,
+  `-lel`, `-rnl`, `-rnc`, `-das`, `-dda`, `-dns`), `-sch`, `-scis`, `-sto 2`, `-bnu`,
+  `-cmd`, espers (`-esr 2 5 -elrt -ebr 82 -emprp 75 125 -emi`), natural magic
+  (`-nm1/-nm2 random` with levels and spells, `-nmmi`), `-mmprp 75 125`, `-u254`,
+  equipment (`-ieor 38 -ieror 38 -csb 7 15 -mca -stra -saw -nmc -noshoes -nfps`),
+  all eight bug fixes (`-fvd` among them: a boss that starts with Clear is otherwise
+  open to Doom), `-ond`, `-frw`.
+  **Left out on purpose:** what pays or scales (`-xpm -mpm -gpm -nxppd`, the
+  `-ls/-hm/-xg` family, `-ase`: the economy of §3.10 is tuned at x1), what the mode
+  hands out itself (`-gp`, `-si`, `-ir`, `-ccsr`; shop flags `-sisr -sprp -sdm -sebr
+  -snsb -snee`: vendors are built from the item table, not from the shops), how many
+  Lores, Rages and Dances one starts with (`-slr -srr -sdr`: to be set together with
+  the skill awards), and everything about a world nobody visits (objectives,
+  checks, encounters, coliseum, auction, timers, world map).
+  No Phunbaba 3 by default.
 - The flag exports to the web metadata automatically (argparse introspection) and
   shows in the in-game Flags menu through the group's `menu()`.
 

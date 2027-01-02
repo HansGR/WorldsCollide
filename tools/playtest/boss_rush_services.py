@@ -193,8 +193,15 @@ def check_vendor(run):
     assert run.open_shop()
     run.buy_first()
     assert run.owned(item) == before + count, f"{name} was sold twice"
-    assert run.h.gp == 5 and run.owned(next_item) == next_before + next_count, \
-           f"the next lot, {next_name} x{next_count} for {next_price}: gp {run.h.gp}, {run.owned(next_item)} owned"
+    from constants.items import TOOLS
+    if next_item in TOOLS and next_before:
+        # (no shop sells a tool to who has one: a party that started with it, -sto)
+        assert run.h.gp == next_price + 5 and run.owned(next_item) == next_before, \
+               f"a second {next_name}: gp {run.h.gp}, {run.owned(next_item)} owned"
+        run.set_gp(5)
+    else:
+        assert run.h.gp == 5 and run.owned(next_item) == next_before + next_count, \
+               f"the next lot, {next_name} x{next_count} for {next_price}: gp {run.h.gp}, {run.owned(next_item)} owned"
     run.close_shop()
     run.set_gp(run.economy["gp"])
     print(f"vendor 1: {name} x{count} for {price}, once; then {next_name} x{next_count} for {next_price}")

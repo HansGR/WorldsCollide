@@ -28,6 +28,34 @@ DEFAULT_FLAGS = [
     ["-ssf4"],          # vendors buy at a quarter
     ["-sli"],           # and sell what they have once
     ["-npi"],           # everything has its price
+
+    # ---- how the game plays: what a usual Worlds Collide flagset sets (nothing here scales or
+    # pays, and nothing decides what the mode's own drafts, vendors, vault and awards hold)
+    # characters and their commands
+    ["-com", "98989898989898989898989898"], ["-rec", "28.27"],
+    ["-csrp", "80", "125"],
+    ["-eu"],
+    ["-fst"], ["-brl"],
+    ["-lmprp", "75", "125"], ["-lel"],
+    ["-rnl"], ["-rnc"],
+    ["-das"], ["-dda"], ["-dns"],
+    ["-sch"], ["-scis"],
+    ["-sto", "2"],
+    # bosses
+    ["-bnu"], ["-cmd"],
+    # magic
+    ["-esr", "2", "5"], ["-elrt"], ["-ebr", "82"], ["-emprp", "75", "125"], ["-emi"],
+    ["-nm1", "random"], ["-rnl1"], ["-rns1"], ["-nm2", "random"], ["-rnl2"], ["-rns2"], ["-nmmi"],
+    ["-mmprp", "75", "125"],
+    ["-u254"],
+    # equipment
+    ["-ieor", "38"], ["-ieror", "38"],
+    ["-csb", "7", "15"], ["-mca"], ["-stra"], ["-saw"],
+    ["-nmc"], ["-noshoes"], ["-nfps"],
+    # the game's own bugs (-fvd: or a boss that "starts with Clear" would fall to a Doom)
+    ["-fs"], ["-fe"], ["-fvd"], ["-fr"], ["-fj"], ["-fbs"], ["-fedc"], ["-fc"],
+    # display
+    ["-ond"], ["-frw"],
 ]
 
 def name():
