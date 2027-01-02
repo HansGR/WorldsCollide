@@ -33,6 +33,8 @@ GAME_OVER_MAP = 0x003
 PROMOTER_FRONT = (23, 6)
 BACKSTAGE = 0x19e           # the back room: the same map data, its own people (event/boss_rush.py)
 BACK_DOOR_FRONT = (28, 4)   # in the hall; the door is two steps up
+OBJECT_FLAGS, OBJECT_SIZE, OBJECTS, OBJECT_EXISTS = 0x0867, 0x29, 48, 0x40     # the map's objects: characters, then npcs
+SPRITES_DRAWN = 23          # event/boss_rush.py
 BACKSTAGE_DOOR = (48, 20)   # where the party comes in backstage; the way out is one step down
 STAIRS_X, AISLE_X = 23, 24  # hall: the column of the stairs, and a column clear from row 4 to row 7
 LOWER_ROW, HEAD_ROW, UPPER_ROW, BACK_ROW = 12, 7, 6, 4  # hall rows: below the counters (clear from wall to wall),
@@ -425,6 +427,7 @@ class Run:
         assert self.espers() == espers_before + 1, f"awards {number}: espers {espers_before} -> {self.espers()}"
         assert self.h.map_id == COLISEUM
         assert len(self.party()) == 4, f"awards {number}: party {self.party()}"
+        self.check_sprites(f"awards {number}")
         if skills is not None:
             known = self.skills_known()
             capacity = {name : 8 * size for name, (_, size) in SKILLS_KNOWN.items()}
@@ -439,6 +442,11 @@ class Run:
                   for character in range(14) if recruited >> character & 1}
         print(f"  awards: roster {roster} (levels {levels}), espers {self.espers()}, party {self.party()}")
         return levels
+
+    def check_sprites(self, when):
+        """Everybody on the map is drawn: the game draws 23 objects, and the ones after that are there unseen."""
+        there = [index for index in range(OBJECTS) if self.core.read_u8(OBJECT_FLAGS + OBJECT_SIZE * index) & OBJECT_EXISTS]
+        assert len(there) <= SPRITES_DRAWN, f"{when}: {len(there)} objects on map {self.h.map_id:#x}, {SPRITES_DRAWN} are drawn"
 
     def fell_monsters(self):
         # some bosses outlast 1 hp and a mashed A button (Wrexsoul's SoulSavers revive for as long

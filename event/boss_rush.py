@@ -38,8 +38,12 @@ class BossRush(Event):
     TRAINER = (55, 18)              # sells lessons, and keeps the reserves level with the roster
 
     # where the vendors stand, in the order they arrive: (x, y, facing).  The game draws 24 sprites
-    # on a map, the party's four among them: the hall has room for its promoter, its manager and
-    # 18 vendors, and whoever arrives after that sets up backstage
+    # on a map, in the order of its list of them (C0/7230): the party's four, a place it keeps
+    # empty, then the npcs in their order. So 23 are seen, and the 24th object, the last npc of the
+    # map, is there and is not drawn: in the hall that was the promoter, once 18 vendors had come.
+    # The hall has its promoter, its manager and 16 vendors (one sprite to spare), and whoever
+    # arrives after that sets up backstage
+    SPRITES_DRAWN = 23
     HALL_STALLS = [
         (18, 10, direction.DOWN), (19, 10, direction.DOWN),     # behind the counters
         (27, 10, direction.DOWN), (28, 10, direction.DOWN),
@@ -49,11 +53,12 @@ class BossRush(Event):
         (21, 7, direction.RIGHT), (25, 7, direction.LEFT),      # at their head,
         (17, 5, direction.DOWN), (29, 5, direction.DOWN),       # and where the magicite stood
         (19, 5, direction.DOWN), (27, 5, direction.DOWN),       # (not in front of the doors)
-        (20, 5, direction.DOWN), (26, 5, direction.DOWN),
     ]
     BACKSTAGE_STALLS = [
         (49, 16, direction.DOWN), (45, 16, direction.DOWN), (47, 16, direction.DOWN),
-        (44, 18, direction.RIGHT), (47, 8, direction.RIGHT), (47, 10, direction.RIGHT),    # (the last: among the beds)
+        (44, 18, direction.RIGHT),
+        (39, 10, direction.RIGHT), (39, 11, direction.RIGHT),   # down the bedroom's stairs: behind the bar,
+        (39, 13, direction.RIGHT), (39, 19, direction.RIGHT),   # and in the lounge below it
     ]
     EMPTIED_TOWN = 0x155            # Thamasa after the fire: 30 npcs
 
@@ -902,6 +907,11 @@ class BossRush(Event):
 
         stalls = [(self.COLISEUM, stall) for stall in self.HALL_STALLS]
         stalls += [(self.BACKSTAGE, stall) for stall in self.BACKSTAGE_STALLS]
+        assert len(self.economy.vendors) <= len(stalls), "more vendors than stalls"
+        # nobody may go undrawn (SPRITES_DRAWN): a map's npcs who can be there together, and the party
+        PARTY, HALL_STAFF, BACKSTAGE_STAFF = 4, 2, 4    # (promoter, manager; innkeeper, bookie, vault keeper, trainer)
+        assert PARTY + HALL_STAFF + len(self.HALL_STALLS) < self.SPRITES_DRAWN
+        assert PARTY + BACKSTAGE_STAFF + len(self.BACKSTAGE_STALLS) < self.SPRITES_DRAWN
 
         self.vendor_shops = []
         for index, vendor in enumerate(self.economy.vendors):

@@ -162,12 +162,17 @@ the hall's right-hand door (28,2) is now an event tile that loads `0x19E` at
 works as the table above hoped: same layout, its own people. Three limits found
 on the way, all checked in the emulator:
 
-- **24 sprites a map.** The engine keeps 24 object graphics slots (`$10F7`, filled
-  at C0/5592), the party's four included, so at most 20 NPCs are *drawn* however
-  many the map lists; the rest stand there invisible. The hall therefore holds the
-  promoter, the manager and 18 vendors (the 8 magicite pedestals are gone before
-  the 11th vendor comes); later arrivals set up backstage: 2 at 7 chunks, 6 at 9
-  (the last two among the inn's beds).
+- **23 sprites a map.** The engine keeps 24 object graphics slots (`$10F7`, filled
+  at C0/5592) and draws 24 entries of its list of objects (C0/7230: the party, one
+  entry it keeps empty, then the NPCs in the map's order). So with the party's four,
+  19 NPCs are *drawn* however many the map lists; the rest stand there invisible and
+  can still be talked to. The first version of the hall held the promoter, the
+  manager and 18 vendors, 24 objects: the promoter, last in the map's list, vanished
+  once the 18th vendor came (after round 5), found in a playtest. The hall now holds
+  16 vendors (22 objects, one to spare); later arrivals set up backstage: 4 at 7
+  chunks, 8 at 9, the last four down the bedroom's stairs (two behind the bar, two
+  in the lounge under it). `vendors_mod` asserts both maps' counts, and
+  `boss_rush_run.py` counts the hall's objects after every round.
 - **The NPC table is nearly full.** `data/npcs.py` has room for a few dozen records
   beyond vanilla's 2192; a 9-chunk tournament overflowed it. The mode clears the
   30 NPCs of an unreachable map (`0x155`, Thamasa after the fire) to make room.

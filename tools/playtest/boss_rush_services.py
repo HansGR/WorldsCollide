@@ -34,12 +34,17 @@ HALL_STALLS = [
     (18, 10, DOWN), (19, 10, DOWN), (27, 10, DOWN), (28, 10, DOWN),
     (17, 13, RIGHT), (29, 13, LEFT), (17, 7, RIGHT), (29, 7, LEFT),
     (21, 13, RIGHT), (25, 13, LEFT), (21, 7, RIGHT), (25, 7, LEFT),
-    (17, 5, DOWN), (29, 5, DOWN), (19, 5, DOWN), (27, 5, DOWN), (20, 5, DOWN), (26, 5, DOWN),
+    (17, 5, DOWN), (29, 5, DOWN), (19, 5, DOWN), (27, 5, DOWN),
 ]
-BACKSTAGE_STALLS = [(49, 16, DOWN), (45, 16, DOWN), (47, 16, DOWN), (44, 18, RIGHT), (47, 8, RIGHT), (47, 10, RIGHT)]
-COUNTER_ROW = 10                # who stands there is spoken to across the counter
+BACKSTAGE_STALLS = [(49, 16, DOWN), (45, 16, DOWN), (47, 16, DOWN), (44, 18, RIGHT),
+                    (39, 10, RIGHT), (39, 11, RIGHT), (39, 13, RIGHT), (39, 19, RIGHT)]
+# who stands there is spoken to across a counter
+COUNTER_STALLS = [(18, 10), (19, 10), (27, 10), (28, 10), (39, 10), (39, 11)]
 STARTING_VENDORS = 8
 BEDROOM_ROW = 12                # the back room above this row, reached by the corridor of the door's column
+# the bar and the lounge under it, down the bedroom's stairs: to the bedroom's row at the door's
+# column, to the head of the stairs, down them (a step left is a step down), and along the corridor
+STAIRS_ROW, STAIRS_HEAD, STAIRS_FOOT, LOUNGE_X = 11, (46, 9), (42, 11), 42
 INN_FRONT, BOOKIE_FRONT, VAULT_FRONT = (52, 18), (45, 17), (46, 17)
 
 VENDORS, PRIZE_WAITING, SCOUTED = 0x6da, 0x6e2, 0x6e3      # data.npc_bit.BOSS_RUSH_...
@@ -59,7 +64,7 @@ BACK = {UP : DOWN, DOWN : UP, LEFT : RIGHT, RIGHT : LEFT}
 def customer(stall):
     """Where a stall's customer stands, and the way they look."""
     x, y, facing = stall
-    reach = 2 if y == COUNTER_ROW else 1
+    reach = 2 if (x, y) in COUNTER_STALLS else 1
     return (x + reach * STEP[facing][0], y + reach * STEP[facing][1]), BACK[facing]
 
 class Services(staff.Staff):
@@ -89,7 +94,13 @@ class Services(staff.Staff):
             self.to_backstage()
         else:
             self.to_hall()
-        if backstage and front[1] < BEDROOM_ROW:
+        if backstage and front[0] < LOUNGE_X:
+            self.to_lounge()
+            self.walk_to(LOUNGE_X, front[1])
+            self.walk_to(*front)
+            self.h.hold(facing, frames = 8)
+            self.h.run(10)
+        elif backstage and front[1] < BEDROOM_ROW:
             self.walk_to(self.h.party_xy[0], rush.BACKSTAGE_ROW)
             self.walk_to(rush.BACKSTAGE_DOOR[0], rush.BACKSTAGE_ROW)
             self.walk_to(rush.BACKSTAGE_DOOR[0], front[1])
@@ -99,7 +110,36 @@ class Services(staff.Staff):
         else:
             self.face(front, facing)
 
+    def stairs(self, key, to):
+        for _ in range(8):
+            if self.h.party_xy == to:
+                break
+            self.h.hold(key, frames = 4)
+            self.h.run(20)
+        assert self.h.party_xy == to, f"the stairs led to {self.h.party_xy}, not to {to}"
+
+    def to_lounge(self):
+        """From the back room to the foot of the stairs to its bar."""
+        if self.h.party_xy[0] <= LOUNGE_X:
+            self.walk_to(LOUNGE_X, self.h.party_xy[1])
+            self.walk_to(*STAIRS_FOOT)
+            return
+        self.walk_to(self.h.party_xy[0], rush.BACKSTAGE_ROW)
+        self.walk_to(rush.BACKSTAGE_DOOR[0], rush.BACKSTAGE_ROW)
+        self.walk_to(rush.BACKSTAGE_DOOR[0], STAIRS_ROW)
+        self.walk_to(STAIRS_HEAD[0], STAIRS_ROW)
+        self.walk_to(*STAIRS_HEAD)
+        self.stairs(LEFT, STAIRS_FOOT)
+
     def leave_bedroom(self):
+        if self.h.map_id == rush.BACKSTAGE and self.h.party_xy[0] <= LOUNGE_X:
+            self.walk_to(LOUNGE_X, self.h.party_xy[1])
+            self.walk_to(*STAIRS_FOOT)
+            self.stairs(RIGHT, STAIRS_HEAD)
+            self.walk_to(STAIRS_HEAD[0], STAIRS_ROW)
+            self.walk_to(rush.BACKSTAGE_DOOR[0], STAIRS_ROW)
+            self.walk_to(rush.BACKSTAGE_DOOR[0], rush.BACKSTAGE_ROW)
+            return
         if self.h.map_id == rush.BACKSTAGE and self.h.party_xy[1] < BEDROOM_ROW:
             self.walk_to(rush.BACKSTAGE_DOOR[0], self.h.party_xy[1])
             self.walk_to(rush.BACKSTAGE_DOOR[0], rush.BACKSTAGE_ROW)
@@ -331,11 +371,13 @@ def check_stalls(run):
         run.face_stall(index)
         assert run.open_shop(), f"vendor {index + 1} of {len(vendors)} (stall {index}): no shop"
         run.h.run(60)
-        if index in (STARTING_VENDORS, len(HALL_STALLS), len(vendors) - 1):
+        if index in (STARTING_VENDORS, len(HALL_STALLS), len(HALL_STALLS) + 4, len(vendors) - 1):
             run.shot(f"stall{index + 1}")
         run.close_shop()
         run.leave_bedroom()
+    run.check_sprites("backstage with every vendor")
     run.to_hall()
+    run.check_sprites("the hall with every vendor")
     run.downstairs()
     run.shot("hall_lower")
     run.upstairs()
