@@ -248,8 +248,15 @@ class Shops():
     #   $1E1D-$1E3F  35 bytes  nothing: the gap between the Veldt's formations met
     #                          ($1DDD-$1E1C) and the treasure chests opened ($1E40-$1E6F). The
     #                          chests' zeroing loop at C0/BB18 is extended down to cover it
-    #   $1FF7-$1FFD   7 bytes  nothing: the last bytes before the save's checksum ($1FFE)
+    #   $1FF7-$1FFD   7 bytes  the last bytes before the save's checksum ($1FFE). NOT all
+    #                          free: $1FF8-$1FFB are the event words BOSSES_DEFEATED and
+    #                          SCRATCH (data/event_word.py). No shop reaches them today: the
+    #                          76 shops that are tracked end at $1E3A
     # 88 bytes for the 86 shops of the rom.
+    # In a boss rush (-rush) $1E36-$1E3F also hold what carries from one battle of a chunk to
+    # the next (battle/chunk_carryover.py). The shops whose bytes those are (the last five
+    # tracked) cannot be reached there, and the mode's vendors are given the first ones
+    # (event/boss_rush.py vendors_mod, which checks).
     #
     # SRAM next to them that looks unused and is not (SRAM_RESERVED, asserted below):
     #   $1CF8-$1CF9  the character whose espers the skills menu is showing: written (8 bit) and

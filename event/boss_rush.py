@@ -906,6 +906,9 @@ class BossRush(Event):
         self.vendor_shops = []
         for index, vendor in enumerate(self.economy.vendors):
             shop = shops[index]
+            # (the last tracked shops share their bytes with the chunk's carry-over)
+            from battle.chunk_carryover import CARRIED
+            assert not CARRIED <= limited.get(shop.id, 0) < CARRIED + 10, "a vendor's stock in the carry-over's save ram"
             shop.clear()
             shop.type = shop_type[vendor.kind]
             shop.price_modifier = Shop.NORMAL_PRICES
