@@ -76,7 +76,7 @@ class BossRush(Event):
 
     FINAL_ROOM = 0x164              # where the ending expects the last battle to have been
     FINAL_ROOM_X, FINAL_ROOM_Y = 15, 17
-    FINAL_BACKGROUND = 0x33
+    FINAL_BACKGROUND = 0x36         # the last tier's own: the light (0x33 is the tiers' whole tower, shown from its foot)
 
     # an event battle group the game never calls: final kefka by himself
     FINAL_KEFKA_PACK = 305
